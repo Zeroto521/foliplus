@@ -19,7 +19,7 @@ import {
 import type { NumberStyle } from "#foliplus/config-schema.js";
 import { asObject } from "#platform/object.js";
 import type { MapLike } from "#platform/type.js";
-import { clampBorderWeight, clampLabelSize } from "#ui/index.js";
+import { clamp, clampBorderWeight, clampLabelSize } from "#ui/index.js";
 
 // configuration from localStorage. Pure functions over the manager's public
 // state surface.
@@ -124,7 +124,7 @@ const parseSavedConfig = (raw: unknown): SavedConfig | null => {
   if (scheme !== undefined) out.scheme = scheme;
   const numClasses = finite(rawFields.numClasses);
   if (numClasses !== undefined && Number.isInteger(numClasses)) {
-    out.numClasses = Math.min(CLASS_COUNT.MAX, Math.max(CLASS_COUNT.MIN, numClasses));
+    out.numClasses = clamp(numClasses, CLASS_COUNT.MIN, CLASS_COUNT.MAX);
   }
   const borderWeight = finite(rawFields.borderWeight);
   // The live setter clamps to BORDER_WEIGHT; a record must not enter the

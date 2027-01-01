@@ -22,6 +22,7 @@
 // The shape slots are fixed and documented here so they never become a second
 // divergence source: each has a contract-test case on both sides.
 import { KEY } from "../key.js";
+import { clamp } from "../math.js";
 import { placeSurface } from "../placement/adapter.js";
 import { type DropdownSurface, SIDE } from "../type.js";
 import {
@@ -444,9 +445,7 @@ const positionList = (state: InternalState): void => {
   // trigger width, never past the owning cell. It is resolved before the
   // kernel so the horizontal placement uses the width that actually renders;
   // the fixed shape takes the anchor width instead.
-  const boxWidth = fixed
-    ? "anchor"
-    : Math.max(rect.width, Math.min(contentWidth, Math.max(rect.width, room)));
+  const boxWidth = fixed ? "anchor" : clamp(room, rect.width, contentWidth);
 
   // Flip verdict, vertical clamp, edge gap, width and height cap: one adapter
   // call. The two shapes differ only in the flip threshold (minRoom), the width

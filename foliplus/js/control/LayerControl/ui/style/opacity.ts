@@ -26,7 +26,7 @@ import { resetDimension, writeDimension } from "./styleDimensionWriter.js";
 import { EVENT_ORIGIN } from "#core/event/index.js";
 import { DIM, ROLE, commitStyle } from "#core/layer/index.js";
 import { dom } from "#platform/dom.js";
-import { PANEL_CLASS, Slider, sliderOf } from "#ui/index.js";
+import { PANEL_CLASS, Slider, clamp, sliderOf } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 
 /** Whether the layer's surface can honestly carry an opacity write. Layers with
@@ -37,13 +37,13 @@ const layerCanOpacity = capabilityGate(DIM.OPACITY);
 
 /** UI percentage (0-100) for a stored opacity (0-1). */
 const opacityToPct = (opacity: number | undefined): number =>
-  Math.round(Math.max(0, Math.min(1, opacity ?? 1)) * 100);
+  Math.round(clamp(opacity ?? 1, 0, 1) * 100);
 
 /** Clamp a raw percentage into [0, 100]. A non-numeric entry — an emptied
  *  number field on commit — falls back to fully opaque, the same
  *  invalid-commits-to-default rule the shared number field uses. */
 const clampPct = (raw: number, fallback = 100): number =>
-  Number.isFinite(raw) ? Math.max(0, Math.min(100, Math.round(raw))) : fallback;
+  Number.isFinite(raw) ? clamp(Math.round(raw), 0, 100) : fallback;
 
 /** Apply a UI percentage to the layer, persist it, and sync the thumb.
  *  Thin delegate over the opacity descriptor's write: the panel rail sync

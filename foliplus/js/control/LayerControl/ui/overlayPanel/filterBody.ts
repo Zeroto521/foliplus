@@ -26,6 +26,7 @@ import {
   type DropdownSurface,
   PANEL_CLASS,
   Slider,
+  clamp,
   createDropdown,
   selectInput,
 } from "#ui/index.js";
@@ -92,8 +93,8 @@ const rangeValueOf = (
     return [dim.range[0], dim.range[1]];
   }
   return [
-    Math.max(dim.range[0], Math.min(dim.range[1], filter.range[0])),
-    Math.max(dim.range[0], Math.min(dim.range[1], filter.range[1])),
+    clamp(filter.range[0], dim.range[0], dim.range[1]),
+    clamp(filter.range[1], dim.range[0], dim.range[1]),
   ];
 };
 

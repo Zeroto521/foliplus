@@ -14,6 +14,7 @@
 // Storage is a WeakMap keyed by the canvas element: the opacity executor
 // (LayerControl apply) writes the value, drawers read it at paint time. No
 // drawer-private copy of "what is the layer opacity".
+import { clamp } from "#ui/index.js";
 
 /** layerAlpha per canvas element. Default when absent is 1 (fully opaque). */
 const layerAlphas = new WeakMap<HTMLCanvasElement, number>();
@@ -21,7 +22,7 @@ const layerAlphas = new WeakMap<HTMLCanvasElement, number>();
 /** Record the layer opacity a canvas should bake into its next paint.
  *  Values are clamped to [0, 1]; non-finite input is treated as 1. */
 const setLayerAlpha = (canvas: HTMLCanvasElement, alpha: number): void => {
-  const v = Number.isFinite(alpha) ? Math.max(0, Math.min(1, alpha)) : 1;
+  const v = Number.isFinite(alpha) ? clamp(alpha, 0, 1) : 1;
   layerAlphas.set(canvas, v);
 };
 
@@ -35,9 +36,9 @@ const getLayerAlpha = (canvas: HTMLCanvasElement | null | undefined): number =>
  *  Both inputs are clamped to [0, 1]; the product is clamped again so a
  *  floating-point edge cannot push `globalAlpha` out of range. */
 const drawAlpha = (declared: number, layerAlpha: number): number => {
-  const d = Number.isFinite(declared) ? Math.max(0, Math.min(1, declared)) : 1;
-  const l = Number.isFinite(layerAlpha) ? Math.max(0, Math.min(1, layerAlpha)) : 1;
-  return Math.max(0, Math.min(1, d * l));
+  const d = Number.isFinite(declared) ? clamp(declared, 0, 1) : 1;
+  const l = Number.isFinite(layerAlpha) ? clamp(layerAlpha, 0, 1) : 1;
+  return clamp(d * l, 0, 1);
 };
 
 /** Run `draw` under `ctx.globalAlpha = drawAlpha(ctx.globalAlpha, layerAlpha)`,

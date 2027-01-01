@@ -24,6 +24,7 @@ import { markerColorHexOf, resolveChassisPaint } from "#core/leaflet/index.js";
 import { isFiniteNumber } from "#core/value/index.js";
 import { paintColorOf } from "#platform/color.js";
 import { isObjectLike } from "#platform/object.js";
+import { clamp } from "#ui/index.js";
 
 /** One leaf's paint. `border` is the stroke color; a marker has no stroke. */
 interface LeafPaint {
@@ -79,7 +80,7 @@ const optionsOf = (leaf: unknown): Record<string, unknown> => {
 
 /** A 0..1 opacity, clamped, falling back when the leaf declares no usable one. */
 const opacityOf = (value: unknown, fallback: number): number =>
-  isFiniteNumber(value) ? Math.min(1, Math.max(0, value)) : fallback;
+  isFiniteNumber(value) ? clamp(value, 0, 1) : fallback;
 
 /** The areal face: the fill is primary and pairs with `fillOpacity`. Leaflet
  *  paints `fillColor || color` when the fill is on, so a blank fill color is

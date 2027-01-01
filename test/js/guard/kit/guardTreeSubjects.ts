@@ -215,6 +215,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "ARIA state contracts have one writer; consumers cannot set their own",
   "effect-handler-table":
     "the apply side-effect handlers stay in one static, ordered table; apply.ts never calls a port directly or resolves twice",
+  "clamp-single-source":
+    "the clamp composite (Math.max/min wrapping the opposite Math.min/max) has one home in ui/math clamp, re-exported from the ui barrel; any raw composite anywhere in foliplus/js is RED except the exact allowlist (platform/color.ts tier rule, core/layer/resolve/dimension/zoomRange.ts dynamic bounds, PR #2690 write-scope originalColor)",
   "finite-predicate-single-source":
     "the finite-number gate (typeof number && Number.isFinite) has one definition in core/value/finite; no second copy or local binding anywhere in foliplus/js except the exact tier-blocked allowlist (ui/slider/index.ts), every consumer imports it",
   "file-header":

@@ -9,6 +9,7 @@ import type { CropRect } from "./type.js";
 import { exportedPixelSize, resolveExportScale } from "./util.js";
 import { beginDragSession } from "#platform/dragSession.js";
 import { rafLoop } from "#platform/rafLoop.js";
+import { clamp } from "#ui/index.js";
 
 /** Map an arrow-key name to a unit direction vector. Unknown keys → no-op. */
 const nudgeDirection = (key: string): { x: number; y: number } =>
@@ -64,8 +65,8 @@ const nudgeCropBoxDelta = (m: ExportHost, dx: number, dy: number) => {
   if (!st) return;
   const mapRect = m.nudgeMapRect ?? m.mapContainer.getBoundingClientRect();
   const r = Object.assign({}, st.rect);
-  r.left = Math.max(0, Math.min(mapRect.width - r.width, r.left + Math.floor(dx)));
-  r.top = Math.max(0, Math.min(mapRect.height - r.height, r.top + Math.floor(dy)));
+  r.left = clamp(r.left + Math.floor(dx), 0, mapRect.width - r.width);
+  r.top = clamp(r.top + Math.floor(dy), 0, mapRect.height - r.height);
   st.box.classList.add(CONST.CLASSES.DRAGGING);
   m.applyRect(r, false);
 };
@@ -282,37 +283,31 @@ const onPointerMove = (m: ExportHost, event: PointerEvent) => {
   const cur = st.rect;
   const nextRect = Object.assign({}, cur);
   if (type === "move") {
-    nextRect.left = Math.max(
-      0,
-      Math.min(mapRect.width - nextRect.width, cur.left + dx),
-    );
-    nextRect.top = Math.max(
-      0,
-      Math.min(mapRect.height - nextRect.height, cur.top + dy),
-    );
+    nextRect.left = clamp(cur.left + dx, 0, mapRect.width - nextRect.width);
+    nextRect.top = clamp(cur.top + dy, 0, mapRect.height - nextRect.height);
   } else if (type) {
     if (["tl", "l", "bl"].includes(type)) {
       const maxDx = cur.width - CONST.CROP.MIN_SIZE;
-      const delta = Math.max(-cur.left, Math.min(dx, maxDx));
+      const delta = clamp(dx, -cur.left, maxDx);
       nextRect.left = cur.left + delta;
       nextRect.width = cur.width - delta;
     }
     if (["tr", "r", "br"].includes(type)) {
       const maxDx = mapRect.width - (cur.left + cur.width);
       const minDx = CONST.CROP.MIN_SIZE - cur.width;
-      const delta = Math.max(minDx, Math.min(dx, maxDx));
+      const delta = clamp(dx, minDx, maxDx);
       nextRect.width = cur.width + delta;
     }
     if (["tl", "t", "tr"].includes(type)) {
       const maxDy = cur.height - CONST.CROP.MIN_SIZE;
-      const delta = Math.max(-cur.top, Math.min(dy, maxDy));
+      const delta = clamp(dy, -cur.top, maxDy);
       nextRect.top = cur.top + delta;
       nextRect.height = cur.height - delta;
     }
     if (["bl", "b", "br"].includes(type)) {
       const maxDy = mapRect.height - (cur.top + cur.height);
       const minDy = CONST.CROP.MIN_SIZE - cur.height;
-      const delta = Math.max(minDy, Math.min(dy, maxDy));
+      const delta = clamp(dy, minDy, maxDy);
       nextRect.height = cur.height + delta;
     }
   }

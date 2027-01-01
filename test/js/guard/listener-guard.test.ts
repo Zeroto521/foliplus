@@ -65,8 +65,8 @@ const FILE_WHITELIST: readonly {
   // guard enforces; exempting them is self-referential.
   {
     file: "foliplus/js/ui/listbox/listCursor.ts",
-    line: 295,
-    lines: [295, 297, 302],
+    line: 296,
+    lines: [296, 298, 303],
     reason: "option-row keydown binding is paired with destroy() cleanup",
   },
   {
@@ -113,8 +113,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/ui/listbox/listbox.ts",
-    line: 344,
-    lines: [344, 363, 750, 751, 752, 781, 782, 783],
+    line: 345,
+    lines: [345, 364, 749, 750, 751, 780, 781, 782],
     reason: "row focus/click listeners are unbound with the listbox",
   },
   {

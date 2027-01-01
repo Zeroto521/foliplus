@@ -6,7 +6,7 @@ import { persist } from "./runtime.js";
 import type { HeatmapControlUI } from "./type.js";
 import { EVENTS, EVENT_ORIGIN, publish } from "#core/event/index.js";
 import { CLASS_COUNT, isClassifyMethod } from "#core/value/index.js";
-import { finishPanelReset, writeSelectValue } from "#ui/index.js";
+import { clamp, finishPanelReset, writeSelectValue } from "#ui/index.js";
 
 const bindPanelHandlers = (ctrl: HeatmapControlUI, panelContent: HTMLElement): void => {
   // schemePickerCleanup: permanent destroy — called by HeatmapControl.destroy().
@@ -86,12 +86,10 @@ const bindPanelHandlers = (ctrl: HeatmapControlUI, panelContent: HTMLElement): v
 
   // listener-exempt: heatmap control-DOM select handler on a control-owned element (removed with the control)
   ctrl.classSelect.onchange = () => {
-    ctrl.mgr.numClasses = Math.min(
+    ctrl.mgr.numClasses = clamp(
+      parseInt(ctrl.classSelect.value, 10) || CLASS_COUNT.DEFAULT,
+      CLASS_COUNT.MIN,
       CLASS_COUNT.MAX,
-      Math.max(
-        CLASS_COUNT.MIN,
-        parseInt(ctrl.classSelect.value, 10) || CLASS_COUNT.DEFAULT,
-      ),
     );
     // The picker owns the color bar rendering — setNumClasses already
     // refreshes the dropdown items.

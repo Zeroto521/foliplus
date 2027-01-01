@@ -9,6 +9,7 @@ import { rankBetween, rankFirst } from "../model/order.js";
 import type { OrderDoc, OrderKind } from "../model/type.js";
 import { buildChildIndex, childrenOf } from "../resolve/tree.js";
 import type { LayerRole } from "../role.js";
+import { clamp } from "#ui/index.js";
 
 /** A rank strictly inside a gap, guarded against equal neighbours (the rank
  *  tie-break is declaration index then id, so a new node joins a tied group at
@@ -58,10 +59,7 @@ const moveInto = (
   }
   if (!isBranchKind(container.kind)) return doc;
   const siblings = childrenOf(doc, containerKey).filter(s => s !== key);
-  const i =
-    index === undefined
-      ? siblings.length
-      : Math.max(0, Math.min(index, siblings.length));
+  const i = index === undefined ? siblings.length : clamp(index, 0, siblings.length);
   const prev = i > 0 ? doc.nodes[siblings[i - 1]].rank : null;
   const next = i < siblings.length ? doc.nodes[siblings[i]].rank : null;
   const rank = rankInGap(prev, next);
@@ -90,7 +88,7 @@ const moveNodeToIndex = (
   const siblings = (knownSiblings ?? childrenOf(doc, containerKey)).filter(
     s => s !== key,
   );
-  const i = Math.max(0, Math.min(index, siblings.length));
+  const i = clamp(index, 0, siblings.length);
   const prev = i > 0 ? doc.nodes[siblings[i - 1]].rank : null;
   const next = i < siblings.length ? doc.nodes[siblings[i]].rank : null;
   const rank = rankInGap(prev, next);

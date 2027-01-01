@@ -34,6 +34,7 @@ import { fetchWithTimeout } from "#platform/fetch.js";
 import { formatLatLng } from "#platform/format.js";
 import * as Icons from "#platform/icon.js";
 import { resolveLocaleCode } from "#platform/locale.js";
+import { clamp } from "#ui/index.js";
 
 /** Resolve the configured geocode provider (falls back to Nominatim). */
 const getProvider = (config: ConfigSearch): GeocodeProvider => {
@@ -202,9 +203,10 @@ const renderAddressResult = (
   const { lng, lat } = result;
   const displayName = result.displayName ?? "";
 
-  const zoom = Math.min(
+  const zoom = clamp(
+    ZOOM.BASE - Math.floor(displayName.length / ZOOM.DIVISOR),
+    ZOOM.MIN,
     ZOOM.MAX,
-    Math.max(ZOOM.MIN, ZOOM.BASE - Math.floor(displayName.length / ZOOM.DIVISOR)),
   );
   map.flyTo([lat, lng], zoom);
   ownLayer(

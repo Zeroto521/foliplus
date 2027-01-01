@@ -27,6 +27,7 @@
 import * as CONST from "../const.js";
 import { internalLayers, isGroupLike } from "#core/leafletAdapter.js";
 import { isObjectLike } from "#platform/object.js";
+import { clamp } from "#ui/index.js";
 
 type UnknownLayer = L.Layer | unknown;
 
@@ -79,7 +80,7 @@ const normalizeDepth = (maxDepth: number): number => {
   if (!Number.isFinite(maxDepth)) {
     return maxDepth > 0 ? DEFAULT_MAX_DEPTH : 0;
   }
-  return Math.max(0, Math.min(DEFAULT_MAX_DEPTH, Math.floor(maxDepth)));
+  return clamp(Math.floor(maxDepth), 0, DEFAULT_MAX_DEPTH);
 };
 
 /** A node's descendants up to `maxDepth` generations, in pre-order.

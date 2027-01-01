@@ -4,6 +4,7 @@
 // lands; the string protocol is stable so both sides stay in lockstep.
 import { isString } from "./string.js";
 import { createLogger } from "#platform/log.js";
+import { clamp } from "#ui/index.js";
 
 const log = createLogger("classify");
 
@@ -119,7 +120,7 @@ const computeBreaks = (
   // asking for two classes must build two. Forcing three made the request a
   // different request, and one the caller's color scale did not match,
   // since the scale asks for exactly the class count it was handed.
-  numClasses = Math.max(2, Math.min(numClasses, n));
+  numClasses = clamp(n, 2, numClasses);
 
   const lo = sorted[0];
   const hi = sorted[n - 1];

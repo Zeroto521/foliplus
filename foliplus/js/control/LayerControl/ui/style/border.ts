@@ -105,6 +105,7 @@ import {
   PANEL_CLASS,
   bindLiveColor,
   bindLiveNumber,
+  clamp,
   colorInput,
   createSchemePicker,
   inlineControls,
@@ -389,7 +390,7 @@ const persistedBorderValue = (value: ValueConfig): ValueConfig =>
         kind: VALUE_KIND.NUMERIC,
         field: value.field,
         method: value.method,
-        classes: Math.min(CLASS_COUNT.MAX, Math.max(CLASS_COUNT.MIN, value.classes)),
+        classes: clamp(value.classes, CLASS_COUNT.MIN, CLASS_COUNT.MAX),
         scheme: value.scheme,
       };
 

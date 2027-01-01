@@ -12,7 +12,7 @@ import { HINT_DURATION } from "#core/overlay/index.js";
 import { createIconButton, dom } from "#platform/dom.js";
 import { formatNumber } from "#platform/format.js";
 import * as Icons from "#platform/icon.js";
-import { BUTTON_CLASS, type ButtonClass, PANEL_CLASS } from "#ui/index.js";
+import { BUTTON_CLASS, type ButtonClass, PANEL_CLASS, clamp } from "#ui/index.js";
 
 /** Join the shared dot look with a local positioning hook into a full
  *  className. `hollow` / `solid` select the fill variant from button.css. */
@@ -183,25 +183,13 @@ const showCropBox = (mgr: ExportManager) => {
     };
   } else if (mgr.lastScreenRect) {
     box = {
-      left: Math.max(
-        0,
-        Math.min(mgr.lastScreenRect.left, mapRect.width - CONST.CROP.MIN_SIZE),
-      ),
-      top: Math.max(
-        0,
-        Math.min(mgr.lastScreenRect.top, mapRect.height - CONST.CROP.MIN_SIZE),
-      ),
+      left: clamp(mgr.lastScreenRect.left, 0, mapRect.width - CONST.CROP.MIN_SIZE),
+      top: clamp(mgr.lastScreenRect.top, 0, mapRect.height - CONST.CROP.MIN_SIZE),
       width: mgr.lastScreenRect.width,
       height: mgr.lastScreenRect.height,
     };
-    box.width = Math.max(
-      CONST.CROP.MIN_SIZE,
-      Math.min(box.width, mapRect.width - box.left),
-    );
-    box.height = Math.max(
-      CONST.CROP.MIN_SIZE,
-      Math.min(box.height, mapRect.height - box.top),
-    );
+    box.width = clamp(box.width, CONST.CROP.MIN_SIZE, mapRect.width - box.left);
+    box.height = clamp(box.height, CONST.CROP.MIN_SIZE, mapRect.height - box.top);
   } else {
     // Default centered box — shared with manager.resetCropBox (R shortcut).
     box = mgr.defaultRect();

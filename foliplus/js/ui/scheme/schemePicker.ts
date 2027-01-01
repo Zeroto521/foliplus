@@ -14,6 +14,7 @@ import { createListbox } from "../listbox/listbox.js";
 import { applyTriggerA11y } from "../listbox/optionRow.js";
 import { publishScrollbarLane } from "../listbox/scrollbarLane.js";
 import { writeSelectValue } from "../listbox/selectSync.js";
+import { clamp } from "../math.js";
 import type { SchemePicker } from "../type.js";
 import { renderColorBar } from "./schemePickerColorBar.js";
 import { dom } from "#platform/dom.js";
@@ -144,7 +145,7 @@ const createSchemePicker = (options: SchemePickerOptions): SchemePicker => {
   }
 
   // Clamp numClasses to a valid positive integer (1–100).
-  let numClasses = Math.max(1, Math.min(100, Math.round(options.numClasses) || 1));
+  let numClasses = clamp(Math.round(options.numClasses) || 1, 1, 100);
 
   // Base structure classes are never replaced — consumer classes are additive
   // modifiers only. This prevents the CSS/DOM contract break that caused the
@@ -370,7 +371,7 @@ const createSchemePicker = (options: SchemePickerOptions): SchemePicker => {
 
     setNumClasses(n: number) {
       if (isDestroyed) return;
-      const clamped = Math.max(1, Math.min(100, Math.round(n) || 1));
+      const clamped = clamp(Math.round(n) || 1, 1, 100);
       if (clamped === numClasses) return;
       // The engine re-renders rows on refresh; setNumClasses redraws the
       // trigger bar and every visible bar in the open list.

@@ -15,6 +15,7 @@
  * generated for `aria-activedescendant`.
  */
 import { KEY } from "../key.js";
+import { clamp } from "../math.js";
 import { paintOptionRowContract, paintOptionRowSelected } from "./optionRow.js";
 import { ensureActiveVisible } from "./scrollIntoView.js";
 import { keyOwner, nativeConsumesKey } from "#platform/inputOwnership.js";
@@ -138,7 +139,7 @@ class ListCursor {
       this.onMove?.(-1, null);
       return;
     }
-    const i = Math.max(-1, Math.min(index, n - 1));
+    const i = clamp(index, -1, n - 1);
     this.cursorIndex = i;
     this.applyRovingTabindex();
     this.paint();
@@ -156,7 +157,7 @@ class ListCursor {
     }
     let next = this.cursorIndex + delta;
     if (this.loop) next = ((next % n) + n) % n;
-    else next = Math.max(0, Math.min(next, n - 1));
+    else next = clamp(next, 0, n - 1);
     // First move from "nothing" lands on the edge the arrow points to.
     if (this.cursorIndex === -1 && !this.loop) next = delta >= 0 ? 0 : n - 1;
     this.cursorIndex = next;
@@ -176,7 +177,7 @@ class ListCursor {
   /** Set index + roving tabindex without touching the active class. */
   setIndex(index: number): void {
     const n = this.items().length;
-    this.cursorIndex = n === 0 ? -1 : Math.max(-1, Math.min(index, n - 1));
+    this.cursorIndex = n === 0 ? -1 : clamp(index, -1, n - 1);
     this.applyRovingTabindex();
   }
 
