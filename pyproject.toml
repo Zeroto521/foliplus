@@ -150,18 +150,6 @@ known-first-party = ["foliplus"]
 "test/python/control/LocateControl/test_LocateControl.py" = ["N999"]
 "test/python/control/ScaleControl/test_ScaleControl.py" = ["N999"]
 "test/python/control/SearchControl/test_SearchControl.py" = ["N999"]
-# N806 — non-lowercase locals inside test functions. The four files still
-# listed are all touched by #2634's Python naming batch (write-scope handover
-# to that PR; their locals are renamed there), so these entries drain when
-# #2634 merges. The four other baseline N806 files are fixed in this PR.
-"test/python/control/HeatmapControl/test_panel.py" = ["N806"]
-"test/python/control/LayerControl/overlayPanel/test_dropdown.py" = ["N806"]
-"test/python/control/LayerControl/style/test_value.py" = ["N806"]
-"test/python/control/MeasureControl/test_mode.py" = ["N806"]
-# N815 — guard-kit NamedTuple fields are camelCase to mirror the JS side. This
-# file is also touched by #2634 (write-scope handover), so the rename happens
-# there; this entry drains when #2634 merges.
-"test/python/guard/kit/name_table.py" = ["N815"]
 
 [tool.coverage.run]
 source = ["foliplus", "script"]

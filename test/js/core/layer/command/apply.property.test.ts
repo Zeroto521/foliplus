@@ -1,4 +1,4 @@
-// test/js/core/layer/command/apply.properties - the apply pipeline's invariants across every option shape.
+// test/js/core/layer/command/apply.property - the apply pipeline's invariants across every option shape.
 //
 // apply.test pins the happy path and the same-reference gate once. These are the
 // properties that must hold for every option combination: the no-op gate runs

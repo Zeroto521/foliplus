@@ -1,4 +1,4 @@
-// test/js/guard/decision-records - the section 9/10 register has one tracked copy with valid statuses and refs.
+// test/js/guard/decision-record - the section 9/10 register has one tracked copy with valid statuses and refs.
 //
 // Every row carries a status and a ref, an open row names a card or an owner, an
 // obsolete row carries a reason, and a ref that cites a local-only source is RED

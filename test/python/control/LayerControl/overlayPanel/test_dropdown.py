@@ -203,12 +203,12 @@ class TestPanelBrowser(LayerControlBrowserBase):
             panel_ready(page)
             page.mouse.move(5, 400)  # pointer off the panel
 
-            ROW = ".foliplus-layer-item[data-layer-type=overlay]"
+            row = ".foliplus-layer-item[data-layer-type=overlay]"
 
             def row_wake(idx):
                 # The Row-cursor wake of a sibling row: glow + drag grip.
                 # Nothing may suppress it — it is the row's own state display.
-                return page.evaluate(_js("LayerControl/row_wake"), [idx, ROW])
+                return page.evaluate(_js("LayerControl/row_wake"), [idx, row])
 
             def overlay_topmost(sel):
                 # The point at the overlay's center must resolve to the overlay
@@ -216,7 +216,7 @@ class TestPanelBrowser(LayerControlBrowserBase):
                 return page.evaluate(_js("LayerControl/overlay_topmost"), sel)
 
             def open_more_on_first_row():
-                page.evaluate(_js("LayerControl/click_first_row_more_btn"), ROW)
+                page.evaluate(_js("LayerControl/click_first_row_more_btn"), row)
                 page.wait_for_selector(
                     ".foliplus-layer-more-menu.foliplus-layer-more-menu-open",
                     state="attached",
@@ -225,10 +225,10 @@ class TestPanelBrowser(LayerControlBrowserBase):
 
             # ── ⋮ menu open: a hovering sibling wakes, the menu stays topmost ──
             open_more_on_first_row()
-            page.hover(":nth-match(" + ROW + ", 2)")
+            page.hover(":nth-match(" + row + ", 2)")
             page.wait_for_function(
                 _js("LayerControl/wait_drag_handle_opacity"),
-                arg=[ROW + " .foliplus-layer-rail .drag-handle", 1, "1"],
+                arg=[row + " .foliplus-layer-rail .drag-handle", 1, "1"],
                 timeout=2000,
             )
             assert page.is_visible(
@@ -268,11 +268,11 @@ class TestPanelBrowser(LayerControlBrowserBase):
             )
             # The 280px attrs card fully covers the rows below the owner, so
             # the wake probe uses the toggle-all header above it instead.
-            SEP = ".foliplus-layer-toggle-all"
-            page.hover(SEP)
+            sep = ".foliplus-layer-toggle-all"
+            page.hover(sep)
             page.wait_for_function(
                 _js("LayerControl/wait_sep_glow"),
-                arg=SEP,
+                arg=sep,
                 timeout=2000,
             )
             assert overlay_topmost(".foliplus-layer-attrs-panel") is True, (

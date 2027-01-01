@@ -232,14 +232,14 @@ class TestStyleBrowser(LayerControlBrowserBase):
             assert state["tilePaneFound"] is True
             assert state["colorPaneZ"] is not None
             assert state["tilePaneZ"] is not None
-            initialColorZ = state["colorPaneZ"]
+            initial_color_z = state["colorPaneZ"]
 
             # Case 1: move color above tile → color pane z increases.
             page.evaluate(_js("LayerControl/set_probe"), {"action": "above"})
             state = page.evaluate(_js("LayerControl/color_zorder_stack"))
             assert state["ok"] is True
-            assert state["colorPaneZ"] > initialColorZ, (
-                f"color above: z should increase, {initialColorZ} -> {state['colorPaneZ']}"
+            assert state["colorPaneZ"] > initial_color_z, (
+                f"color above: z should increase, {initial_color_z} -> {state['colorPaneZ']}"
             )
 
             # Case 2: move color below tile → color pane z drops below the tile pane.
@@ -250,9 +250,9 @@ class TestStyleBrowser(LayerControlBrowserBase):
                 f"color below: color pane z must be below tile pane z, "
                 f"color={state['colorPaneZ']} tile={state['tilePaneZ']}"
             )
-            assert state["colorPaneZ"] == initialColorZ, (
+            assert state["colorPaneZ"] == initial_color_z, (
                 f"color below: z should return to initial, "
-                f"{initialColorZ} -> {state['colorPaneZ']}"
+                f"{initial_color_z} -> {state['colorPaneZ']}"
             )
 
             # Case 3: reorder back above → z-indexes flip again (live).

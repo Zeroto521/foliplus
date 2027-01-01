@@ -1,4 +1,4 @@
-// test/js/guard/config-contract-keys — the CONFIG value keys keep one spelling.
+// test/js/guard/config-contract-key — the CONFIG value keys keep one spelling.
 //
 // The CONFIG payload is the only surface both languages own. Its keys are split
 // by class, and each class has exactly one spelling (`wire_key` / `wire_value`

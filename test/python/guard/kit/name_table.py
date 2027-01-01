@@ -16,8 +16,8 @@ from typing import NamedTuple
 class NameTableDiff(NamedTuple):
     """Names found on only one side of a table/set comparison."""
 
-    tableOnly: list[str]
-    setOnly: list[str]
+    table_only: list[str]
+    set_only: list[str]
 
 
 def diff_name_table(rows: Iterable[str], names: Iterable[str]) -> NameTableDiff:
@@ -31,6 +31,6 @@ def diff_name_table(rows: Iterable[str], names: Iterable[str]) -> NameTableDiff:
     table = set(rows)
     canonical = set(names)
     return NameTableDiff(
-        tableOnly=sorted(table - canonical),
-        setOnly=sorted(canonical - table),
+        table_only=sorted(table - canonical),
+        set_only=sorted(canonical - table),
     )
