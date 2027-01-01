@@ -878,10 +878,12 @@ describe("node-record membership tests use own keys", () => {
   // branch adds core/event/origin.ts, so the merged tree measures 485 production
   // TS files. The pin is recomputed from the guard's own walk; no main hunk is
   // reverted.
-  // The string gate lives in platform/string.ts (one implementation, re-exported
-  // by the value barrel; no forwarding module) and clamp moved to
-  // platform/math.ts, so the module count settles at 486.
-  const PRODUCTION_FILES = 486;
+  // The string gate lives in platform/string.ts (core/value/string.ts removed,
+  // re-exported directly by the value barrel) and clamp moved from ui/math.ts
+  // to platform/math.ts, so the two moves net zero; main's
+  // core/leaflet/tileSnap.ts and core/leaflet/tileSnapClassName.ts are the two
+  // modules that bring the merged tree to 488 production TS files.
+  const PRODUCTION_FILES = 488;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };
   /** Reviewed prototype-chain reads: capability probes. Keyed by file + exact

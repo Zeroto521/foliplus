@@ -348,6 +348,8 @@
   "core/leaflet/markerIcon/chassis",
   "core/leaflet/panelIsolation",
   "core/leaflet/panelOverlay",
+  "core/leaflet/tileSnap",
+  "core/leaflet/tileSnapClassName",
   "core/leaflet/type",
   "core/leaflet/zoomRange",
   "core/leafletAdapter",
