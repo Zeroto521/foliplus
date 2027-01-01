@@ -55,7 +55,7 @@ describe("LayerController repair effect", () => {
       const outcome = manager.applyCommand({
         kind: "request-delete",
         input: { id },
-        opts: { persist: false },
+        options: { persist: false },
       });
       expect(outcome.ok).toBe(true);
       expect(bump).toHaveBeenCalled();

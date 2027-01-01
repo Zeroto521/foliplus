@@ -72,7 +72,7 @@ const ports = (listeners = true, current: OrderDoc = doc()) => {
 
 const publishedHints = (current: OrderDoc, next: OrderDoc) => {
   const { p, seen } = ports(true, current);
-  runEffects({ next, opts: { persist: false }, ports: p, resolve: () => view() });
+  runEffects({ next, options: { persist: false }, ports: p, resolve: () => view() });
   return seen.hints!;
 };
 
@@ -84,7 +84,12 @@ describe("runEffects", () => {
       calls.push("resolve");
       return resolved;
     });
-    const got = runEffects({ next: doc(), opts: { persist: true }, ports: p, resolve });
+    const got = runEffects({
+      next: doc(),
+      options: { persist: true },
+      ports: p,
+      resolve,
+    });
     expect(got).toBe(resolved);
     expect(resolve).toHaveBeenCalledTimes(1);
     expect(calls).toEqual([
@@ -105,7 +110,7 @@ describe("runEffects", () => {
     const { p, calls } = ports();
     runEffects({
       next: doc(),
-      opts: { persist: false },
+      options: { persist: false },
       ports: p,
       resolve: () => {
         calls.push("resolve");
@@ -128,7 +133,7 @@ describe("runEffects", () => {
     const versionPort = vi.spyOn(p, "nextViewVersion");
     runEffects({
       next: doc(),
-      opts: { persist: true },
+      options: { persist: true },
       ports: p,
       resolve: () => view(),
     });
@@ -242,7 +247,7 @@ describe("runEffects repair", () => {
     };
     runEffects({
       next: doc(),
-      opts: { persist: false },
+      options: { persist: false },
       ports: p,
       resolve: () => view(),
     });
@@ -265,7 +270,7 @@ describe("runEffects repair", () => {
     };
     runEffects({
       next: doc(),
-      opts: { persist: false },
+      options: { persist: false },
       ports: p,
       resolve: () => view(),
     });
@@ -288,7 +293,7 @@ describe("runEffects repair under two failures", () => {
     };
     runEffects({
       next: doc(),
-      opts: { persist: false },
+      options: { persist: false },
       ports: p,
       resolve: () => view(),
     });
@@ -311,7 +316,7 @@ const repairRun = (repair: (p: ApplyPorts) => void) => {
   };
   runEffects({
     next: doc(),
-    opts: { persist: false },
+    options: { persist: false },
     ports: p,
     resolve: () => view(),
   });

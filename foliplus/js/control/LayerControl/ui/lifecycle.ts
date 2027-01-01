@@ -979,7 +979,7 @@ const createPanelHost = (deps: PanelHostDeps) => {
     deps.applyCommand({
       kind: COMMAND_TYPES.REAPPLY,
       doc: deps.orderDocOf(),
-      opts: { persist: false, force: true },
+      options: { persist: false, force: true },
     });
     deps.enforceOrder();
     // Before any export, flush pending debounced enforceOrder so the exported

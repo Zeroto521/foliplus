@@ -189,7 +189,7 @@ const createPresenceRegister = (deps: PresenceRegisterDeps) => {
         folder: layerInfo.folder ?? null,
         baseInsert: opts.baseInsert ?? "top",
       },
-      opts: { persist: "auto", force: true },
+      options: { persist: "auto", force: true },
     });
     // The commit token reaches the factory inside `registerEntry`, at the
     // registry write point — the only place that knows the entry exists before

@@ -333,7 +333,7 @@ const buildRow = (
   // aria-activedescendant, so its rows need stable ids to reference.
   if (shape.activedescendant === "trigger") attrs.id = nextOptionId("listbox-row");
   const row = dom.el(shape.rowTag, attrs) as HTMLElement;
-  applyOptionRowA11y({ el: row, isSelected, id: attrs.id });
+  applyOptionRowA11y({ element: row, isSelected, id: attrs.id });
   row.classList.toggle(shape.selectedClass, isSelected);
   // The trigger shape tracks the focused row via aria-activedescendant. A
   // click (or a programmatic .focus()) focuses a row directly, bypassing
@@ -488,7 +488,7 @@ const close = (state: InternalState, opts?: { restoreFocus?: boolean }): void =>
   classRemove(state.list, state.spec.classes.portal);
   state.list.style.maxHeight = "";
   state.trigger.classList.remove(state.spec.classes.open);
-  applyTriggerA11y({ el: state.trigger, isExpanded: false });
+  applyTriggerA11y({ element: state.trigger, isExpanded: false });
   state.trigger.removeAttribute("aria-activedescendant");
   state.floating?.dispose();
   state.floating = null;
@@ -529,7 +529,7 @@ const open = (state: InternalState): void => {
     state.list.hidden = false;
     state.isOpen = true;
     state.trigger.classList.add(state.spec.classes.open);
-    applyTriggerA11y({ el: state.trigger, isExpanded: true });
+    applyTriggerA11y({ element: state.trigger, isExpanded: true });
     state.spec.onPosition?.();
   } else {
     state.floating = mountFloating({
@@ -542,7 +542,7 @@ const open = (state: InternalState): void => {
     state.list.hidden = false;
     state.isOpen = true;
     state.trigger.classList.add(state.spec.classes.open);
-    applyTriggerA11y({ el: state.trigger, isExpanded: true });
+    applyTriggerA11y({ element: state.trigger, isExpanded: true });
     positionList(state);
   }
 
@@ -723,7 +723,7 @@ const createListbox = (spec: ListboxSpec): Listbox => {
   // portal) so it binds here via the unified bindFloatingGestures entry.
   // Either way one entry point — no caller remembers a raw touch/wheel bind.
   if (spec.inline) bindFloatingGestures(list);
-  applyTriggerA11y({ el: spec.trigger, listId, isExpanded: false });
+  applyTriggerA11y({ element: spec.trigger, listId, isExpanded: false });
 
   const state: InternalState = {
     trigger: spec.trigger,

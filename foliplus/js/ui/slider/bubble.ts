@@ -21,7 +21,7 @@ import { fullscreenSurface, onFullscreenSurfaceChange } from "#platform/fullscre
 // second slider takes over) hides the first slider's bubbles outright, so the
 // live set never mixes two owners on one surface.
 interface BubbleEntry {
-  el: HTMLElement;
+  element: HTMLElement;
   owner: HTMLElement;
 }
 /** Live bubbles: anchor -> entry. Every entry is on screen (is-on). */
@@ -30,7 +30,7 @@ const bubbles = new Map<HTMLElement, BubbleEntry>();
  *  cancels the timer and reuses the node instead of allocating a fresh one. */
 const pendingHide = new Map<
   HTMLElement,
-  { el: HTMLElement; owner: HTMLElement; timer: number }
+  { element: HTMLElement; owner: HTMLElement; timer: number }
 >();
 // One scroll listener for the whole page: bubbles are page-level, so a
 // per-instance listener would leak one handler per slider the panels ever
@@ -65,14 +65,14 @@ const bindFullscreen = (): void => {
       const scope = bubbleScope(entry.owner);
       hideAnchor(anchor);
       const host = fullscreenSurface(scope);
-      if (entry.el.parentElement !== host) host.appendChild(entry.el);
+      if (entry.element.parentElement !== host) host.appendChild(entry.element);
     }
     // Parked nodes (hidden within the fade window) also follow the surface:
     // they are invisible either way, but a re-show must not re-seat them onto
     // a stale host.
     for (const [, pending] of pendingHide) {
       const host = fullscreenSurface(bubbleScope(pending.owner));
-      if (pending.el.parentElement !== host) host.appendChild(pending.el);
+      if (pending.element.parentElement !== host) host.appendChild(pending.element);
     }
   });
 };
@@ -119,14 +119,14 @@ const showAnchor = (anchor: HTMLElement, owner: HTMLElement): BubbleEntry => {
   if (pending) {
     clearTimeout(pending.timer);
     pendingHide.delete(anchor);
-    el = pending.el;
+    el = pending.element;
   } else {
     el = createBubbleEl();
   }
   el.hidden = false;
   const host = bubbleHost(owner);
   if (el.parentElement !== host) host.appendChild(el);
-  const entry: BubbleEntry = { el, owner };
+  const entry: BubbleEntry = { element: el, owner };
   bubbles.set(anchor, entry);
   return entry;
 };
@@ -140,11 +140,11 @@ const hideAnchor = (anchor: HTMLElement, immediate = false): void => {
   const entry = bubbles.get(anchor);
   if (!entry) return;
   bubbles.delete(anchor);
-  entry.el.classList.remove(SLIDER_CLASS.ON);
+  entry.element.classList.remove(SLIDER_CLASS.ON);
   let timer = 0;
   const detach = (): void => {
-    entry.el.hidden = true;
-    entry.el.remove();
+    entry.element.hidden = true;
+    entry.element.remove();
     const pending = pendingHide.get(anchor);
     if (pending?.timer === timer) pendingHide.delete(anchor);
   };
@@ -153,7 +153,11 @@ const hideAnchor = (anchor: HTMLElement, immediate = false): void => {
     return;
   }
   timer = window.setTimeout(detach, 150);
-  pendingHide.set(anchor, { el: entry.el, owner: entry.owner, timer });
+  pendingHide.set(anchor, {
+    element: entry.element,
+    owner: entry.owner,
+    timer,
+  });
 };
 
 /** Keep the bubble inside the viewport and pointing at *anchor*: above it
@@ -196,7 +200,7 @@ const placeBubble = (anchor: DOMRect, bubble: HTMLElement): void => {
  * The live (on-screen) bubble for *anchor*, if any. The caller owns the text and
  * class; this only answers whether a node is currently seated.
  */
-const liveBubble = (anchor: HTMLElement): { el: HTMLElement } | undefined =>
+const liveBubble = (anchor: HTMLElement): { element: HTMLElement } | undefined =>
   bubbles.get(anchor);
 
 /** Is *anchor*'s bubble parked in the fade window (hidden, node kept for reuse)? */
@@ -208,7 +212,7 @@ const destroyParkedBubble = (anchor: HTMLElement): void => {
   if (!pending) return;
   clearTimeout(pending.timer);
   pendingHide.delete(anchor);
-  pending.el.remove();
+  pending.element.remove();
 };
 
 export {

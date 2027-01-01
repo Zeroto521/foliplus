@@ -242,7 +242,7 @@ const createDropdown = (opts: DropdownOptions): Dropdown => {
     type: "button",
     class: `${FORM_CLASS.INPUT_SKIN} ${FORM_CLASS.FORM_SELECT} ${DROPDOWN_CLASS.TRIGGER}`,
   }) as HTMLButtonElement;
-  applyTriggerA11y({ el: trigger, isExpanded: false });
+  applyTriggerA11y({ element: trigger, isExpanded: false });
   const labelEl = dom.el("span", { class: DROPDOWN_CLASS.LABEL });
   trigger.appendChild(labelEl);
 

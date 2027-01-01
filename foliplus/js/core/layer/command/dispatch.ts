@@ -40,7 +40,7 @@ type DocCommand = {
     | typeof COMMAND_TYPES.REQUEST_DELETE
   >;
   doc: OrderDoc;
-  opts: CommandOptions;
+  options: CommandOptions;
 };
 
 /** Presence commands carry runtime facts; the pure doctodoc builder runs here,
@@ -55,13 +55,13 @@ type PresenceCommand =
         baseInsert?: "top" | "bottom";
         registryRole?: LayerRole | null;
       };
-      opts: CommandOptions;
+      options: CommandOptions;
     }
-  | { kind: typeof COMMAND_TYPES.ABSENT; opts: CommandOptions }
+  | { kind: typeof COMMAND_TYPES.ABSENT; options: CommandOptions }
   | {
       kind: typeof COMMAND_TYPES.REQUEST_DELETE;
       input: { id: string };
-      opts: CommandOptions;
+      options: CommandOptions;
     };
 
 type Command = DocCommand | PresenceCommand;
@@ -78,7 +78,7 @@ const validateCommand = (cmd: Command): LayerReason | null => {
   if ("doc" in cmd && !isOrderDoc(cmd.doc)) {
     return LAYER_REASON.commandRejection.INVALID_DOC;
   }
-  if (typeof cmd.opts?.persist !== "boolean" && cmd.opts?.persist !== "auto") {
+  if (typeof cmd.options?.persist !== "boolean" && cmd.options?.persist !== "auto") {
     return LAYER_REASON.commandRejection.INVALID_PERSIST;
   }
   return null;
@@ -125,8 +125,8 @@ const dispatchCommand = (cmd: Command, ports: ApplyPorts): CommandOutcome => {
   if (reason !== null) return { ok: false, reason };
   const next = runCommand(cmd, ports.current);
   const stamped =
-    cmd.opts.force === true ? next : markIntentPlacement(next, ports.current);
-  return { ok: true, result: applyOrder(stamped, cmd.opts, ports) };
+    cmd.options.force === true ? next : markIntentPlacement(next, ports.current);
+  return { ok: true, result: applyOrder(stamped, cmd.options, ports) };
 };
 
 export type { Command, CommandOutcome };

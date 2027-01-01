@@ -76,7 +76,7 @@ const createOrderCommands = (deps: OrderCommandDeps) => {
       apply({
         kind: COMMAND_TYPES.FOLDER_MOVE,
         doc: next,
-        opts: { persist },
+        options: { persist },
       });
       enforceOrder();
       uiOf()?.rebuildAfterLayoutChange();
@@ -142,7 +142,7 @@ const createOrderCommands = (deps: OrderCommandDeps) => {
         apply({
           kind: COMMAND_TYPES.MOVE,
           doc: next,
-          opts: { persist: true },
+          options: { persist: true },
         }),
       );
       return true;
@@ -194,7 +194,7 @@ const createOrderCommands = (deps: OrderCommandDeps) => {
         apply({
           kind: COMMAND_TYPES.MOVE,
           doc: next,
-          opts: { persist: true },
+          options: { persist: true },
         }),
       );
     },
@@ -253,7 +253,7 @@ const createOrderCommands = (deps: OrderCommandDeps) => {
       apply({
         kind: COMMAND_TYPES.CREATE_FOLDER,
         doc: next,
-        opts: { persist: opts?.persist !== false },
+        options: { persist: opts?.persist !== false },
       });
       uiOf()?.rebuildAfterLayoutChange();
       // The key travels back: the caller opens the inline rename on the row it
@@ -417,7 +417,7 @@ const createOrderCommands = (deps: OrderCommandDeps) => {
         apply({
           kind: COMMAND_TYPES.RENAME_FOLDER,
           doc: next,
-          opts: { persist: opts?.persist !== false },
+          options: { persist: opts?.persist !== false },
         });
         // The row label is display-only, not part of the versioned view payload,
         // so a real rename still rebuilds the panel once. Renames are human-
@@ -496,7 +496,7 @@ const createOrderCommands = (deps: OrderCommandDeps) => {
       apply({
         kind: COMMAND_TYPES.DROP_SLOT,
         doc: next,
-        opts: { persist: true },
+        options: { persist: true },
       });
       return true;
     },
@@ -549,7 +549,7 @@ const createOrderCommands = (deps: OrderCommandDeps) => {
           apply({
             kind: COMMAND_TYPES.MOVE,
             doc: next,
-            opts: { persist: true },
+            options: { persist: true },
           }),
         );
       }

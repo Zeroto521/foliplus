@@ -77,9 +77,15 @@ const placeLabels = (
   chipOf: ChipOf,
 ): PlanResult => {
   const entries = labels
-    .map(lb => ({ lb, el: chipOf(lb.marker) }))
-    .filter((x): x is { lb: CollidableLabel; el: HTMLElement } => x.el !== null)
-    .map(e => ({ ...e, box: projector.box(e.el), priority: e.lb.priority }));
+    .map(lb => ({ lb, element: chipOf(lb.marker) }))
+    .filter(
+      (x): x is { lb: CollidableLabel; element: HTMLElement } => x.element !== null,
+    )
+    .map(e => ({
+      ...e,
+      box: projector.box(e.element),
+      priority: e.lb.priority,
+    }));
 
   // Collision off: restore any chip we currently own that is hidden (i.e. ones
   // we hid in a prior plan). Only chips present in the current plan (i.e. on the
@@ -87,9 +93,9 @@ const placeLabels = (
   // sit outside this function and are untouched.
   if (!collide) {
     entries
-      .filter(e => e.el.style.visibility === "hidden")
+      .filter(e => e.element.style.visibility === "hidden")
       .forEach(e => {
-        e.el.style.visibility = "";
+        e.element.style.visibility = "";
       });
     return { hidden: 0, elements: new Set() };
   }
@@ -98,11 +104,11 @@ const placeLabels = (
   const toHide = new Set<HTMLElement>();
   for (const entry of entries) {
     if (survivors.has(entry)) continue;
-    toHide.add(entry.el);
-    entry.el.style.visibility = "hidden";
+    toHide.add(entry.element);
+    entry.element.style.visibility = "hidden";
   }
   for (const entry of entries) {
-    if (survivors.has(entry)) entry.el.style.visibility = "";
+    if (survivors.has(entry)) entry.element.style.visibility = "";
   }
   return { hidden: toHide.size, elements: toHide };
 };

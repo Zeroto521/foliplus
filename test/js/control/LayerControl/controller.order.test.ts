@@ -548,7 +548,7 @@ describe("LayerController", () => {
       manager.applyCommand({
         kind: "reapply",
         doc: manager.orderDoc,
-        opts: { persist: true },
+        options: { persist: true },
       });
       expect(persistSpy).not.toHaveBeenCalled();
       expect(asDouble<{ lastView: unknown }>(manager).lastView).toBe(beforeView);

@@ -131,7 +131,7 @@ const registerHintIcon = (key: string, iconSvg: string) => {
  *  API or the manager that replaced it. */
 interface HintMount {
   readonly map: L.Map;
-  readonly mgr: HintManager;
+  readonly manager: HintManager;
 }
 
 /** The hint face a torn-down map keeps: every call is inert, and `set` says why
@@ -427,7 +427,7 @@ const validatedHintApi = (mgr: HintManager): HintApi => ({
  *  never reaches this), and both steps are idempotent: `HintManager.destroy` is
  *  terminal and unmounting the same map API twice is a no-op. */
 const destroyManager = (mount: HintMount): void => {
-  mount.mgr.destroy();
+  mount.manager.destroy();
   unmountMapApi(mount.map, "hint", INERT_HINT_API);
 };
 
@@ -443,7 +443,7 @@ const hintMounts = perMap<L.Map, HintMount>(
       typeof map.getContainer === "function" ? map.getContainer() : null,
     );
     mountMapApi(map, "hint", validatedHintApi(mgr));
-    return { map, mgr };
+    return { map, manager: mgr };
   },
   { onUnload: destroyManager },
 );
@@ -451,7 +451,7 @@ const hintMounts = perMap<L.Map, HintMount>(
 /** Ensure `map.foliplus` has a per-map HintManager.  Idempotent. */
 const ensureHint = (map: L.Map): HintManager => {
   const existing = hintMounts.peek(map);
-  if (existing && !existing.mgr.isDestroyed) return existing.mgr;
+  if (existing && !existing.manager.isDestroyed) return existing.manager;
   if (existing) {
     // A public-class caller destroyed the manager directly. Retire that
     // generation (unbinding its unload hook) before the replacement claims the
@@ -459,7 +459,7 @@ const ensureHint = (map: L.Map): HintManager => {
     hintMounts.delete(map);
     destroyManager(existing);
   }
-  return hintMounts.get(map).mgr;
+  return hintMounts.get(map).manager;
 };
 
 export { ensureHint, HINT_DURATION, HintManager, registerHintIcon };

@@ -59,7 +59,7 @@ const CASES: readonly RejectionCase[] = [
     command: asDouble<Command>({
       kind: "legacy-not-in-vocabulary",
       doc: doc(),
-      opts: { persist: true },
+      options: { persist: true },
     }),
     reason: LAYER_REASON.commandRejection.UNKNOWN_TYPE,
   },
@@ -68,7 +68,7 @@ const CASES: readonly RejectionCase[] = [
     command: asDouble<Command>({
       kind: "reapply",
       doc: { nodes: "not-a-node-map" },
-      opts: { persist: true },
+      options: { persist: true },
     }),
     reason: LAYER_REASON.commandRejection.INVALID_DOC,
   },
@@ -77,7 +77,7 @@ const CASES: readonly RejectionCase[] = [
     command: asDouble<Command>({
       kind: "reapply",
       doc: doc(),
-      opts: { persist: "sometimes" },
+      options: { persist: "sometimes" },
     }),
     reason: LAYER_REASON.commandRejection.INVALID_PERSIST,
   },

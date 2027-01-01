@@ -52,7 +52,7 @@ describe("forwardDispatch", () => {
     const cmd = {
       kind: "reapply",
       doc: { nodes: {} },
-      opts: { persist: false },
+      options: { persist: false },
     } as Command;
     expect(forwardDispatch(cmd, funnel)).toEqual(outcome);
     expect(funnel.applyCommand).toHaveBeenCalledExactlyOnceWith(cmd);

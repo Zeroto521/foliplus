@@ -58,7 +58,7 @@ describe("dispatchCommand", () => {
     const next = doc();
     const { p, calls } = ports(current);
     const outcome = dispatchCommand(
-      { kind: "reapply", doc: next, opts: { persist: true } },
+      { kind: "reapply", doc: next, options: { persist: true } },
       p,
     );
     expect(outcome.ok).toBe(true);
@@ -71,7 +71,7 @@ describe("dispatchCommand", () => {
     const legacy = asDouble<Command>({
       kind: "legacy-not-in-vocabulary",
       doc: current,
-      opts: { persist: true, force: true },
+      options: { persist: true, force: true },
     });
     expect(dispatchCommand(legacy, p)).toEqual({
       ok: false,
@@ -86,7 +86,7 @@ describe("dispatchCommand", () => {
     const invalid = asDouble<Command>({
       kind: "reapply",
       doc: { nodes: "not-a-node-map" },
-      opts: { persist: true },
+      options: { persist: true },
     });
     expect(dispatchCommand(invalid, p)).toEqual({
       ok: false,
@@ -101,7 +101,7 @@ describe("dispatchCommand", () => {
     const invalid = asDouble<Command>({
       kind: "reapply",
       doc: current,
-      opts: { persist: "sometimes" },
+      options: { persist: "sometimes" },
     });
     expect(dispatchCommand(invalid, p)).toEqual({
       ok: false,
@@ -114,7 +114,7 @@ describe("dispatchCommand", () => {
     const current = doc();
     const { p, calls } = ports(current);
     expect(
-      dispatchCommand({ kind: "reapply", doc: current, opts: { persist: true } }, p),
+      dispatchCommand({ kind: "reapply", doc: current, options: { persist: true } }, p),
     ).toEqual({ ok: true, result: null });
     expect(calls).toEqual([]);
   });

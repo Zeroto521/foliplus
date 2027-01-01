@@ -83,7 +83,7 @@ type EffectName = (typeof EFFECT_ORDER)[number];
 
 type EffectContext = {
   next: OrderDoc;
-  opts: ApplyOptions;
+  options: ApplyOptions;
   ports: ApplyPorts;
   resolve(): OrderView;
 };
@@ -114,10 +114,10 @@ const EFFECT_HANDLERS: Readonly<Record<EffectName, EffectHandler>> = {
   },
   persist: {
     name: "persist",
-    run: ({ opts, ports, next }) => {
+    run: ({ options, ports, next }) => {
       if (
-        opts.persist === true ||
-        (opts.persist === "auto" && next !== ports.current)
+        options.persist === true ||
+        (options.persist === "auto" && next !== ports.current)
       ) {
         ports.persist();
       }

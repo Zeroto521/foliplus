@@ -55,7 +55,7 @@ interface IntentSpec {
  *  against the modules on disk, so a module cannot appear twice and a renamed
  *  function cannot leave a stale entry. */
 type DimensionRead =
-  | { module: string; fn: string }
+  | { module: string; functionName: string }
   | {
       /** No effective read owner yet: the reason is the burn-down entry the
        *  guard pins, never a permanent allowlist. */
@@ -95,13 +95,13 @@ const DIMENSION_REGISTRY = [
     key: "isVisible",
     capability: null,
     intent: [{ key: INTENT.IS_VISIBLE, provenance: true, live: "boolean" }],
-    read: { module: "visibility", fn: "visibilityOf" },
+    read: { module: "visibility", functionName: "visibilityOf" },
   },
   {
     key: DIM.FILL,
     capability: "fill",
     snapshot: true,
-    read: { module: "fill", fn: "fillOf" },
+    read: { module: "fill", functionName: "fillOf" },
     intent: [
       { key: INTENT.FILL_COLOR, provenance: true, live: "string" },
       { key: INTENT.FILL_OPACITY, provenance: true, live: "number" },
@@ -114,7 +114,7 @@ const DIMENSION_REGISTRY = [
     capability: "stroke",
     snapshot: true,
     publicPatch: DIM.BORDER,
-    read: { module: "border", fn: "borderOf" },
+    read: { module: "border", functionName: "borderOf" },
     intent: [
       { key: INTENT.BORDER_COLOR, provenance: true, live: "string" },
       { key: INTENT.BORDER_WEIGHT, provenance: true, live: "number" },
@@ -126,35 +126,35 @@ const DIMENSION_REGISTRY = [
     key: DIM.OPACITY,
     capability: "opacity",
     snapshot: true,
-    read: { module: "opacity", fn: "opacityOf" },
+    read: { module: "opacity", functionName: "opacityOf" },
     intent: [{ key: INTENT.OPACITY, provenance: true, live: "number" }],
   },
   {
     key: DIM.ZOOM_RANGE,
     capability: "zoomRange",
     snapshot: true,
-    read: { module: "zoomRange", fn: "zoomRangeOf" },
+    read: { module: "zoomRange", functionName: "zoomRangeOf" },
     intent: [{ key: INTENT.ZOOM_RANGE, provenance: true, live: "array" }],
   },
   {
     key: DIM.SIZE,
     capability: "size",
     snapshot: true,
-    read: { module: "size", fn: "sizeOf" },
+    read: { module: "size", functionName: "sizeOf" },
     intent: [{ key: INTENT.SIZE, provenance: true, live: "finiteNumber" }],
   },
   {
     key: DIM.ICON,
     capability: "icon",
     snapshot: true,
-    read: { module: "icon", fn: "glyphColorOf" },
+    read: { module: "icon", functionName: "glyphColorOf" },
     intent: [{ key: INTENT.ICON, provenance: true, live: "icon" }],
   },
   {
     key: DIM.ICON_COLOR,
     capability: "iconColor",
     snapshot: true,
-    read: { module: "iconColor", fn: "iconColorOf" },
+    read: { module: "iconColor", functionName: "iconColorOf" },
     intent: [
       { key: INTENT.ICON_COLOR, provenance: true, live: "hex7" },
       { key: INTENT.ICON_COLOR_OPACITY, provenance: true, live: "percent" },
@@ -164,7 +164,7 @@ const DIMENSION_REGISTRY = [
     key: DIM.MARKER_COLOR,
     capability: "markerColor",
     snapshot: true,
-    read: { module: "markerColor", fn: "markerColorOf" },
+    read: { module: "markerColor", functionName: "markerColorOf" },
     intent: [
       { key: INTENT.MARKER_COLOR, provenance: true, live: "hex7" },
       { key: INTENT.MARKER_COLOR_OPACITY, provenance: true, live: "percent" },
@@ -175,7 +175,7 @@ const DIMENSION_REGISTRY = [
     capability: "label",
     publicPatch: DIM.LABEL,
     intent: [{ key: INTENT.LABEL, provenance: false, live: "any" }],
-    read: { module: "label", fn: "labelOf" },
+    read: { module: "label", functionName: "labelOf" },
   },
   {
     key: "name",

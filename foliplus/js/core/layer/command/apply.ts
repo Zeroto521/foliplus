@@ -63,7 +63,7 @@ const applyOrder = (
   // one facade resolve per apply, no second presence set that could drift from the view.
   const view = runEffects({
     next,
-    opts,
+    options: opts,
     ports,
     resolve: () => resolveOrderViewOf(next, ports.layers),
   });
