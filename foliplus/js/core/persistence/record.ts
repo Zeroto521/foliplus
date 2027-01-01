@@ -118,13 +118,99 @@ const buildOwnership = (
   return root;
 };
 
+/** The first violation of the ownership index's projection contract, or null
+ *  when `root` is exactly the fold of `ownerPaths`: every claimed path reaches
+ *  a node owned by its owner, every node's `subtreeOwners` is the union of the
+ *  owners at or below it, and no node or owner exists without a claimed path.
+ *  Pure: the property test calls it with a deliberately broken trie. */
+const ownershipProblems = (
+  ownerPaths: ReadonlyMap<number, ReadonlySet<string>>,
+  root: OwnerNode,
+): string | null => {
+  for (const [owner, keys] of ownerPaths) {
+    for (const key of keys) {
+      let segments: unknown;
+      try {
+        segments = JSON.parse(key);
+      } catch {
+        return `owner ${owner} has a non-JSON path key ${key}`;
+      }
+      if (!Array.isArray(segments) || segments.some(part => typeof part !== "string")) {
+        return `owner ${owner} has a non-array path key ${key}`;
+      }
+      let node: OwnerNode | undefined = root;
+      if (!node.subtreeOwners.has(owner)) {
+        return `root subtree owners miss ${owner} for ${key}`;
+      }
+      for (const segment of segments as string[]) {
+        node = node.children.get(segment);
+        if (node === undefined) return `path ${key} has no node at ${segment}`;
+        if (!node.subtreeOwners.has(owner)) {
+          return `subtree owners at ${key} miss ${owner}`;
+        }
+      }
+      if (node.owner !== owner)
+        return `path ${key} is owned by ${node.owner}, not ${owner}`;
+    }
+  }
+  const walk = (node: OwnerNode, prefix: readonly string[]): string | null => {
+    if (prefix.length > 0 && node.subtreeOwners.size === 0) {
+      return `phantom node at ${pathKey(prefix)}`;
+    }
+    const expected = new Set<number>();
+    if (node.owner !== undefined) expected.add(node.owner);
+    for (const child of node.children.values()) {
+      for (const owner of child.subtreeOwners) expected.add(owner);
+    }
+    if (
+      expected.size !== node.subtreeOwners.size ||
+      [...expected].some(owner => !node.subtreeOwners.has(owner))
+    ) {
+      return `subtree owners at ${pathKey(prefix)} are not the owners below it`;
+    }
+    if (
+      node.owner !== undefined &&
+      ownerPaths.get(node.owner)?.has(pathKey(prefix)) !== true
+    ) {
+      return `node owner ${node.owner} claims no path ${pathKey(prefix)}`;
+    }
+    for (const [segment, child] of node.children) {
+      const problem = walk(child, [...prefix, segment]);
+      if (problem !== null) return problem;
+    }
+    return null;
+  };
+  return walk(root, []);
+};
+
+/** The first violation of the ownership index's projection contract for a
+ *  state whose index is current, or null when the index is exactly the fold
+ *  of `ownerPaths`. Throws so a drifted index can never silently misjudge a
+ *  conflict. */
+const checkOwnership = (state: RecordState): void => {
+  const problem = ownershipProblems(state.ownerPaths, state.ownership);
+  if (problem !== null) {
+    throw new Error(log.msg(`ownership index is inconsistent: ${problem}`));
+  }
+};
+
+/** Assert the ownership index is exactly the projection of `ownerPaths`,
+ *  rebuilding a dirty index first. Used by the transaction rollback, where a
+ *  restored authority must be re-folded before the record continues. */
+const assertOwnershipConsistent = (state: RecordState): void => {
+  ensureOwnership(state);
+  checkOwnership(state);
+};
+
 /** The ownership index, rebuilt on the first read after a mutation. The trie
  *  is never edited in place: `ownerPaths` is the authority and this is its
- *  projection. */
+ *  projection. The fold is checked against the authority before anyone reads
+ *  it, so a bug in the fold surfaces as an error rather than a wrong answer. */
 const ensureOwnership = (state: RecordState): OwnerNode => {
   if (state.isOwnershipDirty) {
     state.ownership = buildOwnership(state.ownerPaths);
     state.isOwnershipDirty = false;
+    checkOwnership(state);
   }
   return state.ownership;
 };
@@ -969,6 +1055,7 @@ const deleteRecordState = (state: RecordState): boolean => {
 export type { DomainSnapshot, RecordState };
 export {
   applyPendingOp,
+  assertOwnershipConsistent,
   createRecordState,
   deleteRecordState,
   ensureDomain,
