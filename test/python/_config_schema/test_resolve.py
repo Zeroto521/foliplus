@@ -2,58 +2,30 @@
 
 from __future__ import annotations
 
-import json
-import re
-import subprocess
-import sys
-from pathlib import Path
-from typing import Annotated, Any
-
-import pytest
-
-from foliplus import (
-    BaseControl,
-    ExportControl,
-    FullscreenControl,
-    HeatmapControl,
-    LayerControl,
-    LocateControl,
-    MeasureControl,
-    ScaleControl,
-    SearchControl,
-)
 from foliplus._config_schema import (
     COMMON_SCHEMA,
-    UNSET,
+    SUPPORTED_TAGS,
     FieldSpec,
-    config_fields,
+    collect_named_types,
+    collect_tags,
     derive_schema,
-    derived_control_schemas,
-    render_ts_type,
-    serialize_schema_json,
-    validate_shape,
+    verify_tags,
 )
 
-from .helper import (
-    CONTROL_CLASSES,
-    _default_literal,
-    _derived,
-    _js_files,
-    _py_control_field_sets,
-    _read_committed_fixture_defaults,
-    _schema_defaults,
-    _schema_dict,
-    _spec_dict,
-    _ts_interface_fields,
-    _ts_short_to_control,
-    _walk_specs,
-)
+from .helper import CONTROL_CLASSES, _derived
 
 
 class TestSchemaTypes:
-    """FieldSpec must render to a valid TS type and the tag must be known."""
+    """Every reflected spec resolves to a tag the dump can carry.
 
-    def test_all_shared_and_control_specs_render(self) -> None:
+    The Python side no longer renders TS type text — the JS emitter
+    (``script/build/emit-config-schema.mjs``) does, from the dump's ``ts`` /
+    ``name`` / ``shape`` — but it still owes the emitter a known tag or a
+    named alias per field. ``verify_tags`` is the dump-time guard for the
+    unknown-tag half; this pins that every shipped spec resolves to one.
+    """
+
+    def test_all_shared_and_control_specs_resolve_to_a_known_tag(self) -> None:
         specs: list[tuple[str, FieldSpec]] = []
         for name, field in COMMON_SCHEMA.items():
             specs.append((f"COMMON_SCHEMA.{name}", field))
@@ -61,9 +33,15 @@ class TestSchemaTypes:
         for name in CONTROL_CLASSES:
             for field_name, field in _derived(name).items():
                 specs.append((f"{name}.{field_name}", field))
+        assert specs, "no specs collected"
         for where, spec in specs:
-            try:
-                ts = render_ts_type(spec)
-            except ValueError as exc:
-                pytest.fail(f"{where} rendered with error: {exc}")
-            assert ts, f"{where} rendered to empty TS type"
+            assert spec.ts, f"{where} resolved to an empty tag"
+            assert spec.name is not None or spec.ts in SUPPORTED_TAGS | {"union"}, (
+                f"{where} resolved to unknown tag {spec.ts!r} with no alias name"
+            )
+
+        schemas = [
+            COMMON_SCHEMA,
+            *(derive_schema(cls) for cls in CONTROL_CLASSES.values()),
+        ]
+        verify_tags(collect_tags(*schemas), collect_named_types(*schemas))

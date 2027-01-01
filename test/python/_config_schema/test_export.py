@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import json
 import os
@@ -29,12 +30,17 @@ from foliplus._config_schema import (
     compute_schema_fingerprint,
     config_fields,
     derive_schema,
-    render_ts_type,
     serialize_schema_json,
     validate_shape,
     wire_key,
 )
 from foliplus._config_schema.__main__ import main
+from foliplus._config_schema.export import (
+    _DROPPED,
+    _EMITTED,
+    emitted_field_keys,
+    uncovered_fieldspec_fields,
+)
 
 from .helper import (
     _JS_CONFIG_READ_RE,
@@ -359,3 +365,61 @@ class TestSchemaFingerprint:
         )
         assert match is not None, "config-schema.ts has no SCHEMA_FINGERPRINT"
         assert match.group(1) == compute_schema_fingerprint()
+
+
+class TestEmissionTable:
+    """Every ``FieldSpec`` attribute is either emitted by the dump or dropped.
+
+    The dump is the contract the generated ``config-schema.ts`` reads: a new
+    ``FieldSpec`` attribute that no emission row mentions would be silently
+    absent from the dump. The declared table (:data:`_EMITTED`) and the
+    deliberate drops (:data:`_DROPPED`) are therefore checked against the real
+    dataclass fields, so adding an attribute fails here until it is emitted or
+    dropped with a reason.
+    """
+
+    def test_every_fieldspec_attribute_is_emitted_or_dropped(self) -> None:
+        emitted = emitted_field_keys()
+        # Empty-scan protection: a table that scanned to nothing must never
+        # read as a complete contract.
+        assert emitted, "the emission table is empty"
+        assert "ts" in emitted, "the emission table does not emit 'ts'"
+        assert emitted.isdisjoint(_DROPPED), (
+            f"emitted and dropped overlap: {sorted(emitted & set(_DROPPED))}"
+        )
+        real_fields = {field.name for field in dataclasses.fields(FieldSpec)}
+        assert real_fields == emitted | set(_DROPPED), (
+            "FieldSpec and the dump emission table disagree: emit the new "
+            "attribute or add it to _DROPPED with a reason: "
+            f"{sorted(real_fields ^ (emitted | set(_DROPPED)))}"
+        )
+        assert uncovered_fieldspec_fields(emitted) == set()
+
+    def test_emission_order_is_the_dump_key_order(self) -> None:
+        # Row order is the key order of every field entry (sort_keys=False),
+        # so reordering the table moves the dump bytes and the fingerprint.
+        assert [key for key, _ in _EMITTED] == [
+            "ts",
+            "optional",
+            "nullable",
+            "dynamic",
+            "values",
+            "value_dict",
+            "note",
+            "default",
+            "shape",
+            "name",
+        ]
+
+    def test_injected_future_field_is_reported(self) -> None:
+        # RED proof: a declared key that is not a real FieldSpec attribute
+        # (a row added for a field the dataclass does not have) must surface
+        # as a problem instead of reading as a complete contract.
+        real_fields = {field.name for field in dataclasses.fields(FieldSpec)}
+        declared = emitted_field_keys() | {"future_field"}
+        assert "future_field" in uncovered_fieldspec_fields(declared)
+        assert "future_field" in uncovered_fieldspec_fields(
+            real_fields | {"future_field"}
+        )
+        # The other direction: a real attribute whose row was removed.
+        assert uncovered_fieldspec_fields(emitted_field_keys() - {"ts"}) == {"ts"}

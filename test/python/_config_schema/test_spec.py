@@ -29,7 +29,6 @@ from foliplus._config_schema import (
     config_fields,
     derive_schema,
     derived_control_schemas,
-    render_ts_type,
     resolve_union_branch,
     serialize_schema_json,
     validate_shape,
@@ -77,15 +76,6 @@ class TestFieldSpecValidation:
         # and must not be rejected as an unknown tag.
         spec = FieldSpec(ts="", note="just a note")
         assert spec.ts == ""
-
-    def test_render_ts_type_rejects_unknown_tag(self) -> None:
-        # __post_init__ covers typos at construction time; the render-time
-        # guard catches specs that bypass the constructor (setattr on a
-        # frozen dataclass, unpickling, third-party builders).
-        spec = FieldSpec("string")
-        object.__setattr__(spec, "ts", "bogus")
-        with pytest.raises(ValueError, match="unknown FieldSpec.ts"):
-            render_ts_type(spec)
 
 
 def test_resolve_union_branch_never_executes_annotation_text() -> None:

@@ -32,7 +32,6 @@ from foliplus._config_schema import (
     config_fields,
     derive_schema,
     derived_control_schemas,
-    render_ts_type,
     serialize_schema_json,
     tag_vocabulary,
     validate_shape,
@@ -176,12 +175,18 @@ class TestShapeTag:
         # These two were legal shape leaves but absent from the old
         # TS_OBJECTS / SUPPORTED_TAGS tables, so FieldSpec(ts=...) rejected
         # them and the renderer did not know them. They are members now, so
-        # they construct and render as tags.
+        # they construct and carry their own TS render (the JS emitter reads
+        # that render from tag_vocabulary).
         spec = FieldSpec(ShapeTag.OBJECT_UNKNOWN)
         assert spec.ts == "object_unknown"
-        assert render_ts_type(spec) == "Record<string, unknown>"
+        assert ShapeTag.OBJECT_UNKNOWN.ts == "Record<string, unknown>"
+        assert (
+            tag_vocabulary()["renders"]["object_unknown"] == "Record<string, unknown>"
+        )
         spec2 = FieldSpec(ShapeTag.ARRAY_NUMBER)
-        assert render_ts_type(spec2) == "number[]"
+        assert spec2.ts == "array_number"
+        assert ShapeTag.ARRAY_NUMBER.ts == "number[]"
+        assert tag_vocabulary()["renders"]["array_number"] == "number[]"
 
     def test_from_python_maps_annotations_the_reflector_decides(self) -> None:
         # ``from_python`` is the reflector's "annotation → tag" rule for the
