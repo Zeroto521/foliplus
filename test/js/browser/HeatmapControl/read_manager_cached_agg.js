@@ -1,1 +1,1 @@
-window.__heatmapCtrl.mgr.cache.agg;
+window.__heatmapCtrl.manager.cache.agg;

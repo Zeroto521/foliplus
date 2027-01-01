@@ -141,7 +141,7 @@ class PolygonMode extends PreviewMode {
       if (this.isFinished) return;
       if (points.length < 3) {
         this.cleanup();
-        this.mgr.clearActiveMode();
+        this.manager.clearActiveMode();
         return;
       }
       this.isFinished = true;
@@ -171,7 +171,7 @@ class PolygonMode extends PreviewMode {
       };
       segments.push(lastSeg);
       const centroid = Util.vertexMean(points);
-      this.mgr.store.add({
+      this.manager.store.add({
         id: polyId,
         type: this.type,
         points: points.map(p => ({ lng: p.lng, lat: p.lat })),
@@ -201,10 +201,14 @@ class PolygonMode extends PreviewMode {
         );
       }
 
-      this.mgr.registerItemLayers(polyId, [finalPoly, ...nodeMarkers, ...segLabels]);
+      this.manager.registerItemLayers(polyId, [
+        finalPoly,
+        ...nodeMarkers,
+        ...segLabels,
+      ]);
       // Attach toggle/delete UI (shared with restorePolygon). It self-registers
       // its dispose via registerFinalized, so clearAll/destroy can unbind it.
-      attachPolygonUi(this.mgr, {
+      attachPolygonUi(this.manager, {
         layers: this.layers,
         finalPoly,
         nodeMarkers,
@@ -213,7 +217,7 @@ class PolygonMode extends PreviewMode {
         area,
         id: polyId,
         onDelete: () => {
-          this.mgr.store.remove(polyId);
+          this.manager.store.remove(polyId);
         },
         onUpdate: () => {
           const { segments: updatedSegs } = Util.recalculateSegments(points);
@@ -226,7 +230,7 @@ class PolygonMode extends PreviewMode {
             bearing: Util.bearing(points[n - 1], points[0]),
           });
           const newCentroid = Util.vertexMean(points);
-          this.mgr.store.update(polyId, {
+          this.manager.store.update(polyId, {
             points: points.map(p => ({ lng: p.lng, lat: p.lat })),
             segments: updatedSegs,
             area: Util.area(points),
@@ -259,7 +263,7 @@ class PolygonMode extends PreviewMode {
       // The finish path ends the mode, matching distance: a committed polygon
       // leaves measuring mode so the measuring cursor and the high-priority
       // Escape do not linger after the row is finalized.
-      this.mgr.clearActiveMode();
+      this.manager.clearActiveMode();
     };
     // Escape with a complete in-flight polygon (>=3 points) commits it rather
     // than discarding it; sparse geometry returns false so the caller discards
@@ -291,7 +295,7 @@ class PolygonMode extends PreviewMode {
     };
 
     const onPolyClick = (event: L.LeafletMouseEvent) => {
-      if (this.mgr.currentMode !== this.type) return;
+      if (this.manager.currentMode !== this.type) return;
       // Skip if click is on an existing node marker — the marker's own click
       // handler (registered below) will handle finishing. Without this guard,
       // the map click fires before the marker handler and pushes a duplicate point,

@@ -25,7 +25,7 @@ class MeasureMode {
     return label === this.NAME_LABEL_KEY ? this.NAME_LABEL : label;
   }
 
-  mgr: MeasureManager;
+  manager: MeasureManager;
   map: L.Map;
   layers: LayersHandle;
   modeCleanup: (() => void) | null;
@@ -40,7 +40,7 @@ class MeasureMode {
   log: Logger;
 
   constructor(mgr: MeasureManager) {
-    this.mgr = mgr;
+    this.manager = mgr;
     this.map = mgr.map;
     this.layers = mgr.layers;
     this.modeCleanup = null;
@@ -77,7 +77,7 @@ class MeasureMode {
 
   /** Generate a unique measurement ID with type prefix. */
   nextMeasurementId(): string {
-    return this.mgr.nextMeasurementId(this.type);
+    return this.manager.nextMeasurementId(this.type);
   }
 
   /** Rebuild a persisted measurement from data.

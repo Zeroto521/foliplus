@@ -353,7 +353,7 @@ describe("listbox engine: inline mount returns the list to its host", () => {
       trigger,
       items: () => [{ value: "a", label: "Alpha" }],
       selected: () => [],
-      inline: true,
+      isInline: true,
       inlineHost: opts.inlineHost,
       detachOnClose: opts.detachOnClose ?? false,
       shape: {

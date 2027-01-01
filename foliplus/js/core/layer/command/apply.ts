@@ -13,7 +13,7 @@ import type { ViewChangeHint } from "#core/event/index.js";
 
 interface ApplyOptions {
   /** `auto` persists only when the run step actually changed the doc. */
-  persist: boolean | "auto";
+  persistMode: boolean | "auto";
   /** Replay the whole sequence even when `next` is the current reference.
    *  Reserved for an explicit recalculation; an ordinary command leaves it
    *  unset so a pure document-to-document no-op stays free. */

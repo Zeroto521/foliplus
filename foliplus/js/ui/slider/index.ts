@@ -182,7 +182,7 @@ class Slider {
   }
 
   /** Set the value(s) from outside (a reset, another control). */
-  setValue(value: SliderValue, options: { silent?: boolean } = {}): void {
+  setValue(value: SliderValue, options: { isSilent?: boolean } = {}): void {
     const next = Array.isArray(value) ? [...value] : [value];
     let isChanged = false;
     this.values.forEach((current, index) => {
@@ -200,7 +200,7 @@ class Slider {
     if (!isChanged) return;
     this.normalizeOrder();
     this.sync();
-    if (!options.silent) this.emit("input");
+    if (!options.isSilent) this.emit("input");
   }
 
   /** Replace the rail's dots. A row that re-syncs on every drag frame calls
@@ -208,7 +208,7 @@ class Slider {
    *  and drop the coverage classes for a frame. */
   setMarks(marks: SliderMark[]): void {
     const prev = this.options.marks ?? [];
-    const same =
+    const isSame =
       prev.length === marks.length &&
       marks.every((mark, index) => {
         const before = prev[index];
@@ -216,7 +216,7 @@ class Slider {
           before?.at === mark.at && (before?.tone ?? "limit") === (mark.tone ?? "limit")
         );
       });
-    if (same) return;
+    if (isSame) return;
     this.options.marks = marks;
     this.renderMarks();
     this.sync();
@@ -1042,7 +1042,7 @@ class Slider {
     });
   }
 
-  private hideBubble(index?: number, immediate = false): void {
+  private hideBubble(index?: number, isImmediate = false): void {
     const anchors =
       index === undefined
         ? [...this.bubbleAnchors, ...this.thumbs.filter(thumb => isParkedBubble(thumb))]
@@ -1056,7 +1056,7 @@ class Slider {
       // A fade may have already moved the anchor to the parked set; cancel
       // that timer and drop the node now (destroy must not leave it behind).
       destroyParkedBubble(anchor);
-      hideAnchor(anchor, immediate);
+      hideAnchor(anchor, isImmediate);
       this.bubbleAnchors.delete(anchor);
     }
   }

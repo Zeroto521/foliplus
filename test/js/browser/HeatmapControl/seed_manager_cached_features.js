@@ -1,1 +1,1 @@
-window.__heatmapCtrl.mgr.cache.features = { f: 1 };
+window.__heatmapCtrl.manager.cache.features = { f: 1 };

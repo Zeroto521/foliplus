@@ -1,1 +1,1 @@
-window.__heatmapCtrl.mgr.clearHeatmapCanvas();
+window.__heatmapCtrl.manager.clearHeatmapCanvas();

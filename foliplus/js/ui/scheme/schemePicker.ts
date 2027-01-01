@@ -288,7 +288,7 @@ const createSchemePicker = (options: SchemePickerOptions): SchemePicker => {
     onPosition: () => {
       publishScrollbarLane(listbox.getList()!);
     },
-    inline: !options.portal,
+    isInline: !options.portal,
     inlineHost: options.portal
       ? undefined
       : () =>

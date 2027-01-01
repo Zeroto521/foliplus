@@ -7,7 +7,7 @@ import { dom } from "#platform/dom.js";
 import { PANEL_CLASS, dropdownOf, writeSelectValue } from "#ui/index.js";
 
 const buildLayerListItems = (ctrl: HeatmapControlUI, sel: HTMLSelectElement) => {
-  ctrl.mgr.scanMapLayers();
+  ctrl.manager.scanMapLayers();
   // The source list is the scanned layers that actually yield consumable
   // points (m.pointLayers, each with its consumable-point count). It is not
   // restricted to layers whose panel type icon is "point": a mixed layer with
@@ -16,8 +16,8 @@ const buildLayerListItems = (ctrl: HeatmapControlUI, sel: HTMLSelectElement) => 
   // A source can appear after the settle pass already showed the empty-state
   // hint (a layer attaches late, or the user shows one): drop it as soon as the
   // list is non-empty so the hint cannot outlive the state it describes.
-  if (ctrl.mgr.pointLayers.length > 0) {
-    ctrl.mgr.map.foliplus?.hint?.clear(ctrl.config.name);
+  if (ctrl.manager.pointLayers.length > 0) {
+    ctrl.manager.map.foliplus?.hint?.clear(ctrl.config.name);
   }
   // Clear the owned select before the dom.el option rebuild.
   sel.replaceChildren();
@@ -28,7 +28,7 @@ const buildLayerListItems = (ctrl: HeatmapControlUI, sel: HTMLSelectElement) => 
       disabled: true,
       class: CONST.CLASSES.PLACEHOLDER_OPTION,
       parent: sel,
-      selected: !ctrl.mgr.selectedLayerId ? "" : undefined,
+      selected: !ctrl.manager.selectedLayerId ? "" : undefined,
       // The placeholder is a disabled row: it needs the "unavailable" reason on
       // hover (mirroring the menu's disabled items), not just a muted label.
       title: ctrl._("foliplus.option_disabled"),
@@ -36,7 +36,7 @@ const buildLayerListItems = (ctrl: HeatmapControlUI, sel: HTMLSelectElement) => 
     ctrl.translate("layer_placeholder"),
   );
 
-  ctrl.mgr.pointLayers.forEach(pointLayer => {
+  ctrl.manager.pointLayers.forEach(pointLayer => {
     dom.el("option", { value: pointLayer.id, parent: sel }, pointLayer.name);
   });
 
@@ -44,9 +44,9 @@ const buildLayerListItems = (ctrl: HeatmapControlUI, sel: HTMLSelectElement) => 
   // start on. resolveDeclaredLayer answers null once a persisted record has
   // consumed the state.hasScanned guard, so the user's earlier choice (or
   // explicit clear) wins over the declaration.
-  if (!ctrl.mgr.selectedLayerId) {
-    const declaredId = ctrl.mgr.resolveDeclaredLayer();
-    if (declaredId) ctrl.mgr.selectedLayerId = declaredId;
+  if (!ctrl.manager.selectedLayerId) {
+    const declaredId = ctrl.manager.resolveDeclaredLayer();
+    if (declaredId) ctrl.manager.selectedLayerId = declaredId;
   }
 
   // Auto-select a single point layer only on the very first scan, so the
@@ -54,28 +54,28 @@ const buildLayerListItems = (ctrl: HeatmapControlUI, sel: HTMLSelectElement) => 
   // triggered later (zoomend, layeradd/layerremove, map reload) must not
   // re-fire this — otherwise a user's manual clear keeps being overridden.
   if (
-    !ctrl.mgr.state.hasScanned &&
-    ctrl.mgr.pointLayers.length === 1 &&
-    !ctrl.mgr.selectedLayerId
+    !ctrl.manager.state.hasScanned &&
+    ctrl.manager.pointLayers.length === 1 &&
+    !ctrl.manager.selectedLayerId
   ) {
-    ctrl.mgr.selectedLayerId = ctrl.mgr.pointLayers[0].id;
+    ctrl.manager.selectedLayerId = ctrl.manager.pointLayers[0].id;
     if (ctrl.extraBody) ctrl.extraBody.classList.remove(PANEL_CLASS.HIDDEN);
-    writeSelectValue(sel, ctrl.mgr.selectedLayerId, {
+    writeSelectValue(sel, ctrl.manager.selectedLayerId, {
       placeholderClass: CONST.CLASSES.CLASSES_PLACEHOLDER,
     });
     updateFieldSelector(ctrl);
     // Declared filter: the source and its field list are settled, and this is
     // the last point before the first render — the same slot the persisted
     // record would have been restored into.
-    ctrl.mgr.seedDeclaredFilter();
-    ctrl.mgr.renderHexagons();
-  } else if (ctrl.mgr.selectedLayerId) {
+    ctrl.manager.seedDeclaredFilter();
+    ctrl.manager.renderHexagons();
+  } else if (ctrl.manager.selectedLayerId) {
     // Restored selection (localStorage / rebuild): resolve and persist the
     // field first so syncSourceMeta reads a concrete name.
     updateFieldSelector(ctrl);
     // Same slot on the restore path: a declared filter seeds before the draw
     // so the first paint already reflects it.
-    ctrl.mgr.seedDeclaredFilter();
+    ctrl.manager.seedDeclaredFilter();
     // A rebuild can be the only thing that re-applies a selection after the
     // canvas was wiped (a restored record or a user pick survives a panel
     // rebuild). Clear is different: it leaves no selection, so this branch is
@@ -84,25 +84,28 @@ const buildLayerListItems = (ctrl: HeatmapControlUI, sel: HTMLSelectElement) => 
     // would claim a source while the map stayed empty until the user nudged
     // a control, so draw once here (initScan's own restore pass then sees the
     // cache and skips its duplicate draw).
-    if (!ctrl.mgr.cache.features) ctrl.mgr.renderHexagons();
+    if (!ctrl.manager.cache.features) ctrl.manager.renderHexagons();
   }
 
   // Selection (automatic, restored, or user) and field resolution are settled
   // here — publish source-layer / agg-field so the attrs panel is current
   // without a further user edit.
-  ctrl.mgr.syncSourceMeta();
+  ctrl.manager.syncSourceMeta();
 
-  if (ctrl.mgr.selectedLayerId) {
-    writeSelectValue(sel, ctrl.mgr.selectedLayerId, {
+  if (ctrl.manager.selectedLayerId) {
+    writeSelectValue(sel, ctrl.manager.selectedLayerId, {
       placeholderClass: CONST.CLASSES.CLASSES_PLACEHOLDER,
     });
   } else sel.selectedIndex = 0;
 
   // listener-exempt: heatmap control-DOM select handler on a control-owned element (removed with the control)
   sel.onchange = () => {
-    ctrl.mgr.selectedLayerId = sel.value || null;
+    ctrl.manager.selectedLayerId = sel.value || null;
     if (ctrl.extraBody) {
-      ctrl.extraBody.classList.toggle(PANEL_CLASS.HIDDEN, !ctrl.mgr.selectedLayerId);
+      ctrl.extraBody.classList.toggle(
+        PANEL_CLASS.HIDDEN,
+        !ctrl.manager.selectedLayerId,
+      );
     }
     writeSelectValue(sel, sel.value, {
       placeholderClass: CONST.CLASSES.CLASSES_PLACEHOLDER,
@@ -112,16 +115,16 @@ const buildLayerListItems = (ctrl: HeatmapControlUI, sel: HTMLSelectElement) => 
     // and restored ones: the declaration seeds before the frame is drawn, so
     // the first paint already reflects it. Seeding after the draw would leave
     // the panel reporting a filter the canvas has not applied yet.
-    ctrl.mgr.seedDeclaredFilter();
-    if (ctrl.mgr.selectedLayerId) ctrl.mgr.renderHexagons();
-    else ctrl.mgr.clearHeatmapCanvas();
+    ctrl.manager.seedDeclaredFilter();
+    if (ctrl.manager.selectedLayerId) ctrl.manager.renderHexagons();
+    else ctrl.manager.clearHeatmapCanvas();
     // Source identity changes the whole filter model (field, extent, kept);
     // an open filter panel re-reads it through this notification.
     publish(
-      ctrl.mgr.events,
+      ctrl.manager.events,
       EVENTS.LAYER_FILTER_CHANGED,
       {
-        id: ctrl.mgr.layerId,
+        id: ctrl.manager.layerId,
       },
       EVENT_ORIGIN.PANEL,
     );
@@ -132,7 +135,7 @@ const buildLayerListItems = (ctrl: HeatmapControlUI, sel: HTMLSelectElement) => 
     placeholderClass: CONST.CLASSES.CLASSES_PLACEHOLDER,
   });
   if (ctrl.extraBody) {
-    ctrl.extraBody.classList.toggle(PANEL_CLASS.HIDDEN, !ctrl.mgr.selectedLayerId);
+    ctrl.extraBody.classList.toggle(PANEL_CLASS.HIDDEN, !ctrl.manager.selectedLayerId);
   }
 };
 
@@ -159,16 +162,16 @@ const setValueAggregationsEnabled = (ctrl: HeatmapControlUI, isEnabled: boolean)
 const updateFieldSelector = (ctrl: HeatmapControlUI) => {
   if (!ctrl.fieldWrap || !ctrl.fieldSelect) return;
 
-  const selected = ctrl.mgr.pointLayers.filter(
-    pointLayer => pointLayer.id === ctrl.mgr.selectedLayerId,
+  const selected = ctrl.manager.pointLayers.filter(
+    pointLayer => pointLayer.id === ctrl.manager.selectedLayerId,
   );
-  const fields = ctrl.mgr.collectFields(selected);
+  const fields = ctrl.manager.collectFields(selected);
   // Hand the scan's field list to the manager and let it resolve the effective
   // field once. The row renders that value and every other reader
   // (getPointValue, the filter model, the render key) answers from the same
   // cached resolution — the panel and the map cannot disagree, and nothing
   // here writes the resolution back into the manager or the record.
-  const effective = ctrl.mgr.setAvailableFields(fields);
+  const effective = ctrl.manager.setAvailableFields(fields);
 
   // No numeric field: SUM/AVG/MIN/MAX have nothing to weigh by. Disable the
   // options, explain why, AND move the value itself to COUNT — one value for
@@ -184,12 +187,12 @@ const updateFieldSelector = (ctrl: HeatmapControlUI) => {
     // Python-declared agg before its layer is known and (b) persist an
     // empty-selection record that consumes the state.hasScanned guard — so the
     // next reload would skip the declaration entirely.
-    if (ctrl.mgr.selectedLayerId && ctrl.mgr.agg !== CONST.AGG.COUNT) {
-      ctrl.mgr.agg = CONST.AGG.COUNT;
+    if (ctrl.manager.selectedLayerId && ctrl.manager.agg !== CONST.AGG.COUNT) {
+      ctrl.manager.agg = CONST.AGG.COUNT;
       writeSelectValue(ctrl.aggSelect, CONST.AGG.COUNT, {
         placeholderClass: CONST.CLASSES.CLASSES_PLACEHOLDER,
       });
-      ctrl.mgr.saveConfig();
+      ctrl.manager.saveConfig();
     }
     rebuildFieldOptions(ctrl, fields, "");
     ctrl.fieldWrap.classList.add(PANEL_CLASS.HIDDEN);
@@ -204,7 +207,7 @@ const updateFieldSelector = (ctrl: HeatmapControlUI) => {
   // field. Neither default is written to `mgr.field` or to the record — the
   // record only ever holds a field the user picked, so a data-derived default
   // can never outlive the data that produced it.
-  if (ctrl.mgr.agg === CONST.AGG.COUNT) {
+  if (ctrl.manager.agg === CONST.AGG.COUNT) {
     // COUNT needs no field; the row appears once a value aggregation is picked.
     // Keep the hidden select on a valid option rather than the empty string —
     // the effective field stays selected so switching aggregation keeps it.

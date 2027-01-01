@@ -1,6 +1,6 @@
 () => {
   // Read the heatmap manager state after clearing.
-  const m = window.__heatmapCtrl.mgr;
+  const m = window.__heatmapCtrl.manager;
   return {
     numClasses: m.numClasses,
     borderWeight: m.borderWeight,

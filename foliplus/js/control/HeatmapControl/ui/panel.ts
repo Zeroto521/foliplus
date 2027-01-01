@@ -38,8 +38,8 @@ const mountPanelShell = (ctrl: HeatmapControlUI, panelContent: HTMLElement) => {
   panelContent.innerHTML = panelContentHTML(ctrl.translate);
 
   // Restore saved configuration before setting initial values.
-  const saved = ctrl.mgr.loadSavedConfig();
-  if (saved) ctrl.mgr.applySavedConfig(saved);
+  const saved = ctrl.manager.loadSavedConfig();
+  if (saved) ctrl.manager.applySavedConfig(saved);
 
   // Query key elements from the template using DATA_ATTR constants
   ctrl.layerSelect = panelContent.querySelector(
@@ -56,10 +56,10 @@ const mountPanelShell = (ctrl: HeatmapControlUI, panelContent: HTMLElement) => {
   // Every popup follows the surface covering its trigger (native fullscreen or
   // this control's pseudo-fullscreen fallback), so the list is never parked
   // under the opaque map.
-  const surface = dropdownSurface(ctrl.mgr.map.getContainer());
+  const surface = dropdownSurface(ctrl.manager.map.getContainer());
   // The dropdown popups register with the overlay registry (single Escape
   // dispatcher): one Escape closes the open dropdown, the next the panel.
-  const dropdownOverlayHook = dropdownOverlay(ensureOverlayRegistry(ctrl.mgr.map));
+  const dropdownOverlayHook = dropdownOverlay(ensureOverlayRegistry(ctrl.manager.map));
   createDropdown({
     nativeSelect: ctrl.layerSelect,
     ariaLabel: ctrl.translate("layer"),
@@ -97,8 +97,8 @@ const mountPanelShell = (ctrl: HeatmapControlUI, panelContent: HTMLElement) => {
     classesAriaLabel: ctrl.translate("class_count"),
     methodOrder: METHOD_ORDER,
     classCountValues: CLASS_COUNT_VALUES,
-    methodValue: ctrl.mgr.method as ClassifyMethod,
-    classesValue: ctrl.mgr.numClasses,
+    methodValue: ctrl.manager.method as ClassifyMethod,
+    classesValue: ctrl.manager.numClasses,
     // Written as literal _() calls rather than `_("foliplus.classification_" + method)`:
     // the locale-usage scanner only sees literal keys, and a template-built key
     // would let a renamed locale entry pass silently.
@@ -149,32 +149,34 @@ const mountPanelShell = (ctrl: HeatmapControlUI, panelContent: HTMLElement) => {
   // Set initial values from manager defaults
   writeSelectValue(
     ctrl.classSelect,
-    String(Math.min(CLASS_COUNT.MAX, Math.max(CLASS_COUNT.MIN, ctrl.mgr.numClasses))),
+    String(
+      Math.min(CLASS_COUNT.MAX, Math.max(CLASS_COUNT.MIN, ctrl.manager.numClasses)),
+    ),
   );
-  writeSelectValue(ctrl.methodSelect, ctrl.mgr.method);
-  writeSelectValue(ctrl.aggSelect, ctrl.mgr.agg);
+  writeSelectValue(ctrl.methodSelect, ctrl.manager.method);
+  writeSelectValue(ctrl.aggSelect, ctrl.manager.agg);
 
   // Populate scheme options and set current value. The scheme is clamped
   // first: a restored value can name a palette this render does not offer.
-  ctrl.mgr.scheme = resolveScheme(ctrl);
+  ctrl.manager.scheme = resolveScheme(ctrl);
   ctrl.config.schemes.forEach(name => {
     dom.el("option", { value: name, parent: ctrl.schemeSelectHidden }, name);
   });
-  writeSelectValue(ctrl.schemeSelectHidden, ctrl.mgr.scheme);
+  writeSelectValue(ctrl.schemeSelectHidden, ctrl.manager.scheme);
 
   // ── Create the shared scheme picker ──
   ctrl.schemePicker = createSchemePicker({
     trigger: ctrl.schemeBar,
     hiddenSelect: ctrl.schemeSelectHidden,
     schemes: ctrl.config.schemes,
-    value: ctrl.mgr.scheme,
-    numClasses: ctrl.mgr.numClasses,
+    value: ctrl.manager.scheme,
+    numClasses: ctrl.manager.numClasses,
     // Portalled like the style drawer's picker: the shared placement decision
     // (flip above a trigger near the viewport bottom) lives in the portal path,
     // and the injected host contract keeps the list above the surface that
     // covers the trigger — native fullscreen or the pseudo fallback.
     portal: true,
-    resolveHost: () => fullscreenSurface(ctrl.mgr.map.getContainer()),
+    resolveHost: () => fullscreenSurface(ctrl.manager.map.getContainer()),
     onSurfaceChange: onFullscreenSurfaceChange,
     colorScale: safeColorScale,
     // The picker has no locale table: the panel's translator names the trigger.
@@ -185,13 +187,13 @@ const mountPanelShell = (ctrl: HeatmapControlUI, panelContent: HTMLElement) => {
     // The picker's open list registers itself with the per-map overlay registry
     // (one Escape closes the picker and leaves the heatmap panel open).
     overlay: {
-      register: entry => ensureOverlayRegistry(ctrl.mgr.map).register(entry),
+      register: entry => ensureOverlayRegistry(ctrl.manager.map).register(entry),
       id: OVERLAY_IDS.HEATMAP_PICKER_DROPDOWN,
       rank: ESC_PRIORITY[OVERLAY_IDS.HEATMAP_PICKER_DROPDOWN],
     },
     onChange: (name: string) => {
-      ctrl.mgr.scheme = name;
-      ctrl.mgr.renderHexagons();
+      ctrl.manager.scheme = name;
+      ctrl.manager.renderHexagons();
       persist(ctrl);
     },
   });

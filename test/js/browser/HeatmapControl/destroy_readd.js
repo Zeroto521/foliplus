@@ -27,7 +27,7 @@
     map.removeControl(ctrl);
     removed.push(document.querySelector(".foliplus-heatmap-ctrl") === null);
     map.addControl(ctrl);
-    hasManager.push(!!ctrl.mgr);
+    hasManager.push(!!ctrl.manager);
     rounds.push(sumMapEvents());
   }
   const drift = rounds.slice(1).some(n => n > rounds[0]);

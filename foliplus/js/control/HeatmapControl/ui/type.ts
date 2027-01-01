@@ -9,7 +9,7 @@ interface HeatmapControlUI {
   /** The control's timer owner; the settle pass is named here so teardown can
    *  drop it instead of re-entering scan(). */
   timers: Timers;
-  mgr: HeatmapManager;
+  manager: HeatmapManager;
   /** BaseControl.on — DOM listeners bound through the control's mounting
    *  signal, so a removed control tears them down with everything else. */
   on: (

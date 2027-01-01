@@ -262,7 +262,7 @@ type CapabilityProfileRow = {
 };
 
 /** The tier slots the profile must cover. */
-type CapabilitySlot = Exclude<keyof LayerCapabilities, "relocatable" | "bounds">;
+type CapabilitySlot = Exclude<keyof LayerCapabilities, "isRelocatable" | "bounds">;
 
 /** The size probe is the adapter's recognizer behind a local wrapper: the
  *  table is built at module init, and a test that mocks the adapter module
@@ -346,7 +346,7 @@ const CLUSTER_CAPABILITIES = {
       CAPABILITY_PROFILE[slot].cluster,
     ]),
   ) as Record<CapabilitySlot, LayerCapabilities[CapabilitySlot]>),
-  relocatable: false,
+  isRelocatable: false,
   bounds: false,
 } as LayerCapabilities;
 
@@ -495,7 +495,7 @@ const detectCapabilities = (
         opacity: CAP_TIER.PANE,
         zoomRange: CAP_TIER.PANE,
         label,
-        relocatable: true,
+        isRelocatable: true,
         bounds: false,
         visibility: CAP_TIER.PANE,
       },
@@ -532,7 +532,7 @@ const detectCapabilities = (
         opacity: CAP_TIER.NATIVE,
         zoomRange,
         label,
-        relocatable: true,
+        isRelocatable: true,
         bounds: hasBoundsLeaf(layer),
         visibility: CAP_TIER.NATIVE,
       },
@@ -589,7 +589,7 @@ const detectCapabilities = (
         opacity: paneCarrier ? CAP_TIER.PANE : CAP_TIER.NONE,
         zoomRange: CAP_TIER.PANE,
         label,
-        relocatable: paneCarrier,
+        isRelocatable: paneCarrier,
         bounds: Boolean(opts.getBounds) || hasBoundsLeaf(layer),
         visibility,
       },
@@ -612,7 +612,7 @@ const detectCapabilities = (
         opacity: paneCarrier ? CAP_TIER.PANE : CAP_TIER.NONE,
         zoomRange: CAP_TIER.PANE,
         label,
-        relocatable: paneCarrier,
+        isRelocatable: paneCarrier,
         bounds: hasBoundsLeaf(layer),
         visibility,
       },
@@ -632,7 +632,7 @@ const detectCapabilities = (
       opacity: CAP_TIER.NONE,
       zoomRange: CAP_TIER.NONE,
       label,
-      relocatable: false,
+      isRelocatable: false,
       bounds: false,
       visibility,
     },

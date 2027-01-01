@@ -1,2 +1,2 @@
-window.__heatmapCtrl.mgr.overlay.canvas &&
-  window.__heatmapCtrl.mgr.overlay.canvas.style.display !== "none";
+window.__heatmapCtrl.manager.overlay.canvas &&
+  window.__heatmapCtrl.manager.overlay.canvas.style.display !== "none";

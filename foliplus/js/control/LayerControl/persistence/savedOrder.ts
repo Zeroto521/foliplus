@@ -38,7 +38,7 @@ const createPersistenceSavedOrder = (deps: PersistenceSavedOrderDeps) => {
     apply({
       kind: COMMAND_TYPES.REAPPLY,
       doc: docOf(),
-      options: { persist: false, force: true },
+      options: { persistMode: false, force: true },
     });
   };
 

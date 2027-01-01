@@ -164,7 +164,7 @@ describe("LayerUI style panel — zoom range", () => {
     const item = findItem(ui, "overlay1");
     ui.openStylePanel("overlay1");
     const row = zoomRowOf(panelOf(item)!)!;
-    zoomSliderOf(row).setValue([10, 10], { silent: true });
+    zoomSliderOf(row).setValue([10, 10], { isSilent: true });
 
     press(thumbOf(row, 0), "ArrowRight");
     expect(getIntent(ui, "overlay1", "zoomRange")).toEqual([11, 11]);
@@ -178,7 +178,7 @@ describe("LayerUI style panel — zoom range", () => {
     const item = findItem(ui, "overlay1");
     ui.openStylePanel("overlay1");
     const row = zoomRowOf(panelOf(item)!)!;
-    zoomSliderOf(row).setValue([5, 9], { silent: true });
+    zoomSliderOf(row).setValue([5, 9], { isSilent: true });
 
     for (let index = 0; index < 4; index += 1) {
       press(thumbOf(row, 0), "ArrowRight");

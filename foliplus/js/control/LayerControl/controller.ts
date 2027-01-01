@@ -599,7 +599,7 @@ class LayerController implements LayerApi {
       applyProjection: () =>
         this.applyCommand({
           kind: COMMAND_TYPES.ABSENT,
-          options: { persist: false, force: true },
+          options: { persistMode: false, force: true },
         }),
     });
     this.queryWalk = createQueryWalk({

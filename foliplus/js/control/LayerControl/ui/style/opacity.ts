@@ -67,7 +67,7 @@ const commitOpacityPct = (
   }
   // A clamped value has to reach the thumb even when the layer did not move:
   // an out-of-range write must not leave the control showing the old number.
-  sliderOf(host)?.setValue(pct, { silent: true });
+  sliderOf(host)?.setValue(pct, { isSilent: true });
 };
 
 /** Build the opacity form row: the shared slider, nothing else.

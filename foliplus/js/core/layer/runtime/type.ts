@@ -181,7 +181,7 @@ interface LayerCapabilities {
    *  materialized surface can; the field is declared so a later carrier that
    *  cannot (a plugin that owns its own z) can say so without another shape
    *  change. */
-  relocatable: boolean;
+  isRelocatable: boolean;
   /** Whether the surface exposes a geographic-bounds provider the UI can use
    *  to focus it. A static declaration, not a probe: `getBounds()` on a
    *  live layer may still throw or answer empty until the layer is attached,

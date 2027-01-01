@@ -95,7 +95,7 @@ interface DropdownOptions extends DropdownSurface {
   items?: readonly DropdownItem[];
   value?: string;
   values?: readonly string[];
-  multiple?: boolean;
+  isMultiple?: boolean;
   placeholder?: string;
   defaultToFirst?: boolean;
   ariaLabel?: string;
@@ -111,7 +111,7 @@ interface InternalState {
   trigger: HTMLButtonElement;
   labelEl: HTMLElement;
   native: HTMLSelectElement | null;
-  multiple: boolean;
+  isMultiple: boolean;
   items: DropdownItem[];
   values: Set<string>;
   placeholder: string;
@@ -184,7 +184,7 @@ const renderLabel = (state: InternalState): void => {
  *  and/or the consumer callback. */
 const commit = (state: InternalState): void => {
   const values = valuesOf(state);
-  const value = state.multiple ? "" : (values[0] ?? "");
+  const value = state.isMultiple ? "" : (values[0] ?? "");
   state.onChange?.(value, values);
   if (state.native) {
     state.native.dispatchEvent(new Event("change", { bubbles: true }));
@@ -219,7 +219,7 @@ const dropdownOverlay = (registry: OverlayRegistryLike): DropdownOverlay => ({
 
 const createDropdown = (opts: DropdownOptions): Dropdown => {
   const native = opts.nativeSelect ?? null;
-  if (native && opts.multiple) {
+  if (native && opts.isMultiple) {
     throw new Error(
       log.msg("a native select cannot back a multiple dropdown — pass items"),
     );
@@ -230,7 +230,7 @@ const createDropdown = (opts: DropdownOptions): Dropdown => {
     );
   }
 
-  const multiple = opts.multiple ?? false;
+  const isMultiple = opts.isMultiple ?? false;
   const wrapper = dom.el("div", { class: DROPDOWN_CLASS.WRAPPER });
   if (opts.className) {
     // A consumer can size or theme the wrapper with a bespoke class (e.g. the
@@ -262,7 +262,7 @@ const createDropdown = (opts: DropdownOptions): Dropdown => {
     trigger,
     labelEl,
     native,
-    multiple,
+    isMultiple,
     items: opts.items ? [...opts.items] : [],
     values: new Set(opts.values ?? (opts.value ? [opts.value] : [])),
     placeholder: opts.placeholder ?? "",
@@ -290,7 +290,7 @@ const createDropdown = (opts: DropdownOptions): Dropdown => {
     trigger,
     items: () => state.items,
     selected: () => valuesOf(state),
-    multiple,
+    isMultiple,
     shape: {
       rowTag: "button",
       dataKey: "data-value",
@@ -353,7 +353,7 @@ const createDropdown = (opts: DropdownOptions): Dropdown => {
   if (native) syncFromNative();
 
   // Empty is a state, not "uninitialized". (Same rule as before.)
-  if (!multiple && state.values.size === 0) {
+  if (!isMultiple && state.values.size === 0) {
     const takeFirst = opts.defaultToFirst ?? (!native && !opts.placeholder);
     const first = takeFirst && state.items.find(item => !item.isDisabled);
     if (first) {
@@ -378,7 +378,7 @@ const createDropdown = (opts: DropdownOptions): Dropdown => {
       refresh();
     },
     setValues(values: readonly string[]) {
-      if (state.isDestroyed || !state.multiple) return;
+      if (state.isDestroyed || !state.isMultiple) return;
       state.values = new Set(values);
       renderLabel(state);
       if (listboxOf(state).isOpen()) listboxOf(state).refresh();
@@ -421,7 +421,7 @@ const activateRow = (state: InternalState, index: number): void => {
   const item = state.items[index];
   // The engine only calls onRowActivate for enabled, in-range rows, so a
   // disabled/undefined item cannot reach here (the engine blocks them first).
-  if (state.multiple) {
+  if (state.isMultiple) {
     if (state.values.has(item.value)) state.values.delete(item.value);
     else state.values.add(item.value);
     commit(state);

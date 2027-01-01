@@ -114,7 +114,7 @@ const projectRailRows = (ui: LayerUI): RailRow[] => {
       depth: 1,
       isLastSibling: true,
       isHidden: false,
-      draggable: false,
+      isDraggable: false,
       canFold: true,
       canContain: railCanContain(ROW_KIND.ROLE),
     });
@@ -133,7 +133,7 @@ const projectRailRows = (ui: LayerUI): RailRow[] => {
           depth: 1,
           isLastSibling: isLast,
           isHidden: false,
-          draggable: true,
+          isDraggable: true,
           canFold: false,
           canContain: railCanContain(rowKind),
         });
@@ -148,7 +148,7 @@ const projectRailRows = (ui: LayerUI): RailRow[] => {
         depth: entry.depth,
         isLastSibling: isLast,
         isHidden: false,
-        draggable: true,
+        isDraggable: true,
         canFold: isFolderKind(entry.kind),
         // The document descriptor is the capability; the rail policy narrows it
         // in one place (group membership is physical).
@@ -168,7 +168,7 @@ const projectRailRows = (ui: LayerUI): RailRow[] => {
           depth: branchDepth + 1,
           isLastSibling: memberIndex === memberCount - 1,
           isHidden: false,
-          draggable: true,
+          isDraggable: true,
           canFold: false,
           canContain: railCanContain(memberKind),
         });
@@ -241,7 +241,7 @@ const writeRailRow = (row: HTMLElement, state: RailRowState): void => {
   setAttribute(row, RAIL_ATTRIBUTE.FOLD, state.fold);
   setAttribute(row, RAIL_ATTRIBUTE.HIDDEN_BY, state.hiddenByAncestor);
   setAttribute(row, RAIL_ATTRIBUTE.RAISED, String(state.isRaised));
-  setAttribute(row, RAIL_ATTRIBUTE.DRAGGABLE, String(state.capability.draggable));
+  setAttribute(row, RAIL_ATTRIBUTE.DRAGGABLE, String(state.capability.isDraggable));
   setAttribute(row, RAIL_ATTRIBUTE.FOLDABLE, String(state.capability.canFold));
   // The reducer owns the five drop states and panel-focus ownership; the
   // adapter only writes them, never re-derives them from interaction state.
@@ -253,7 +253,7 @@ const writeRailRow = (row: HTMLElement, state: RailRowState): void => {
   );
   setAttribute(row, RAIL_ATTRIBUTE.PUSH, state.push);
   setAttribute(row, RAIL_ATTRIBUTE.DRAG_FOLDED, state.isDragFolded ? "" : null);
-  setAttribute(row, "draggable", state.capability.draggable ? "true" : null);
+  setAttribute(row, "draggable", state.capability.isDraggable ? "true" : null);
 };
 
 const paintRailState = (ui: LayerUI, adapter: RailAdapterState): void => {
@@ -304,7 +304,7 @@ const applyRailEvent = (ui: LayerUI, event: RailEvent): void => {
   // call as the dispatched event, so they must paint synchronously. Drag
   // events coalesce through the single rAF scheduler: a drag start and its
   // drop-target update land in one frame, keeping writes <=4 per row.
-  const immediate =
+  const isImmediate =
     event.type === RAIL_EVENT.POINTER_OVER ||
     event.type === RAIL_EVENT.POINTER_OUT ||
     event.type === RAIL_EVENT.FOCUS_ROW ||
@@ -312,7 +312,7 @@ const applyRailEvent = (ui: LayerUI, event: RailEvent): void => {
     event.type === RAIL_EVENT.FOCUS_PANEL ||
     event.type === RAIL_EVENT.BLUR_PANEL;
   adapter.paintScheduler();
-  if (immediate) adapter.paintScheduler.flush();
+  if (isImmediate) adapter.paintScheduler.flush();
 };
 
 /** Re-project View/fold/surface facts and schedule one keyed DOM write. */

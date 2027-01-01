@@ -25,7 +25,7 @@ import {
  *  compact concatenation instead of `JSON.stringify` — same equality, no
  *  intermediate array per surface per pass. */
 const capabilityKey = (caps: LayerCapabilities): string =>
-  `${caps.opacity}|${caps.fill}|${caps.stroke}|${caps.size}|${caps.icon}|${caps.zoomRange}|${caps.visibility}|${caps.label}|${caps.relocatable ? 1 : 0}|${caps.bounds ? 1 : 0}`;
+  `${caps.opacity}|${caps.fill}|${caps.stroke}|${caps.size}|${caps.icon}|${caps.zoomRange}|${caps.visibility}|${caps.label}|${caps.isRelocatable ? 1 : 0}|${caps.bounds ? 1 : 0}`;
 
 interface AttributionDeps {
   surfaceIndexOf: () => SurfaceIndex;

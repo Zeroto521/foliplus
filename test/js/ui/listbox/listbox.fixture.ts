@@ -126,7 +126,7 @@ export interface ListboxSurface {
   /** How the fixture opens via keyboard (picker: Enter; dropdown: ArrowDown). */
   openViaKeyboard(): void;
   /** Whether this surface is a multiple-select (toggles stay open). */
-  multiple: boolean;
+  isMultiple: boolean;
   /** Whether the surface owns dismiss (outside-press / Escape). The bridged
    *  dropdown and the portalled picker do, through the injected overlay
    *  registry. The inline picker does NOT — it mounts inside a panel, and the
@@ -341,7 +341,7 @@ export const describeListboxFixture = (fixtures: ListboxFixture[]): void => {
       });
 
       it("Enter on a focused enabled row activates and closes (single mode)", () => {
-        if (surface.multiple) return;
+        if (surface.isMultiple) return;
         surface.openViaKeyboard();
         const row = surface.rows()[0];
         if (!row) return;
@@ -398,7 +398,7 @@ export const describeListboxFixture = (fixtures: ListboxFixture[]): void => {
       it("multiple mode toggles without closing", () => {
         // Only fixtures that declare multiple expose this; the singleton
         // bridged/picker fixtures are single-mode and close on activate.
-        if (!surface.multiple) return;
+        if (!surface.isMultiple) return;
         const rows = surface.rows();
         if (rows.length < 2) return;
         surface.open();
@@ -541,7 +541,7 @@ export const bridgedFixture: ListboxFixture = {
             }),
           );
         },
-        multiple: false,
+        isMultiple: false,
         ownsDismiss: true,
         value: () => dropdown.getValue(),
         expanded: () => dropdown.trigger.getAttribute("aria-expanded"),
@@ -559,7 +559,7 @@ export const multiFixture: ListboxFixture = {
   create() {
     const dropdown: Dropdown = createDropdown({
       items: LISTBOX_ITEMS.map(({ value, label }) => ({ value, label })),
-      multiple: true,
+      isMultiple: true,
       values: ["a"],
       overlay: mockOverlay().overlay,
     });
@@ -603,7 +603,7 @@ export const multiFixture: ListboxFixture = {
             }),
           );
         },
-        multiple: true,
+        isMultiple: true,
         ownsDismiss: true,
         value: () => dropdown.getValues().join(","),
         expanded: () => dropdown.trigger.getAttribute("aria-expanded"),
@@ -666,7 +666,7 @@ export const rampFormFixture: ListboxFixture = {
             }),
           );
         },
-        multiple: false,
+        isMultiple: false,
         ownsDismiss: true,
         value: () => select.value,
         expanded: () => dropdown.trigger.getAttribute("aria-expanded"),
@@ -746,7 +746,7 @@ export const pickerInlineFixture: ListboxFixture = {
             }),
           );
         },
-        multiple: false,
+        isMultiple: false,
         ownsDismiss: false,
         value: () => current,
         expanded: () => trigger.getAttribute("aria-expanded"),
@@ -826,7 +826,7 @@ export const pickerPortalFixture: ListboxFixture = {
             }),
           );
         },
-        multiple: false,
+        isMultiple: false,
         ownsDismiss: false,
         value: () => current,
         expanded: () => trigger.getAttribute("aria-expanded"),

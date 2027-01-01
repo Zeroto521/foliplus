@@ -136,7 +136,7 @@ const showAnchor = (anchor: HTMLElement, owner: HTMLElement): BubbleEntry => {
  *  the node is hidden and detached. With *immediate* the node is detached now
  *  (owner switch, fullscreen, destroy — no fade needed). Either way a re-show
  *  inside the fade window cancels the timer and reuses the node. */
-const hideAnchor = (anchor: HTMLElement, immediate = false): void => {
+const hideAnchor = (anchor: HTMLElement, isImmediate = false): void => {
   const entry = bubbles.get(anchor);
   if (!entry) return;
   bubbles.delete(anchor);
@@ -148,7 +148,7 @@ const hideAnchor = (anchor: HTMLElement, immediate = false): void => {
     const pending = pendingHide.get(anchor);
     if (pending?.timer === timer) pendingHide.delete(anchor);
   };
-  if (immediate) {
+  if (isImmediate) {
     detach();
     return;
   }

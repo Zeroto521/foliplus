@@ -116,8 +116,8 @@ const EFFECT_HANDLERS: Readonly<Record<EffectName, EffectHandler>> = {
     name: "persist",
     run: ({ options, ports, next }) => {
       if (
-        options.persist === true ||
-        (options.persist === "auto" && next !== ports.current)
+        options.persistMode === true ||
+        (options.persistMode === "auto" && next !== ports.current)
       ) {
         ports.persist();
       }

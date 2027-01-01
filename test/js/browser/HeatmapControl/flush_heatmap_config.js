@@ -1,1 +1,1 @@
-() => window.__heatmapCtrl.mgr.flush();
+() => window.__heatmapCtrl.manager.flush();

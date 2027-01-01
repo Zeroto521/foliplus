@@ -1,8 +1,8 @@
 () =>
   (window.__heatmapCtrls || []).map(c => ({
-    // The backing field only: `c.mgr` is a lazy getter that would construct a
-    // manager and turn "was one built?" into always-true.
-    hasManager: c.manager != null,
+    // The backing field only: `c.manager` is a lazy getter that would
+    // construct a manager and turn "was one built?" into always-true.
+    hasManager: c.managerInstance != null,
     refused: c.isRefused === true,
     hidden: !!(c._container && c._container.hidden),
     childCount: c._container ? c._container.children.length : -1,

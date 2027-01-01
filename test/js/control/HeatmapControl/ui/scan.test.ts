@@ -39,8 +39,8 @@ const settle = async (ctrl: ReturnType<typeof makeCtrl>) => {
 
 afterEach(() => {
   for (const { ctrl } of mounted) {
-    const owner = layerControlOf(ctrl.mgr.map);
-    if (owner) unregisterLayerControl(ctrl.mgr.map, owner);
+    const owner = layerControlOf(ctrl.manager.map);
+    if (owner) unregisterLayerControl(ctrl.manager.map, owner);
     ctrl.timers.dispose();
   }
   mounted.length = 0;
@@ -64,7 +64,7 @@ describe("HeatmapControl empty-source hint", () => {
     const hint = mountHint();
     const ctrl = makeCtrl(m);
     mounted.push({ ctrl });
-    mountOwner(ctrl.mgr.map);
+    mountOwner(ctrl.manager.map);
 
     await settle(ctrl);
 
@@ -83,7 +83,7 @@ describe("HeatmapControl empty-source hint", () => {
     const hint = mountHint();
     const ctrl = makeCtrl(m);
     mounted.push({ ctrl });
-    mountOwner(ctrl.mgr.map);
+    mountOwner(ctrl.manager.map);
 
     await settle(ctrl);
 
@@ -103,11 +103,15 @@ describe("HeatmapControl empty-source hint", () => {
     const hint = mountHint();
     const ctrl = makeCtrl(m);
     mounted.push({ ctrl });
-    mountOwner(ctrl.mgr.map);
-    Object.defineProperty(ctrl.mgr.map.foliplus!.layerApi!, "isLayerControlMounted", {
-      value: false,
-      configurable: true,
-    });
+    mountOwner(ctrl.manager.map);
+    Object.defineProperty(
+      ctrl.manager.map.foliplus!.layerApi!,
+      "isLayerControlMounted",
+      {
+        value: false,
+        configurable: true,
+      },
+    );
 
     await settle(ctrl);
 
@@ -129,7 +133,7 @@ describe("HeatmapControl empty-source hint", () => {
     const hint = mountHint();
     const ctrl = makeCtrl(m);
     mounted.push({ ctrl });
-    mountOwner(ctrl.mgr.map);
+    mountOwner(ctrl.manager.map);
     await settle(ctrl);
     expect(hint.set).toHaveBeenCalledTimes(1);
 

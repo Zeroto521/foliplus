@@ -15,7 +15,7 @@ import { restore, suppress } from "./operation.js";
 import { presenceStateOf, transitionOf } from "./presenceState.js";
 import { markIntentPlacement, presentDeclared } from "./present.js";
 
-type CommandOptions = { persist: boolean | "auto"; force?: boolean };
+type CommandOptions = { persistMode: boolean | "auto"; force?: boolean };
 
 const COMMAND_TYPES = {
   REAPPLY: "reapply",
@@ -78,7 +78,10 @@ const validateCommand = (cmd: Command): LayerReason | null => {
   if ("doc" in cmd && !isOrderDoc(cmd.doc)) {
     return LAYER_REASON.commandRejection.INVALID_DOC;
   }
-  if (typeof cmd.options?.persist !== "boolean" && cmd.options?.persist !== "auto") {
+  if (
+    typeof cmd.options?.persistMode !== "boolean" &&
+    cmd.options?.persistMode !== "auto"
+  ) {
     return LAYER_REASON.commandRejection.INVALID_PERSIST;
   }
   return null;
