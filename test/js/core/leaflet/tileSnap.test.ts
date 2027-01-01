@@ -725,13 +725,13 @@ describe("ensureTileSnap", () => {
       getContainer: () => container,
       eachLayer,
       off,
-    } as unknown as L.Map;
+    };
     const missingOff = {
       getContainer: () => container,
       eachLayer,
       on,
-    } as unknown as L.Map;
-    const missingContainer = { eachLayer, on, off } as unknown as L.Map;
+    };
+    const missingContainer = { eachLayer, on, off };
     ensureTileSnap(missingOn);
     ensureTileSnap(missingOff);
     ensureTileSnap(missingContainer);
@@ -753,7 +753,7 @@ describe("ensureTileSnap", () => {
       eachLayer,
       on,
       off,
-    } as unknown as L.Map);
+    });
 
     expect(container.classList.contains("foliplus-tile-snap")).toBe(true);
     expect(on).toHaveBeenCalledWith("moveend", expect.any(Function));
