@@ -142,7 +142,8 @@ class TestSchemaDump:
     ) -> None:
         # Without ``--out`` the payload goes to stdout (manual `python -m
         # foliplus._config_schema` usage); ``--dump`` is the explicit form of it.
-        assert serialize_schema_json().strip().endswith("}")
+        assert main([]) == 0
+        assert capsys.readouterr().out == serialize_schema_json()
 
     def test_main_out_and_dump_go_through_the_cli_parser(
         self, tmp_path: Path, capsys: pytest.CaptureFixture[str]
@@ -151,6 +152,9 @@ class TestSchemaDump:
         out = tmp_path / "config-schema.json"
         assert main(["--out", str(out)]) == 0
         assert out.read_text(encoding="utf-8") == serialize_schema_json()
+        # The tracked copy is LF on every platform: pin the raw bytes too, so a
+        # Windows CRLF rewrite cannot slip through text-mode read_text().
+        assert out.read_bytes() == serialize_schema_json().encode("utf-8")
         assert main(["--dump"]) == 0
         assert capsys.readouterr().out == serialize_schema_json()
 
