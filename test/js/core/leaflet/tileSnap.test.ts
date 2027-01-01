@@ -1,14 +1,30 @@
 // test/js/core/leaflet/tileSnap.test.ts — device-grid tile snap unit tests.
 //
-// jsdom has no layout, so each tile's box is stubbed: the snap is a pure
-// function of the measured rects plus the previously applied inline values.
+// jsdom has no layout, so each tile gets a small layout model: its stubbed
+// getBoundingClientRect derives the screen box from the native layout position
+// and inline margin/width (scaled by the ancestor scale and the tile's own
+// transform). That makes a second snap see the first pass's result exactly as
+// a browser would, so idempotency and the return to an integer scale are real.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ensureTileSnap } from "#core/leaflet/index.js";
 
-type Tile = { rect: { left: number; top: number; width: number; height: number } };
+type Tile = {
+  /** Native layout position, layout px (Leaflet's tile position). */
+  x: number;
+  y: number;
+  /** Native layout size, layout px (Leaflet writes 256px inline). */
+  width?: number;
+  height?: number;
+  /** Ancestor screen-to-layout scale (level zoom scale × CSS zoom). */
+  ancestor?: number;
+  /** Own transform scale (Leaflet uses translate3d, so normally 1). */
+  own?: number;
+};
 
-const makeTile = (left: number, top: number, width = 256, height = 256): Tile => ({
-  rect: { left, top, width, height },
+const makeTile = (x: number, y: number, options: Partial<Tile> = {}): Tile => ({
+  x,
+  y,
+  ...options,
 });
 
 const originalRatio = window.devicePixelRatio;
@@ -20,68 +36,146 @@ const setRatio = (value: number): void => {
   });
 };
 
+const px = (value: string): number => Number.parseFloat(value) || 0;
+
+/** Parse a CSS `inset(...)` clip into its four layout-px insets. */
+const parseInset = (value: string) => {
+  const match = /^inset\((.+)\)$/.exec(value);
+  if (!match) return { top: 0, right: 0, bottom: 0, left: 0 };
+  const parts = match[1].split(/\s+/).map(Number.parseFloat);
+  const [top, right, bottom, left] =
+    parts.length === 1
+      ? [parts[0], parts[0], parts[0], parts[0]]
+      : parts.length === 2
+        ? [parts[0], parts[1], parts[0], parts[1]]
+        : parts.length === 3
+          ? [parts[0], parts[1], parts[2], parts[1]]
+          : parts;
+  return { top, right, bottom, left };
+};
+
+/** Parse a tile's inline transform in the layout model: the snap rewrites a
+ *  pure translation with translate3d; a custom scaled tile keeps matrix(). */
+const transformOf = (el: HTMLElement) => {
+  const value = el.style.transform;
+  const translate3d = /^translate3d\((.+)\)$/.exec(value);
+  if (translate3d) {
+    const parts = translate3d[1].split(",").map(Number.parseFloat);
+    return { isTranslate: true, tx: parts[0], ty: parts[1], sx: 1, sy: 1 };
+  }
+  const matrix = /^matrix\((.+)\)$/.exec(value);
+  if (matrix) {
+    const m = matrix[1].split(",").map(Number);
+    return {
+      isTranslate: false,
+      tx: m[4],
+      ty: m[5],
+      sx: Math.hypot(m[0], m[1]) || 1,
+      sy: Math.hypot(m[2], m[3]) || 1,
+    };
+  }
+  return null;
+};
+
+/** Leaflet's native inline transform for a tile in the layout model. */
+const nativeTransform = (el: HTMLElement): string =>
+  `translate3d(${Number(el.dataset.x ?? "0")}px, ${Number(el.dataset.y ?? "0")}px, 0)`;
+
+/** True when the snap has moved the tile off its native layout position
+ *  (a rewritten transform for a pure-translate tile, margins otherwise). */
+const isSnapped = (el: HTMLElement): boolean => {
+  const t = transformOf(el);
+  const moved =
+    t !== null &&
+    (Math.abs(t.tx - Number(el.dataset.x ?? "0")) > 1e-3 ||
+      Math.abs(t.ty - Number(el.dataset.y ?? "0")) > 1e-3);
+  return moved || el.style.marginLeft !== "" || el.style.marginTop !== "";
+};
+
+/** Clear a tile's snap, back to Leaflet's native transform. */
+const unsnap = (el: HTMLElement): void => {
+  el.style.transform = nativeTransform(el);
+};
+
+/** The visible (clipped) screen box of a tile in the layout model. */
+const screenRect = (el: HTMLElement): DOMRect => {
+  const left = el.style.marginLeft;
+  const top = el.style.marginTop;
+  const width = el.style.width;
+  const height = el.style.height;
+  const clip = parseInset(el.style.clipPath);
+  const ancestor = Number(el.dataset.ancestor ?? "1");
+  const transform = transformOf(el);
+  const own = transform ? transform.sx : Number(el.dataset.own ?? "1");
+  const ownY = transform ? transform.sy : own;
+  // A translate3d transform is the tile's absolute position (Leaflet's own or
+  // the snap's); without one the native position comes from the dataset.
+  const x = transform?.isTranslate ? transform.tx : Number(el.dataset.x ?? "0");
+  const y = transform?.isTranslate ? transform.ty : Number(el.dataset.y ?? "0");
+  // The box is placed at the position + margin (ancestor-scaled) and sized by
+  // width/height (ancestor- and own-transform-scaled); the clip-path inset is
+  // in the tile's local layout px and is scaled by both transforms.
+  const boxLeft = (x + px(left)) * ancestor;
+  const boxTop = (y + px(top)) * ancestor;
+  const boxWidth = px(width) * ancestor * own;
+  const boxHeight = px(height) * ancestor * ownY;
+  const scale = ancestor * own;
+  const edgeLeft = boxLeft + clip.left * scale;
+  const edgeTop = boxTop + clip.top * scale;
+  const edgeRight = boxLeft + boxWidth - clip.right * scale;
+  const edgeBottom = boxTop + boxHeight - clip.bottom * scale;
+  // A composited clip rectangle is snapped outward to the device grid (floor on
+  // the leading edge, ceil on the trailing edge). Without a clip the box is
+  // anti-aliased at its true position.
+  const dpr = window.devicePixelRatio;
+  const hasClip = clip.left > 0 || clip.right > 0 || clip.top > 0 || clip.bottom > 0;
+  const rectLeft = hasClip ? Math.floor(edgeLeft * dpr) / dpr : edgeLeft;
+  const rectTop = hasClip ? Math.floor(edgeTop * dpr) / dpr : edgeTop;
+  const rectRight = hasClip ? Math.ceil(edgeRight * dpr) / dpr : edgeRight;
+  const rectBottom = hasClip ? Math.ceil(edgeBottom * dpr) / dpr : edgeBottom;
+  const rectWidth = rectRight - rectLeft;
+  const rectHeight = rectBottom - rectTop;
+  return {
+    left: rectLeft,
+    top: rectTop,
+    right: rectRight,
+    bottom: rectBottom,
+    width: rectWidth,
+    height: rectHeight,
+    x: rectLeft,
+    y: rectTop,
+    toJSON: () => "",
+  };
+};
+
 const makeMap = (
   tiles: Tile[],
-  options: {
-    width?: number;
-    offsetWidth?: number;
-    nest?: boolean;
-    layers?: L.Layer[];
-    containerNull?: boolean;
-  } = {},
+  options: { layers?: L.Layer[]; containerNull?: boolean } = {},
 ) => {
   const elements = tiles.map(tile => {
     const el = document.createElement("div");
+    el.className = "leaflet-tile";
+    el.style.width = `${tile.width ?? 256}px`;
+    el.style.height = `${tile.height ?? 256}px`;
+    const own = tile.own ?? 1;
+    // Leaflet positions a tile with an inline translate3d; a custom tile may
+    // also scale it with its own transform.
+    el.style.transform =
+      own !== 1
+        ? `matrix(${own}, 0, 0, ${own}, 0, 0)`
+        : `translate3d(${tile.x}px, ${tile.y}px, 0)`;
+    el.dataset.x = String(tile.x);
+    el.dataset.y = String(tile.y);
+    el.dataset.ancestor = String(tile.ancestor ?? 1);
+    el.dataset.own = String(own);
     Object.defineProperty(el, "getBoundingClientRect", {
       configurable: true,
-      value: () => ({
-        left: tile.rect.left,
-        top: tile.rect.top,
-        right: tile.rect.left + tile.rect.width,
-        bottom: tile.rect.top + tile.rect.height,
-        width: tile.rect.width,
-        height: tile.rect.height,
-        x: tile.rect.left,
-        y: tile.rect.top,
-        toJSON: () => "",
-      }),
+      value: () => screenRect(el),
     });
     return el;
   });
   const container = document.createElement("div");
-  // jsdom has no layout: the container's screen and layout widths are the
-  // only numbers the snap's zoom conversion reads.
-  const width = options.width ?? 0;
-  Object.defineProperty(container, "getBoundingClientRect", {
-    configurable: true,
-    value: () => ({
-      left: 0,
-      top: 0,
-      right: width,
-      bottom: 0,
-      width,
-      height: 0,
-      x: 0,
-      y: 0,
-      toJSON: () => "",
-    }),
-  });
-  Object.defineProperty(container, "offsetWidth", {
-    configurable: true,
-    value: options.offsetWidth ?? 0,
-  });
-  for (const el of elements) {
-    el.className = "leaflet-tile";
-    if (options.nest) {
-      // A real map can hold several tile containers (one per tile layer): the
-      // tiles then share the map container but not their immediate parent.
-      const wrapper = document.createElement("div");
-      wrapper.appendChild(el);
-      container.appendChild(wrapper);
-    } else {
-      container.appendChild(el);
-    }
-  }
+  for (const el of elements) container.appendChild(el);
   document.body.appendChild(container);
   const handlers = new Map<string, Array<(payload?: unknown) => void>>();
   const map = {
@@ -105,7 +199,7 @@ const makeMap = (
     for (const fn of [...(handlers.get(event) ?? [])]) fn(payload);
   };
   const handlerCount = (event: string) => (handlers.get(event) ?? []).length;
-  return { map, elements, settle, handlerCount };
+  return { map, container, elements, settle, handlerCount };
 };
 
 const applied = (el: HTMLElement) => ({
@@ -113,9 +207,16 @@ const applied = (el: HTMLElement) => ({
   marginTop: el.style.marginTop,
   width: el.style.width,
   height: el.style.height,
+  clipPath: el.style.clipPath,
 });
 
-const EMPTY = { marginLeft: "", marginTop: "", width: "", height: "" };
+const NATIVE = {
+  marginLeft: "",
+  marginTop: "",
+  width: "256px",
+  height: "256px",
+  clipPath: "",
+};
 
 beforeEach(() => {
   // The snap is rAF-coalesced; run it synchronously so a test is one event.
@@ -141,19 +242,17 @@ describe("ensureTileSnap", () => {
     settle();
 
     // left 22.66 -> 23, top 45.54 -> 46, right 585.86 -> 586, bottom 608.74 -> 609
-    // (jsdom normalizes the written px strings, so compare numerically)
-    const style = applied(elements[0]);
-    expect(parseFloat(style.marginLeft)).toBeCloseTo(23 / 2.2 - 10.3, 3);
-    expect(parseFloat(style.marginTop)).toBeCloseTo(46 / 2.2 - 20.7, 3);
-    expect(parseFloat(style.width)).toBeCloseTo((586 - 23) / 2.2, 3);
-    expect(parseFloat(style.height)).toBeCloseTo((609 - 46) / 2.2, 3);
+    const rect = screenRect(elements[0]);
+    expect(rect.left).toBeCloseTo(23 / 2.2, 3);
+    expect(rect.top).toBeCloseTo(46 / 2.2, 3);
+    expect(rect.right).toBeCloseTo(586 / 2.2, 3);
+    expect(rect.bottom).toBeCloseTo(609 / 2.2, 3);
+    // The box is grown past every edge and clipped back to the snapped box.
+    expect(applied(elements[0]).clipPath).not.toBe("");
   });
 
-  it("grows the later tile one source pixel over the shared edge", () => {
+  it("leaves neighbouring tiles exactly adjacent, with no overlap", () => {
     setRatio(2.2);
-    // A shared edge is one real coordinate, so nearest rounding gives both
-    // tiles the same integer; the later tile then extends over the earlier one
-    // so its opaque interior owns the boundary pixel.
     const { map, elements, settle } = makeMap([
       makeTile(10.3, 20.7),
       makeTile(10.3 + 256, 20.7),
@@ -162,42 +261,35 @@ describe("ensureTileSnap", () => {
     ensureTileSnap(map);
     settle();
 
-    const bases = [10.3, 10.3 + 256];
-    const boxes = elements.map((el, index) => ({
-      left: bases[index] + parseFloat(el.style.marginLeft),
-      right:
-        bases[index] + parseFloat(el.style.marginLeft) + parseFloat(el.style.width),
-    }));
-    // Screen px: one source pixel = ceil(2.2) = 3 device pixels at ratio 2.2.
-    expect(boxes[1].left - boxes[0].right).toBeCloseTo(-3 / 2.2, 3);
-    expect(boxes[1].left).toBeLessThan(boxes[0].right);
+    const a = screenRect(elements[0]);
+    const b = screenRect(elements[1]);
+    expect(b.left - a.right).toBeCloseTo(0, 3);
+    expect(b.top).toBeCloseTo(a.top, 3);
+    // Both edges of each tile are device pixels.
+    for (const tile of elements) {
+      const r = screenRect(tile);
+      for (const v of [r.left, r.top, r.right, r.bottom]) {
+        expect(Math.abs(v * 2.2 - Math.round(v * 2.2))).toBeLessThan(1e-3);
+      }
+    }
   });
 
-  it("grows the later tile over a vertical shared edge too", () => {
+  it("leaves vertically neighbouring tiles exactly adjacent too", () => {
     setRatio(2.2);
-    // Later tile below the earlier one: it extends upward.
     const below = makeMap([makeTile(10.3, 20.7), makeTile(10.3, 20.7 + 256)]);
     ensureTileSnap(below.map);
     below.settle();
-    const belowTops = [20.7, 20.7 + 256];
-    const belowBoxes = below.elements.map((el, index) => ({
-      top: belowTops[index] + parseFloat(el.style.marginTop),
-      bottom:
-        belowTops[index] + parseFloat(el.style.marginTop) + parseFloat(el.style.height),
-    }));
-    expect(belowBoxes[1].top - belowBoxes[0].bottom).toBeCloseTo(-3 / 2.2, 3);
+    const b = screenRect(below.elements[1]);
+    const a = screenRect(below.elements[0]);
+    expect(b.top - a.bottom).toBeCloseTo(0, 3);
 
-    // Later tile above the earlier one: it extends downward.
+    // DOM order is not spatial order: the later tile may be above the earlier.
     const above = makeMap([makeTile(10.3, 20.7 + 256), makeTile(10.3, 20.7)]);
     ensureTileSnap(above.map);
     above.settle();
-    const aboveTops = [20.7 + 256, 20.7];
-    const aboveBoxes = above.elements.map((el, index) => ({
-      top: aboveTops[index] + parseFloat(el.style.marginTop),
-      bottom:
-        aboveTops[index] + parseFloat(el.style.marginTop) + parseFloat(el.style.height),
-    }));
-    expect(aboveBoxes[1].bottom - aboveBoxes[0].top).toBeCloseTo(3 / 2.2, 3);
+    const a2 = screenRect(above.elements[0]);
+    const b2 = screenRect(above.elements[1]);
+    expect(b2.bottom - a2.top).toBeCloseTo(0, 3);
   });
 
   it("leaves an integer effective scale untouched", () => {
@@ -210,70 +302,114 @@ describe("ensureTileSnap", () => {
     ensureTileSnap(map);
     settle();
 
-    // Integer device grid: no edge is half covered, so no overlap is added.
     for (const el of elements) {
-      expect(el.style.marginLeft).toBe("0px");
+      expect(el.style.marginLeft).toBe("");
       expect(el.style.width).toBe("256px");
+      expect(el.style.clipPath).toBe("");
     }
   });
 
-  it("covers toward the earlier tile regardless of spatial order", () => {
+  it("is idempotent across repeated snaps", () => {
     setRatio(2.2);
-    // DOM order is paint order, not spatial order: the later tile here is the
-    // LEFT one, so it must extend right over the boundary.
     const { map, elements, settle } = makeMap([
-      makeTile(10.3 + 256, 20.7),
       makeTile(10.3, 20.7),
+      makeTile(10.3 + 256, 20.7),
     ]);
-
     ensureTileSnap(map);
     settle();
+    const first = elements.map(applied);
 
-    const bases = [10.3 + 256, 10.3];
-    const boxes = elements.map((el, index) => ({
-      left: bases[index] + parseFloat(el.style.marginLeft),
-      right:
-        bases[index] + parseFloat(el.style.marginLeft) + parseFloat(el.style.width),
-    }));
-    expect(boxes[1].right - boxes[0].left).toBeCloseTo(3 / 2.2, 3);
+    // Each pass resets to Leaflet's native geometry before measuring, so the
+    // second pass sees the native box again and writes the same values (the
+    // old accumulate behaviour would drift the margins/widths).
+    settle("moveend");
+    settle("zoomend");
+    settle("resize");
+    settle("viewreset");
+    expect(elements.map(applied)).toEqual(first);
+  });
+
+  it("restores Leaflet's native geometry when the scale becomes integer", () => {
+    setRatio(2.2);
+    const { map, elements, settle } = makeMap([makeTile(10, 20)]);
+    ensureTileSnap(map);
+    settle();
+    // Fractional scale: the right edge was off-grid and got snapped.
+    expect(elements[0].style.width).not.toBe("256px");
+
+    setRatio(1);
+    settle();
+    expect(applied(elements[0])).toEqual(NATIVE);
+  });
+
+  it("queues an initial snap for tiles that are already settled", () => {
+    setRatio(2.2);
+    const { map, elements } = makeMap([makeTile(10.3, 20.7)]);
+
+    // No map event fired: the tiles are already loaded when the control mounts.
+    ensureTileSnap(map);
+    expect(isSnapped(elements[0])).toBe(true);
   });
 
   it("waits for the zoom animation instead of snapping mid-flight", () => {
     setRatio(2.2);
     const { map, elements, settle } = makeMap([makeTile(10.3, 20.7)]);
-
-    ensureTileSnap(map);
     // Leaflet's own animation flag is the gate; it is always cleared when the
     // animation ends or is stopped, so the gate cannot stay shut.
     map._animatingZoom = true;
+
+    ensureTileSnap(map);
     settle("moveend");
-    expect(applied(elements[0])).toEqual(EMPTY);
+    expect(applied(elements[0])).toEqual(NATIVE);
 
     map._animatingZoom = false;
     settle("moveend");
-    expect(applied(elements[0]).marginLeft).not.toBe("");
+    expect(isSnapped(elements[0])).toBe(true);
+  });
+
+  it("re-checks the zoom flag when the queued frame fires", () => {
+    setRatio(2.2);
+    const { map, elements, settle } = makeMap([makeTile(10.3, 20.7)]);
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
+      frames.push(cb);
+      return frames.length;
+    });
+    vi.stubGlobal("cancelAnimationFrame", () => {});
+
+    ensureTileSnap(map);
+    expect(frames).toHaveLength(1);
+    // The zoom started after the frame was queued: the callback must not snap.
+    map._animatingZoom = true;
+    frames[0](0);
+    expect(applied(elements[0])).toEqual(NATIVE);
+
+    // Once the animation ends, a settled event queues a fresh frame.
+    map._animatingZoom = false;
+    settle("moveend");
+    expect(frames).toHaveLength(2);
+    frames[1](0);
+    expect(isSnapped(elements[0])).toBe(true);
   });
 
   it("installs once per map", () => {
     setRatio(2.2);
     const { map, handlerCount } = makeMap([makeTile(10.3, 20.7)]);
-
-    ensureTileSnap(map);
-    const counts = [
+    const events = [
       "moveend",
       "zoomend",
       "viewreset",
       "resize",
       "layeradd",
+      "layerremove",
       "unload",
-    ].map(handlerCount);
+    ];
+
+    ensureTileSnap(map);
+    const counts = events.map(handlerCount);
     ensureTileSnap(map);
 
-    expect(
-      ["moveend", "zoomend", "viewreset", "resize", "layeradd", "unload"].map(
-        handlerCount,
-      ),
-    ).toEqual(counts);
+    expect(events.map(handlerCount)).toEqual(counts);
     expect(handlerCount("moveend")).toBe(1);
   });
 
@@ -286,17 +422,18 @@ describe("ensureTileSnap", () => {
       return frames.length;
     });
     vi.stubGlobal("cancelAnimationFrame", () => {});
-    ensureTileSnap(map);
 
+    ensureTileSnap(map);
+    // The install queued the initial snap; the events below share that frame.
     settle("moveend");
     settle("zoomend");
     settle("resize");
     expect(frames).toHaveLength(1);
     // Nothing has been written while the frame is still pending.
-    expect(applied(elements[0])).toEqual(EMPTY);
+    expect(applied(elements[0])).toEqual(NATIVE);
 
     frames[0](0);
-    expect(applied(elements[0]).marginLeft).not.toBe("");
+    expect(isSnapped(elements[0])).toBe(true);
     // The frame cleared the pending slot: the next event schedules again.
     settle("moveend");
     expect(frames).toHaveLength(2);
@@ -304,27 +441,35 @@ describe("ensureTileSnap", () => {
 
   it("skips a tile with no layout box", () => {
     setRatio(2.2);
-    const { map, elements, settle } = makeMap([makeTile(10.3, 20.7, 0, 0)]);
-
+    const { map, elements, settle } = makeMap([
+      makeTile(10.3, 20.7, { width: 0, height: 0 }),
+    ]);
     ensureTileSnap(map);
     settle();
 
-    expect(applied(elements[0])).toEqual(EMPTY);
+    expect(applied(elements[0])).toEqual({
+      marginLeft: "",
+      marginTop: "",
+      width: "0px",
+      height: "0px",
+      clipPath: "",
+    });
   });
 
   it("snaps when a watched tile layer loads tiles", () => {
     setRatio(2.2);
     const { map, elements, settle } = makeMap([makeTile(10.3, 20.7)]);
     ensureTileSnap(map);
+    unsnap(elements[0]);
     const layer = new window.L.GridLayer();
 
     settle("layeradd", { layer });
     expect(layer.on).toHaveBeenCalledWith("load tileload", expect.any(Function));
     const onTiles = layer.on.mock.calls[0][1];
     onTiles();
-    expect(elements[0].style.marginLeft).not.toBe("");
+    expect(isSnapped(elements[0])).toBe(true);
 
-    // A layer can be re-added: the watch is bound once per layer.
+    // A layer can be re-added without a layerremove: still bound once.
     settle("layeradd", { layer });
     expect(layer.on).toHaveBeenCalledTimes(1);
   });
@@ -351,10 +496,58 @@ describe("ensureTileSnap", () => {
     expect(layer.on).toHaveBeenCalledWith("load tileload", expect.any(Function));
   });
 
-  it("releases on unload and can be installed again", () => {
+  it("unbinds a removed layer's listeners and re-binds on re-add", () => {
     setRatio(2.2);
     const { map, elements, settle } = makeMap([makeTile(10.3, 20.7)]);
     ensureTileSnap(map);
+    const layer = new window.L.GridLayer();
+
+    settle("layeradd", { layer });
+    const onTiles = layer.on.mock.calls[0][1];
+    settle("layerremove", { layer });
+    expect(layer.off).toHaveBeenCalledWith("load tileload", onTiles);
+    expect(layer.on).toHaveBeenCalledTimes(1);
+
+    // Re-adding binds a fresh listener (the previous one was unbound above).
+    settle("layeradd", { layer });
+    expect(layer.on).toHaveBeenCalledTimes(2);
+    const onTilesAgain = layer.on.mock.calls[1][1];
+    expect(onTilesAgain).not.toBe(onTiles);
+    unsnap(elements[0]);
+    onTilesAgain();
+    expect(isSnapped(elements[0])).toBe(true);
+  });
+
+  it("keeps per-map layer listeners when a layer is shared across maps", () => {
+    setRatio(2.2);
+    const layer = new window.L.GridLayer();
+    const a = makeMap([makeTile(10.3, 20.7)]);
+    const b = makeMap([makeTile(10.3, 20.7)]);
+    ensureTileSnap(a.map);
+    ensureTileSnap(b.map);
+
+    a.settle("layeradd", { layer });
+    b.settle("layeradd", { layer });
+    expect(layer.on).toHaveBeenCalledTimes(2);
+    const onA = layer.on.mock.calls[0][1];
+    const onB = layer.on.mock.calls[1][1];
+
+    // Removing the layer from map A unbinds only map A's listener.
+    a.settle("layerremove", { layer });
+    expect(layer.off).toHaveBeenCalledWith("load tileload", onA);
+    unsnap(a.elements[0]);
+    unsnap(b.elements[0]);
+    onB();
+    expect(isSnapped(b.elements[0])).toBe(true);
+    expect(isSnapped(a.elements[0])).toBe(false);
+  });
+
+  it("releases on unload and can be installed again", () => {
+    setRatio(2.2);
+    const { map, container, elements, settle } = makeMap([makeTile(10.3, 20.7)]);
+    ensureTileSnap(map);
+    expect(container.classList.contains("foliplus-tile-snap")).toBe(true);
+    expect(isSnapped(elements[0])).toBe(true);
 
     // Queue a frame so the unload path has a pending snap to cancel.
     const frames: FrameRequestCallback[] = [];
@@ -371,58 +564,124 @@ describe("ensureTileSnap", () => {
 
     settle("unload");
     expect(cancelled).toEqual([1]);
-    // The queued frame never lands.
-    expect(elements[0].style.marginLeft).toBe("");
+    // Unload restores Leaflet's native geometry and drops the marker class.
+    expect(applied(elements[0])).toEqual(NATIVE);
+    expect(container.classList.contains("foliplus-tile-snap")).toBe(false);
 
-    // A fresh install binds again.
+    // A fresh install binds again and snaps again.
     vi.stubGlobal("requestAnimationFrame", (cb: FrameRequestCallback) => {
       cb(0);
       return 0;
     });
     ensureTileSnap(map);
-    settle("moveend");
-    expect(elements[0].style.marginLeft).not.toBe("");
+    expect(container.classList.contains("foliplus-tile-snap")).toBe(true);
+    expect(isSnapped(elements[0])).toBe(true);
   });
 
-  it("unloads cleanly with no pending frame and unbinds the map handlers", () => {
+  it("unloads cleanly with no pending frame and unbinds map and layer handlers", () => {
     setRatio(2.2);
+    const layer = new window.L.GridLayer();
     const { map, handlerCount, settle } = makeMap([makeTile(10.3, 20.7)]);
     ensureTileSnap(map);
+    settle("layeradd", { layer });
+    const onTiles = layer.on.mock.calls[0][1];
     expect(handlerCount("moveend")).toBe(1);
 
     settle("unload");
-    expect(handlerCount("moveend")).toBe(0);
-    expect(handlerCount("zoomend")).toBe(0);
-    expect(handlerCount("viewreset")).toBe(0);
-    expect(handlerCount("resize")).toBe(0);
-    expect(handlerCount("layeradd")).toBe(0);
+    for (const event of [
+      "moveend",
+      "zoomend",
+      "viewreset",
+      "resize",
+      "layeradd",
+      "layerremove",
+      "unload",
+    ]) {
+      expect(handlerCount(event)).toBe(0);
+    }
+    expect(layer.off).toHaveBeenCalledWith("load tileload", onTiles);
 
     // The unloaded map is a fresh install target again.
     ensureTileSnap(map);
     expect(handlerCount("moveend")).toBe(1);
   });
 
-  it("converts the measured delta from screen to layout units", () => {
+  it("converts screen deltas to layout units under CSS zoom", () => {
     setRatio(2.2);
-    // Container: 110 screen px over 100 layout px = CSS zoom 1.1. The margin
-    // must be the screen delta divided by that zoom, or the browser scales it
-    // a second time.
-    const { map, elements, settle } = makeMap([makeTile(10.3, 20.7)], {
-      width: 110,
-      offsetWidth: 100,
-    });
+    // Ancestor scale 1.1: rect is screen px (zoom applied), margins/width are
+    // layout px the browser multiplies by the zoom again.
+    const { map, elements, settle } = makeMap([makeTile(10, 20, { ancestor: 1.1 })]);
 
     ensureTileSnap(map);
     settle();
 
-    expect(parseFloat(elements[0].style.marginLeft)).toBeCloseTo(
-      (23 / 2.2 - 10.3) / 1.1,
-      3,
-    );
-    expect(parseFloat(elements[0].style.marginTop)).toBeCloseTo(
-      (46 / 2.2 - 20.7) / 1.1,
-      3,
-    );
+    const rect = screenRect(elements[0]);
+    expect(rect.left).toBeCloseTo(24 / 2.2, 3);
+    expect(rect.top).toBeCloseTo(48 / 2.2, 3);
+    expect(rect.right).toBeCloseTo(644 / 2.2, 3);
+    expect(rect.width).toBeCloseTo((644 - 24) / 2.2, 3);
+  });
+
+  it("does not double the width when a tile level is scaled (fractional zoom)", () => {
+    setRatio(2.2);
+    // A fractional map zoom scales the whole tile-level container by ~0.7071.
+    const ancestor = Math.SQRT1_2;
+    const { map, elements, settle } = makeMap([
+      makeTile(100, 50, { ancestor }),
+      makeTile(100 + 256, 50, { ancestor }),
+    ]);
+
+    ensureTileSnap(map);
+    settle();
+
+    const a = screenRect(elements[0]);
+    const b = screenRect(elements[1]);
+    // Visual width stays the native tile size times the level scale, not
+    // squared by the scale (the old code wrote screen px as layout px).
+    const targetWidth = (554 - 156) / 2.2;
+    expect(a.width).toBeCloseTo(targetWidth, 2);
+    expect(a.height).toBeCloseTo((476 - 78) / 2.2, 2);
+    expect(b.width).toBeCloseTo(targetWidth, 2);
+    expect(b.left - a.right).toBeCloseTo(0, 3);
+    expect(Math.abs(a.right * 2.2 - Math.round(a.right * 2.2))).toBeLessThan(0.05);
+  });
+
+  it("does not double the width above maxNativeZoom", () => {
+    setRatio(2.2);
+    // Map zoom 18 over maxNativeZoom 16: the level container is scaled 4x.
+    const ancestor = 4;
+    const { map, elements, settle } = makeMap([
+      makeTile(100, 50, { ancestor }),
+      makeTile(100 + 256, 50, { ancestor }),
+    ]);
+
+    ensureTileSnap(map);
+    settle();
+
+    const a = screenRect(elements[0]);
+    const b = screenRect(elements[1]);
+    expect(a.width).toBeCloseTo(256 * ancestor, 0);
+    expect(a.width).toBeLessThan(256 * ancestor * 1.1);
+    expect(b.left - a.right).toBeCloseTo(0, 2);
+  });
+
+  it("divides width by the tile's own transform scale but margins only by ancestors", () => {
+    setRatio(2.2);
+    // Own transform scale 2 (a custom tile), ancestors unscaled: the measured
+    // rect width is doubled, the margin is not.
+    const { map, elements, settle } = makeMap([makeTile(10, 20, { own: 2 })]);
+
+    ensureTileSnap(map);
+    settle();
+
+    const rect = screenRect(elements[0]);
+    // Visual width stays the native box scaled by the own transform once.
+    expect(rect.width).toBeCloseTo(512, 0);
+    expect(rect.width).toBeLessThan(600);
+    // Margin is in ancestor units (1), so it moves the visual left edge onto
+    // the device grid.
+    const targetLeft = Math.round(10 * 2.2) / 2.2;
+    expect(rect.left).toBeCloseTo(targetLeft, 2);
   });
 
   it("does nothing for a non-positive or non-finite ratio", () => {
@@ -445,14 +704,14 @@ describe("ensureTileSnap", () => {
     ensureTileSnap(map);
 
     settle();
-    expect(applied(elements[0])).toEqual(EMPTY);
+    expect(applied(elements[0])).toEqual(NATIVE);
   });
 
   it("skips a tile that has no layout box in either dimension", () => {
     setRatio(2.2);
     const { map, elements, settle } = makeMap([
-      makeTile(10.3, 20.7, 0, 256),
-      makeTile(10.3, 20.7, 256, 0),
+      makeTile(10.3, 20.7, { width: 0 }),
+      makeTile(10.3, 20.7, { height: 0 }),
     ]);
 
     ensureTileSnap(map);
@@ -463,57 +722,39 @@ describe("ensureTileSnap", () => {
     }
   });
 
-  it("does not pair tiles that live in different tile containers", () => {
+  it("snaps tiles in different tile containers independently", () => {
     setRatio(2.2);
-    const { map, elements, settle } = makeMap(
-      [makeTile(10.3, 20.7), makeTile(10.3 + 256, 20.7)],
-      { nest: true },
-    );
-
-    ensureTileSnap(map);
-    settle();
-
-    const bases = [10.3, 10.3 + 256];
-    const boxes = elements.map((el, index) => ({
-      left: bases[index] + parseFloat(el.style.marginLeft),
-      right:
-        bases[index] + parseFloat(el.style.marginLeft) + parseFloat(el.style.width),
-    }));
-    // Different containers: no overlap is added, they only meet at the edge.
-    expect(boxes[1].left - boxes[0].right).toBeCloseTo(0, 3);
-  });
-
-  it("does not extend tiles that overlap only on one axis", () => {
-    setRatio(2.2);
-    // Same row but far apart: the vertical spans overlap, neither horizontal
-    // edge is shared, so no extension is added.
-    const row = makeMap([makeTile(10.3, 20.7), makeTile(10.3 + 512, 20.7)]);
-    ensureTileSnap(row.map);
-    row.settle();
-    for (const el of row.elements) {
-      expect(parseFloat(el.style.marginLeft) || 0).toBeLessThan(1);
-    }
-    // Same column but far apart: the horizontal spans overlap, neither
-    // vertical edge is shared.
-    const column = makeMap([makeTile(10.3, 20.7), makeTile(10.3, 20.7 + 512)]);
-    ensureTileSnap(column.map);
-    column.settle();
-    for (const el of column.elements) {
-      expect(parseFloat(el.style.marginTop) || 0).toBeLessThan(1);
-    }
-  });
-
-  it("falls back to scale 1 when the container has no measurable width", () => {
-    setRatio(2.2);
-    const { map, elements, settle } = makeMap([makeTile(10.3, 20.7)], {
-      width: 0,
-      offsetWidth: 100,
+    const { map, elements, settle } = makeMap([
+      makeTile(10.3, 20.7),
+      makeTile(10.3 + 256, 20.7),
+    ]);
+    // A second tile container (another tile layer) shares the map container.
+    const container = map.getContainer();
+    if (!container) throw new Error("test container missing");
+    const other = document.createElement("div");
+    const second = document.createElement("div");
+    second.className = "leaflet-tile";
+    second.style.width = "256px";
+    second.style.height = "256px";
+    second.dataset.x = "10.3";
+    second.dataset.y = "20.7";
+    second.dataset.ancestor = "1";
+    second.dataset.own = "1";
+    Object.defineProperty(second, "getBoundingClientRect", {
+      configurable: true,
+      value: () => screenRect(second),
     });
+    other.appendChild(second);
+    container.appendChild(other);
 
     ensureTileSnap(map);
     settle();
 
-    expect(parseFloat(elements[0].style.marginLeft)).toBeCloseTo(23 / 2.2 - 10.3, 3);
+    for (const el of [...elements, second]) {
+      const r = screenRect(el);
+      expect(Math.abs(r.left * 2.2 - Math.round(r.left * 2.2))).toBeLessThan(1e-3);
+      expect(Math.abs(r.right * 2.2 - Math.round(r.right * 2.2))).toBeLessThan(1e-3);
+    }
   });
 
   it("does nothing when the container holds no tiles", () => {
@@ -531,5 +772,6 @@ describe("ensureTileSnap", () => {
     const container = document.createElement("div");
     ensureTileSnap({ getContainer: () => container });
     expect(container.childElementCount).toBe(0);
+    expect(container.classList.contains("foliplus-tile-snap")).toBe(false);
   });
 });
