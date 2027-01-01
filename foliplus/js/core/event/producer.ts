@@ -20,6 +20,7 @@ import {
 } from "./const.js";
 import { EVENT_ORIGIN } from "./origin.js";
 import type { EventOrigin, EventPayloadMap } from "./type.js";
+import { isString } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
 import { isSafeKey } from "#platform/protoSafe.js";
 
@@ -153,7 +154,7 @@ const checkedPayload = (value: unknown): PayloadCheck => {
   const walk = (current: unknown, depth: number, path: string): string | null => {
     nodes += 1;
     if (nodes > MAX_NODES) return `${path}: more than ${MAX_NODES} nodes`;
-    if (typeof current === "string") {
+    if (isString(current)) {
       return current.length > MAX_STRING_LENGTH
         ? `${path}: string longer than ${MAX_STRING_LENGTH}`
         : null;

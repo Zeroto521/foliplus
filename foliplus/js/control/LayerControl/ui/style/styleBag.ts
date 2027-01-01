@@ -26,6 +26,7 @@ import {
   isArealStyleLeaf,
   walkLeaf,
 } from "#core/layer/index.js";
+import { isString } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
 import { throttleRaf } from "#platform/throttle.js";
 
@@ -615,8 +616,7 @@ const scheduleStyleDimApply = (
   run: () => void,
   schedule: string | StyleApplySchedule = {},
 ): void => {
-  const opts: StyleApplySchedule =
-    typeof schedule === "string" ? { source: schedule } : schedule;
+  const opts: StyleApplySchedule = isString(schedule) ? { source: schedule } : schedule;
   const owner = opts.owner ?? GLOBAL_STYLE_OWNER;
   const source = opts.source ?? STYLE_APPLY_SOURCE;
   const origin = opts.origin;

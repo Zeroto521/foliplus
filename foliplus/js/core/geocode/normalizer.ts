@@ -18,6 +18,7 @@
 // from the old arrow-function config, so the config fails loudly at compile
 // time instead of silently normalizing to a constant. String literals remain
 // legal inside an expression tree.
+import { isNonBlankString, isString } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
 import { asObject } from "#platform/object.js";
 import { isSafeKey } from "#platform/protoSafe.js";
@@ -173,7 +174,7 @@ const parsePath = (
   at: readonly string[],
   providerId?: string,
 ): Segment[] => {
-  if (typeof path !== "string" || !path.startsWith("$")) {
+  if (!isString(path) || !path.startsWith("$")) {
     fail(at, '$get path must be a string starting with "$"', providerId);
   }
   const source: string = path;
@@ -231,7 +232,7 @@ const readPath = (response: unknown, segments: readonly Segment[]): unknown => {
 /** String form used by `$concat`/`$toString`: primitives only, everything else
  *  is empty. */
 const stringOf = (value: unknown): string =>
-  typeof value === "string"
+  isString(value)
     ? value
     : typeof value === "number" || typeof value === "boolean"
       ? String(value)
@@ -241,7 +242,7 @@ const stringOf = (value: unknown): string =>
  *  strings only. */
 const numberOf = (value: unknown): number | undefined => {
   if (typeof value === "number") return Number.isFinite(value) ? value : undefined;
-  if (typeof value === "string" && value.trim() !== "") {
+  if (isNonBlankString(value)) {
     const parsed = Number(value);
     return Number.isNaN(parsed) ? undefined : parsed;
   }
@@ -264,7 +265,7 @@ const compileExpr = (
     fail(at, `expression has more than ${MAX_NODES} nodes`, providerId);
   }
   if (expr === null) return () => null;
-  if (typeof expr === "string") return () => expr;
+  if (isString(expr)) return () => expr;
   if (typeof expr === "boolean") return () => expr;
   if (typeof expr === "number") {
     if (!Number.isFinite(expr)) fail(at, "numbers must be finite", providerId);
@@ -391,7 +392,7 @@ const compileExpr = (
       const source = child(arg);
       return response => {
         const value = source(response);
-        return typeof value === "string" ||
+        return isString(value) ||
           typeof value === "number" ||
           typeof value === "boolean"
           ? String(value)
@@ -473,7 +474,7 @@ const compileNormalizer = (
     const at = ["normalize", name];
     // Old configs wrote an arrow-function source string per slot. Such a value
     // is rejected at config time, never coerced to a constant string result.
-    if (typeof value === "string") rejectSource(at, providerId);
+    if (isString(value)) rejectSource(at, providerId);
     return runner(compileExpr(value, at, ctx, 0), name);
   };
   return Object.freeze({

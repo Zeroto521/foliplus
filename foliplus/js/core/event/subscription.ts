@@ -1,6 +1,7 @@
 // core/event/subscription — semantic-event subscriptions, merged per frame.
 import { type ListenerPhase, ensureEvents } from "./eventBus.js";
 import type { EventMeta, EventPayloadMap } from "./type.js";
+import { isString } from "#core/value/index.js";
 import { throttleRaf } from "#platform/throttle.js";
 
 /** One coalesced delivery: the event name, its payload, the emitter's origin. */
@@ -26,7 +27,7 @@ interface SubscribeOptions {
  *  (event, id); anything else has none and merges per event. */
 const idOf = (payload: unknown): string | undefined => {
   const id = (payload as { id?: unknown } | undefined)?.id;
-  return typeof id === "string" ? id : undefined;
+  return isString(id) ? id : undefined;
 };
 
 /**

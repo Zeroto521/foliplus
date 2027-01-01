@@ -13,6 +13,7 @@ import {
   type DomainHandle,
   persistenceKernelOf,
 } from "#core/persistence/index.js";
+import { isString } from "#core/value/index.js";
 import type { MapLike } from "#platform/type.js";
 
 /** The record's one domain name: the stored envelope field, so the physical
@@ -74,10 +75,10 @@ const parseHistoryRows = (raw: unknown): SearchHistoryEntry[] | undefined => {
     (row): row is SearchHistoryEntry =>
       row != null &&
       typeof row === "object" &&
-      typeof row.query === "string" &&
+      isString(row.query) &&
       (row.type === MODE.COORD || row.type === MODE.ADDR) &&
-      typeof row.coordDisplay === "string" &&
-      typeof row.addrDisplay === "string" &&
+      isString(row.coordDisplay) &&
+      isString(row.addrDisplay) &&
       typeof row.lng === "number" &&
       typeof row.lat === "number" &&
       typeof row.ts === "number" &&

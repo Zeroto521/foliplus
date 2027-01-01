@@ -19,6 +19,7 @@ import { parseValueDeclaration } from "./fill.js";
 import { type RejectFn, readDeclaredKey } from "./key.js";
 import { trimDeclaredString } from "./trim.js";
 import { STYLE_MODE, type StyleMode, type ValueConfig } from "#core/layer/index.js";
+import { isFiniteNumber, isString } from "#core/value/index.js";
 import { isHexColor, normalizeHexColor } from "#platform/color.js";
 import { asObject } from "#platform/object.js";
 
@@ -69,7 +70,7 @@ const EMPTY: DeclaredBorderRead = { invalid: [] };
 /** A border weight is a positive pixel number; a bool is an object in JS but
  *  never a width, and a non-finite value has no stroke. */
 const isPositiveWeight = (value: unknown): value is number =>
-  typeof value === "number" && Number.isFinite(value) && value > 0;
+  isFiniteNumber(value) && value > 0;
 
 /** Parse the `border` declaration into a validated border mode plus its
  *  display sub-dimensions.
@@ -129,7 +130,7 @@ const parseBorder = (
   const hasField = data.field !== undefined;
   let mode: string;
   if (data.mode !== undefined) {
-    if (typeof data.mode !== "string" || !BORDER_MODE_LITERALS.has(data.mode)) {
+    if (!isString(data.mode) || !BORDER_MODE_LITERALS.has(data.mode)) {
       rejectKey(
         "mode",
         `invalid border.mode ${JSON.stringify(data.mode)} (expected "follow_fill", "value", "solid" or "original")`,
@@ -176,8 +177,7 @@ const parseBorder = (
     // Python's _declared_hex trims the author's string with the shared
     // declared-string set before its hex regex; trim here with the SAME
     // function or a padded border color is accepted by one stack only.
-    const color =
-      typeof data.color === "string" ? trimDeclaredString(data.color) : data.color;
+    const color = isString(data.color) ? trimDeclaredString(data.color) : data.color;
     if (isHexColor(color)) {
       declaredColor = normalizeHexColor(color).toLowerCase();
     } else {
@@ -239,7 +239,7 @@ const parseOpacity = (
 ): { declared?: number; invalid: string[] } => {
   const invalid: string[] = [];
   if (raw === undefined || raw === null) return { invalid };
-  if (typeof raw !== "number" || !Number.isFinite(raw) || raw < 0 || raw > 1) {
+  if (!isFiniteNumber(raw) || raw < 0 || raw > 1) {
     const message = `a non-finite or out-of-range opacity ${JSON.stringify(raw)} (expected a number from 0 to 1)`;
     reject("shape", message);
     invalid.push(message);

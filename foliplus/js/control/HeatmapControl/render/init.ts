@@ -11,7 +11,7 @@ import {
   normalizeFilter,
   pickFilterField,
 } from "#core/layer/index.js";
-import { isFiniteNumber } from "#core/value/index.js";
+import { isFiniteNumber, isString } from "#core/value/index.js";
 import { normalizeHexColor } from "#platform/color.js";
 import { NUMBER_FORMAT } from "#platform/format.js";
 import { clampBorderWeight, clampLabelSize } from "#ui/index.js";
@@ -57,7 +57,7 @@ const initStyleDelegation = (m: HeatmapHost) => {
       showChanged = true;
       isPainted = true;
     }
-    if (typeof label.color === "string") {
+    if (isString(label.color)) {
       m.labelColor = normalizeHexColor(label.color);
       m.cache.labelStyle = null;
       isPainted = true;
@@ -70,15 +70,14 @@ const initStyleDelegation = (m: HeatmapHost) => {
     if (label.format !== undefined) {
       // A hand-built patch may still carry a stray value; keep the old setter's
       // fallback instead of persisting a non-format string on the component.
-      m.labelFormat =
-        typeof label.format === "string" ? label.format : NUMBER_FORMAT.AUTO;
+      m.labelFormat = isString(label.format) ? label.format : NUMBER_FORMAT.AUTO;
       isPainted = true;
     }
     if (isFiniteNumber(border.weight)) {
       m.borderWeight = clampBorderWeight(border.weight);
       isPainted = true;
     }
-    if (typeof border.color === "string") {
+    if (isString(border.color)) {
       m.borderColor = normalizeHexColor(border.color);
       isPainted = true;
     }
@@ -143,7 +142,7 @@ const initOverlay = (m: HeatmapHost, defaults: StyleDefaults) => {
     opacityBake: "redraw",
     // The author's folder declaration (CONFIG.folder) reaches the registry
     // so the controller seeds the layout from it on registration.
-    folder: typeof CONFIG.folder === "string" ? CONFIG.folder : null,
+    folder: isString(CONFIG.folder) ? CONFIG.folder : null,
     onOpacity: () => {
       // Opacity-change repaint: drop the slider's CSS carrier first so
       // drawHexagon bakes layerAlpha into pixels and the two never compound.

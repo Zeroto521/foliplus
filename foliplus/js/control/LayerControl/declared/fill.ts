@@ -55,6 +55,9 @@ import {
   METHOD_ORDER,
   VALUE_KIND,
   isClassifyMethod,
+  isFiniteNumber,
+  isNonBlankString,
+  isString,
   isValueKind,
 } from "#core/value/index.js";
 import { isHexColor, normalizeHexColor } from "#platform/color.js";
@@ -94,18 +97,16 @@ const KNOWN_KEYS: ReadonlySet<string> = new Set([
   "opacity",
 ]);
 
-/** isName is the ONE host trim in this module, and it is deliberate: it tests
- *  the non-hex name channels (data.field, data.scheme) for emptiness only and
- *  the caller stores the value as written - their whitespace is part of the
- *  identifier, not padding around a color. A new trim in this module must be
- *  justified, and the exemption in trim.test.ts updated. */
-const isName = (value: unknown): value is string =>
-  typeof value === "string" && value.trim().length > 0;
+/** isName tests the non-hex name channels (data.field, data.scheme) for
+ *  emptiness through the shared non-blank string gate and the caller stores
+ *  the value as written - their whitespace is part of the identifier, not
+ *  padding around a color. The module performs no host trim of its own. */
+const isName = (value: unknown): value is string => isNonBlankString(value);
 
 /** A fill opacity is Leaflet's 0-1 unit; a bool is an object in JS but never
  *  an opacity, and a non-finite value has no paint. */
 const isUnitOpacity = (value: unknown): value is number =>
-  typeof value === "number" && Number.isFinite(value) && value >= 0 && value <= 1;
+  isFiniteNumber(value) && value >= 0 && value <= 1;
 
 /** Parse a flat value-mode declaration (the fill schema) into a validated
  *  {@link ValueConfig}.
@@ -316,8 +317,9 @@ const parseFillDeclaration = (
   if (data.color !== undefined) {
     // Same shared trim as Python's _declared_hex: a padded fill color is one
     // declaration on both stacks, never a JS-only rejection.
-    const fillColor =
-      typeof data.color === "string" ? trimDeclaredString(data.color) : data.color;
+    const fillColor = isString(data.color)
+      ? trimDeclaredString(data.color)
+      : data.color;
     if (isHexColor(fillColor)) color = normalizeHexColor(fillColor).toLowerCase();
     else {
       rejectKey(

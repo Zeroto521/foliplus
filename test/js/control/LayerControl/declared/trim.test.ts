@@ -239,19 +239,34 @@ describe("no host trim on the declared-string path", () => {
     expect(hostTrimCalls("parse.ts", read(filePath("parse.ts")))).toEqual([]);
   });
 
-  it("fill.ts keeps only the isName empty-check", () => {
-    const calls = hostTrimCalls("fill.ts", read(filePath("fill.ts")));
-    expect(calls).toHaveLength(1);
-    const [call] = calls;
-    const target = call.expression as ts.PropertyAccessExpression;
-    expect(ts.isPropertyAccessExpression(call.expression)).toBe(true);
-    expect(ts.isIdentifier(target.expression)).toBe(true);
-    expect((target.expression as ts.Identifier).text).toBe("value");
-    // isName tests emptiness (value.trim().length > 0) and stores the value as
-    // written; field and scheme names are opaque identifiers, not colors. A
-    // new trim in this module must be justified, and this exemption updated.
-    expect(ts.isPropertyAccessExpression(call.parent)).toBe(true);
-    expect((call.parent as ts.PropertyAccessExpression).name.text).toBe("length");
+  it("fill.ts keeps no host trim: isName delegates to the shared non-blank gate", () => {
+    const source = read(filePath("fill.ts"));
+    expect(hostTrimCalls("fill.ts", source)).toEqual([]);
+    const sf = parse("fill.ts", source);
+    let isName: ts.VariableDeclaration | undefined;
+    const find = (node: ts.Node): void => {
+      if (
+        ts.isVariableDeclaration(node) &&
+        ts.isIdentifier(node.name) &&
+        node.name.text === "isName"
+      ) {
+        isName = node;
+      }
+      node.forEachChild(find);
+    };
+    find(sf);
+    expect(isName?.initializer).toBeDefined();
+    const body = (isName!.initializer as ts.ArrowFunction).body;
+    // isName tests emptiness through core/value/string's isNonBlankString and
+    // stores the value as written; field and scheme names are opaque
+    // identifiers, not colors, so this module performs no trim of its own.
+    expect(ts.isCallExpression(body)).toBe(true);
+    const call = body as ts.CallExpression;
+    expect(ts.isIdentifier(call.expression)).toBe(true);
+    expect((call.expression as ts.Identifier).text).toBe("isNonBlankString");
+    expect(call.arguments).toHaveLength(1);
+    expect(ts.isIdentifier(call.arguments[0]!)).toBe(true);
+    expect((call.arguments[0] as ts.Identifier).text).toBe("value");
   });
 });
 

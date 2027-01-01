@@ -1,4 +1,5 @@
 // core/lifecycle/compatibility — diagnoses component bundles built against a different shared runtime.
+import { isString } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
 
 /** The build facts embedded in one component artifact. */
@@ -28,7 +29,7 @@ const assertCompatible = (
   const runtimeSchema = host.runtimeFingerprint;
   // An older shared runtime predates these fields. Keep the component usable
   // rather than turning a diagnostic upgrade into a breaking change.
-  if (typeof runtimeVersion !== "string" || typeof runtimeSchema !== "string") {
+  if (!isString(runtimeVersion) || !isString(runtimeSchema)) {
     return;
   }
   if (runtimeVersion === expectedVersion && runtimeSchema === expectedSchema) {

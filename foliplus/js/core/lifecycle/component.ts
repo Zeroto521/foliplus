@@ -3,6 +3,7 @@
 // componentRegistry.ts); components use CONFIG.name (runtime, from Python) for
 // self-reference, cross-component references use COMPONENTS.xxx.
 import { COMPONENTS } from "./componentRegistry.js";
+import { isString } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
 
 const log = createLogger("lifecycle");
@@ -105,7 +106,7 @@ const declaredName = (candidate: string | undefined): string | undefined => {
 const componentNameOf = (
   source: ComponentNameSource | string | null | undefined,
 ): string => {
-  if (typeof source === "string") return declaredName(source) ?? UNNAMED_COMPONENT;
+  if (isString(source)) return declaredName(source) ?? UNNAMED_COMPONENT;
   if (source === null || source === undefined) return UNNAMED_COMPONENT;
   return (
     declaredName(source.config?.name) ??

@@ -1,23 +1,20 @@
 // test/js/guard/typeof-string-single-source — the string gate has one home.
 //
-// The data layer asks one question in several places: is this a string, and is
-// it a usable non-empty / non-blank one? Intent validation (intent.ts), the
-// persisted layer-order parser (model/doc.ts), the filter grammar
-// (model/filterParse.ts, resolve/filterFeature.ts, resolve/filterEval.ts), the
-// dimension adapters (resolve/dimension/*), the filter runtime
-// (runtime/filterRuntime.ts) and the pane-spec injection gate
-// (runtime/pane.ts) all answer it through core/value/string.ts. A second
-// inline `typeof x === "string"` expression, or a second local string
-// predicate, would let the answers drift. This guard fails on either, and on a
-// stale allowlist entry.
+// Every production layer asks one question in many places: is this a string,
+// and is it a usable non-empty / non-blank one? Core and control answer it
+// through core/value/string.ts (isString / isNonEmptyString /
+// isNonBlankString), exported by the value barrel. A second inline
+// `typeof x === "string"` expression, or a second local string predicate,
+// would let the answers drift. This guard fails on either, and on a stale
+// allowlist entry.
 //
-// Scope is core/layer (the OT-08 audit domain), not all of core: the finite
-// guard is core-wide because the finite gate was folded core-wide, but this
-// string gate was migrated domain-by-domain and core/geocode, core/leaflet,
-// core/event, core/overlay and core/lifecycle still spell their own
-// `typeof x === "string"` (each a separate follow-up). The guard is scoped to
-// the domain it protects so a regression inside core/layer is caught today
-// without claiming a core-wide zero that is not true.
+// Scope is the whole production tree (core + control + ui + platform). The
+// canonical module itself is the one place that must spell the typeof check,
+// so it is excluded from the offender set and asserted to really contain it.
+// The two non-core tiers (platform, ui) cannot import core/value under the
+// layer boundary (platform -> ui -> core -> control), so their own checks are
+// an exact allowlist with the tier rule as the reason. No other module may
+// spell the check: a new copy anywhere in core or control is RED.
 //
 // Detection is AST-based on purpose: a regex `typeof\s+\w+` misses a dotted
 // operand (`typeof record.kind`), a cast (`typeof (x as T).v`) and a union
@@ -31,12 +28,13 @@ import { relative, resolve } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
-const LAYER = resolve(process.cwd(), "foliplus", "js", "core", "layer");
+const JS_ROOT = resolve(process.cwd(), "foliplus", "js");
+const CANONICAL = "core/value/string.ts";
 
 const sources = (): Record<string, string> => {
   const out: Record<string, string> = {};
-  for (const file of walkFiles(LAYER, { extensions: [".ts"] })) {
-    out[relative(LAYER, file).replace(/\\/g, "/")] = readFileSync(file, "utf8");
+  for (const file of walkFiles(JS_ROOT, { extensions: [".ts"] })) {
+    out[relative(JS_ROOT, file).replace(/\\/g, "/")] = readFileSync(file, "utf8");
   }
   return out;
 };
@@ -77,29 +75,45 @@ const stringCheckNodes = (sf: ts.SourceFile): ts.BinaryExpression[] => {
 const stringChecks = (src: string): number =>
   stringCheckNodes(sourceFile("probe.ts", src)).length;
 
-/** Files allowed to spell the check themselves, with the reason. Empty today:
- *  every remaining copy in core/layer was folded into the shared predicate. */
-const ALLOWED: Readonly<Record<string, string>> = {};
+/** Files allowed to spell the check themselves, with the reason. The two
+ *  non-core tiers cannot reach the gate: import-boundary forbids platform/ui
+ *  from importing core/value. Every other production module imports the
+ *  shared predicate instead. */
+const ALLOWED: Readonly<Record<string, string>> = {
+  "platform/color.ts": "tier rule: platform may not import core/value",
+  "ui/label/labelControl.ts": "tier rule: ui may not import core/value",
+};
+
+/** The stems that spell a raw check: the canonical module is excluded (it is
+ *  the gate itself); every allowlisted stem is excluded by its reason. */
+const offendersOf = (files: Readonly<Record<string, string>>): string[] =>
+  Object.keys(files)
+    .filter(stem => stem !== CANONICAL && !(stem in ALLOWED))
+    .filter(stem => stringChecks(files[stem]!) > 0);
 
 describe("typeof-string single source", () => {
   const files = sources();
   const stems = Object.keys(files);
 
-  it("scans a non-vacuous core/layer tree", () => {
-    // A real scan: the layer domain is several dozen modules, and the string
-    // gate lives OUTSIDE it (core/value/string.ts), so the scan below is not
-    // made vacuous by the owner being excluded from scope.
-    expect(stems.length).toBeGreaterThan(30);
-    expect(stems).toContain("intent.ts");
-    expect(stems).toContain("resolve/filterEval.ts");
-    expect(stems).toContain("runtime/filterRuntime.ts");
+  it("scans a non-vacuous production tree", () => {
+    // A real scan across all four tiers: the gate lives in core/value and the
+    // allowlisted tier-blocked files still spell their own check, so the scan
+    // is neither empty nor made vacuous by the owner being excluded.
+    expect(stems.length).toBeGreaterThan(300);
+    expect(stems).toContain(CANONICAL);
+    expect(stems).toContain("core/layer/intent.ts");
+    expect(stems).toContain("control/LayerControl/declared/fill.ts");
+    expect(stems).toContain("core/geocode/normalizer.ts");
+    expect(stems).toContain("core/overlay/hint.ts");
+    expect(stems).toContain("platform/color.ts");
+    expect(stems).toContain("ui/label/labelControl.ts");
+    // The canonical module really contains the gate, so a renamed predicate
+    // cannot make the offender scan below pass by finding nothing.
+    expect(files[CANONICAL]).toContain('typeof value === "string"');
   });
 
-  it("leaves the typeof-string check only in the shared predicate", () => {
-    const offenders = stems
-      .filter(stem => !(stem in ALLOWED))
-      .filter(stem => stringChecks(files[stem]!) > 0);
-    expect(offenders).toEqual([]);
+  it("leaves the typeof-string check only in the shared predicate and allowlist", () => {
+    expect(offendersOf(files)).toEqual([]);
   });
 
   it("keeps the allowlist exact: every entry still needs its exception", () => {
@@ -107,6 +121,19 @@ describe("typeof-string single source", () => {
       stem => !files[stem] || stringChecks(files[stem]!) === 0,
     );
     expect(stale).toEqual([]);
+  });
+
+  it("reports a restored check in a real module (injection RED)", () => {
+    // Injecting the exact shape this guard exists to ban into a scanned
+    // module must surface it as an offender; otherwise the scan above is
+    // vacuous. A copy in the canonical module stays exempt (it is the gate).
+    const target = "control/LayerControl/declared/fill.ts";
+    const injected = files[target]!.replace(
+      "isNonBlankString(value)",
+      'typeof value === "string" && value.trim().length > 0',
+    );
+    expect(stringChecks(injected)).toBeGreaterThan(0);
+    expect(offendersOf({ ...files, [target]: injected })).toEqual([target]);
   });
 
   it("detects a raw check in every operand spelling (self-test)", () => {

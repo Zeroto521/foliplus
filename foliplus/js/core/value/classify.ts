@@ -2,6 +2,7 @@
 // numbers into N ordered class boundaries. Consumed today by HeatmapControl's
 // hex-classification, and by LayerControl's value-based fill once that
 // lands; the string protocol is stable so both sides stay in lockstep.
+import { isString } from "./string.js";
 import { createLogger } from "#platform/log.js";
 
 const log = createLogger("classify");
@@ -50,7 +51,7 @@ const CLASSIFY_METHODS: readonly string[] = METHOD_ORDER;
  *  and accepting either would let a record claim one algorithm while the
  *  classifier runs another. */
 const isClassifyMethod = (value: unknown): value is ClassifyMethod =>
-  typeof value === "string" && CLASSIFY_METHODS.includes(value);
+  isString(value) && CLASSIFY_METHODS.includes(value);
 
 /** The two methods that read the `simple-statistics` CDN global. `equal` and
  *  `heads` are pure arithmetic, so a page that never loaded the script can

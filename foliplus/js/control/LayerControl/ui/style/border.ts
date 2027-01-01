@@ -93,6 +93,7 @@ import {
   VALUE_KIND,
   getColorScale,
   inferFieldKind,
+  isString,
   leafProperties,
 } from "#core/value/index.js";
 import { isHexColor, normalizeHexColor, parseColorAlpha } from "#platform/color.js";
@@ -471,7 +472,7 @@ const derivedFillColor = (node: StyleSetter): string | undefined => {
   if (fill !== undefined) return fill;
   const props = leafProperties(node);
   const propColor = props?.__folium_color;
-  if (typeof propColor === "string") return propColor;
+  if (isString(propColor)) return propColor;
   return node.options?.color;
 };
 

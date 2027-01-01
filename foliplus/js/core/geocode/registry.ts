@@ -7,6 +7,7 @@ import { createPelias } from "./pelias.js";
 import { createPhoton } from "./photon.js";
 import { providerFromConfig } from "./providerConfig.js";
 import type { CustomProvider, GeocodeProvider } from "./type.js";
+import { isNonEmptyString, isString } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
 
 const log = createLogger("geocode");
@@ -38,10 +39,7 @@ const applyConfig = (
   factory: ProviderFactory,
   config: Record<string, unknown>,
 ): GeocodeProvider => {
-  const baseUrl =
-    typeof config.base_url === "string" && config.base_url !== ""
-      ? config.base_url
-      : undefined;
+  const baseUrl = isNonEmptyString(config.base_url) ? config.base_url : undefined;
   const next = baseUrl ? factory(baseUrl) : provider;
   return {
     ...next,
@@ -77,7 +75,7 @@ const resolveProvider = (
   provider?: string | CustomProvider,
   config?: Record<string, unknown> | null,
 ): GeocodeProvider => {
-  if (typeof provider === "string") {
+  if (isString(provider)) {
     if (!isProviderKind(provider)) {
       throw new Error(log.msg(`unknown geocode provider: ${provider}`));
     }
@@ -104,11 +102,11 @@ const warnedInvalidIds = new Set<string>();
 /** Human-readable label for a provider spec in a warning. A cyclic or hostile
  *  object must not turn the fallback path into a second failure. */
 const providerSpecLabel = (spec: unknown): string => {
-  if (typeof spec === "string") return spec;
+  if (isString(spec)) return spec;
   if (spec && typeof spec === "object") {
     try {
       const id = (spec as { id?: unknown }).id;
-      if (typeof id === "string" && id !== "") return id;
+      if (isNonEmptyString(id)) return id;
       return (JSON.stringify(spec) ?? String(spec)).slice(0, 120);
     } catch {
       return Object.prototype.toString.call(spec);

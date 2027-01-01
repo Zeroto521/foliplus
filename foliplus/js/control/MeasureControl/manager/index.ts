@@ -32,6 +32,7 @@ import {
   requireFoliplus,
 } from "#core/lifecycle/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
+import { isString } from "#core/value/index.js";
 import type { ConfigMeasure } from "#foliplus/config-schema.js";
 import { finalize } from "#platform/finalize.js";
 import { type FrameScheduler, createFrameBatch } from "#platform/frameBatch.js";
@@ -424,7 +425,7 @@ class MeasureManager {
       },
       // The author's folder declaration (CONFIG.folder) reaches the registry
       // so the controller seeds the layout from it on registration.
-      folder: typeof this.config.folder === "string" ? this.config.folder : null,
+      folder: isString(this.config.folder) ? this.config.folder : null,
     });
     this.currentMode = null;
     this.modeInstance = null;

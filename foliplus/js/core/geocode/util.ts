@@ -1,6 +1,7 @@
 // core/geocode/util — Pure helpers for the geocode provider layer (URL templates,
 // normalizers and the provider identity key).
 import type { SuggestItem } from "./type.js";
+import { isString } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
 
 const log = createLogger("geocode");
@@ -128,7 +129,7 @@ const featuresToItems = (
     out.push({
       lng: String(coords[0]),
       lat: String(coords[1]),
-      name: typeof props.name === "string" ? props.name : undefined,
+      name: isString(props.name) ? props.name : undefined,
       displayName: displayNameOf(props),
     });
   }

@@ -12,6 +12,7 @@
 import { isGlyphSyntax } from "../glyphSource.js";
 import { MARKER_COLOR_PRESET_HEX, markerColorHexOf } from "../markerColorPreset.js";
 import { walkLeaf } from "#core/layer/runtime/walkLeaf.js";
+import { isNonEmptyString } from "#core/value/index.js";
 
 /** The leaf probe for the icon axis: a runtime `setIcon` (a marker). Same
  *  guard as the capability probe — a throwing getter answers nothing. */
@@ -87,7 +88,7 @@ const authorGlyphColorOf = (
   // folium camelizes every option key at render (folium/template.py); the snake spelling is accepted for hand-built Leaflet icons and as a guard if folium ever stops camelizing. CamelCase wins when both are present.
   const snake = (icon as { options?: { icon_color?: unknown } })?.options?.icon_color;
   const paint = declared ?? snake;
-  return typeof paint === "string" && paint !== "" ? paint : undefined;
+  return isNonEmptyString(paint) ? paint : undefined;
 };
 
 /** The author's declared glyph on a layer, with its syntax verdict.
@@ -112,7 +113,7 @@ const authorGlyphName = (layer: L.Layer): AuthorGlyph | null => {
     if (!isIconLeaf(leaf)) return;
     const own = (leaf as { options?: { icon?: { options?: { icon?: unknown } } } })
       .options?.icon?.options?.icon;
-    if (typeof own !== "string" || own.length === 0) return;
+    if (!isNonEmptyString(own)) return;
     const candidate = { name: own, isValid: isGlyphSyntax(own) };
     if (candidate.isValid) found = candidate;
     else invalid ??= candidate;
@@ -133,7 +134,7 @@ const authorGlyphPrefix = (layer: L.Layer): string | null => {
     if (!isIconLeaf(leaf)) return;
     const own = (leaf as { options?: { icon?: { options?: { prefix?: unknown } } } })
       .options?.icon?.options?.prefix;
-    if (typeof own === "string" && own.length > 0) found = own;
+    if (isNonEmptyString(own)) found = own;
   });
   return found;
 };
@@ -153,7 +154,7 @@ const authorMarkerColor = (layer: unknown): string | null => {
     )?.options;
     // folium camelizes every option key at render (folium/template.py); the snake spelling is accepted for hand-built Leaflet icons and as a guard if folium ever stops camelizing. Same vocabulary fallback as the glyph read.
     const own = options?.markerColor ?? options?.marker_color;
-    if (typeof own === "string" && own) found = own;
+    if (isNonEmptyString(own)) found = own;
   });
   return found;
 };

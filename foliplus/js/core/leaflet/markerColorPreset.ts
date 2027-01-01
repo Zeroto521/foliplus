@@ -9,6 +9,7 @@
 //     non-preset hex takes the flat mask).
 // Kept in core/leaflet (same cluster as markerIcon/) so the reverse lookup
 // does not import the layer barrel and close the LayerFactory ↔ leaflet cycle.
+import { isNonEmptyString } from "#core/value/index.js";
 import { isHexColor, normalizeHexColor } from "#platform/color.js";
 
 const MARKER_COLOR_PRESET_HEX: Readonly<Record<string, string>> = {
@@ -49,7 +50,7 @@ const presetNameOfHex = (hex: string): string | null => {
  *  The single mapping point for author, declared and rendered chassis colors —
  *  the panel rows and the paint read both go through it. */
 const markerColorHexOf = (value: unknown): string | null => {
-  if (typeof value !== "string" || value === "") return null;
+  if (!isNonEmptyString(value)) return null;
   // Own keys only: the table is a plain object, so an inherited name would
   // return an Object.prototype member typed as a hex string.
   if (Object.hasOwn(MARKER_COLOR_PRESET_HEX, value)) {

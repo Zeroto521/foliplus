@@ -31,6 +31,7 @@ import {
   parsePersistedFilter,
 } from "#core/layer/index.js";
 import { generateId } from "#core/lifecycle/index.js";
+import { isNonEmptyString } from "#core/value/index.js";
 import type { ClassifyMethod } from "#core/value/index.js";
 import type { ConfigHeatmap, NumberStyle } from "#foliplus/config-schema.js";
 import { normalizeHexColor } from "#platform/color.js";
@@ -382,14 +383,12 @@ class HeatmapManager {
     // consumes the state.hasScanned guard when a persisted record exists, so
     // the user's earlier choice (or the filter row's Clear) always wins over
     // these.
-    this.state.declaredLayer =
-      typeof this.config.layer === "string" && this.config.layer
-        ? this.config.layer
-        : null;
-    this.state.declaredField =
-      typeof this.config.field === "string" && this.config.field
-        ? this.config.field
-        : null;
+    this.state.declaredLayer = isNonEmptyString(this.config.layer)
+      ? this.config.layer
+      : null;
+    this.state.declaredField = isNonEmptyString(this.config.field)
+      ? this.config.field
+      : null;
     // Declared filter: a starting condition, never user intent. CONFIG.filter
     // is parsed once through the same tolerant AST reader a persisted record
     // uses; isDeclaredFilterInvalid records an unreadable payload so the seed can

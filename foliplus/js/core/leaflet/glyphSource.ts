@@ -1,4 +1,5 @@
 // core/leaflet/glyphSource — the picker's glyph vocabulary and the FontAwesome name syntax.
+import { isString } from "#core/value/index.js";
 import { GLYPH_CLASS, type GlyphClass } from "#ui/index.js";
 
 // core/leaflet — the picker's glyph vocabulary (relocated from
@@ -79,7 +80,7 @@ type PickerGlyph = (typeof PICKER_GLYPHS)[number];
  *  This is the ONLY acceptance gate for a persisted/declared name — the grid
  *  is not a whitelist. */
 const isGlyphSyntax = (value: unknown): value is string =>
-  typeof value === "string" &&
+  isString(value) &&
   value.length > 0 &&
   value.length <= GLYPH_NAME_MAX &&
   GLYPH_NAME_RE.test(value);
@@ -133,8 +134,7 @@ const DEFAULT_GLYPH_PREFIX: GlyphPrefix = GLYPH_PREFIXES.solid;
  *  (The author-declared glyph keeps the author's own prefix verbatim; this
  *  coercion only applies when the PANEL chooses the family.) */
 const coerceGlyphPrefix = (prefix: unknown): GlyphPrefix =>
-  typeof prefix === "string" &&
-  (Object.values(GLYPH_PREFIXES) as string[]).includes(prefix)
+  isString(prefix) && (Object.values(GLYPH_PREFIXES) as string[]).includes(prefix)
     ? (prefix as GlyphPrefix)
     : DEFAULT_GLYPH_PREFIX;
 
