@@ -1,7 +1,7 @@
 // test/js/control/LayerControl/domain/intentWrite — every write kind delegates
 // to its one store mutator and returns that mutator's own result.
-import { describe, expect, it, vi } from "vitest";
 import { asDouble } from "#test/fixture.js";
+import { describe, expect, it, vi } from "vitest";
 import { INTENT, type LayerOverride } from "#core/layer/index.js";
 import { writeIntent } from "#control/LayerControl/domain/intentWrite.js";
 import type { LayerIntentStore } from "#control/LayerControl/domain/layerIntentStore.js";
