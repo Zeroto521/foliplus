@@ -496,15 +496,6 @@ const ACRONYM_BASELINE: Readonly<Record<string, { count: number; reason: string 
     count: 1,
     reason: "createDOM method: the DOM acronym must be createDom",
   },
-  "foliplus/js/core/event/eventBus.ts": {
-    count: 1,
-    reason:
-      "EventSubscriptionAPI interface: the API acronym must be EventSubscriptionApi",
-  },
-  "foliplus/js/core/geocode/mapProvider.ts": {
-    count: 1,
-    reason: "withMapCRS const: the CRS acronym must be withMapCrs",
-  },
   "foliplus/js/core/layer/query/type.ts": {
     count: 1,
     reason:

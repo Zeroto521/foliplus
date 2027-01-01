@@ -9,7 +9,7 @@
 //     are converted back to the map CRS (fromProviderCoords), so callers never
 //     see provider CRS.
 // All foliplus geocoding goes through this module — the runtime geocoder uses
-// the helpers for cache keys/payloads, component paths use withMapCRS — so the
+// the helpers for cache keys/payloads, component paths use withMapCrs — so the
 // conversion sites stay in one module instead of being repeated per consumer.
 import type { GeocodeProvider } from "./type.js";
 import { fromWgs84, toWgs84 } from "#core/geo/coord.js";
@@ -27,7 +27,7 @@ const fromProviderCoords = (map: L.Map, lng: number, lat: number): [number, numb
 };
 
 /** Wrap a WGS84 provider so its I/O coordinates adapt to the map CRS. */
-const withMapCRS = (provider: GeocodeProvider, map: L.Map): GeocodeProvider => {
+const withMapCrs = (provider: GeocodeProvider, map: L.Map): GeocodeProvider => {
   const toMap = (lng: string, lat: string): { lng: string; lat: string } => {
     const [mlng, mlat] = fromProviderCoords(map, parseFloat(lng), parseFloat(lat));
     return { lng: String(mlng), lat: String(mlat) };
@@ -58,4 +58,4 @@ const withMapCRS = (provider: GeocodeProvider, map: L.Map): GeocodeProvider => {
   };
 };
 
-export { fromProviderCoords, toProviderCoords, withMapCRS };
+export { fromProviderCoords, toProviderCoords, withMapCrs };

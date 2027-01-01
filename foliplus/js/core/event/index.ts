@@ -22,7 +22,7 @@ export { EventBus, SettledOperation, publish } from "./eventBus.js";
 export type {
   DispatchFailure,
   EventHandler,
-  EventSubscriptionAPI,
+  EventSubscriptionApi,
   ListenerPhase,
 } from "./eventBus.js";
 export type { ComponentEventClaim, ControlEventProducer } from "./producer.js";
