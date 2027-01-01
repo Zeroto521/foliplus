@@ -701,7 +701,7 @@ const setAllFoldersFolded = (ui: LayerUI, role: string, isFolded: boolean) => {
     // An explicit opinion in both directions, so expand-all opens an
     // author-folded folder instead of leaving it folded.
     writeUiPreference(ui.c.controlState, {
-      op: "fold",
+      kind: "fold",
       listPanel: ui.listPanel,
       folder: { role, name: key },
       isFolded,

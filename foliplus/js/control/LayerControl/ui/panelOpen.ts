@@ -30,7 +30,7 @@ const savePanelOpen = (
   controlState: ControlStatePersistence,
   isOpen: boolean,
 ): void => {
-  writeUiPreference(controlState, { op: "isPanelOpen", value: isOpen });
+  writeUiPreference(controlState, { kind: "isPanelOpen", value: isOpen });
 };
 
 /** The panel's persistence binding: one call site for the restore read and the

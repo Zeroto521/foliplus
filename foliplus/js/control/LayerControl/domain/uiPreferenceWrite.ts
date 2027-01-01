@@ -22,22 +22,22 @@ type FoldMaps = {
  *  the same entry. */
 type UiPreferenceWrite =
   | {
-      readonly op: "fold";
+      readonly kind: "fold";
       readonly listPanel: FoldMaps;
       readonly role?: string;
       readonly folder?: { readonly role: string; readonly name: string };
       /** Explicit opinion; omitted flips the effective state (the toggle). */
       readonly isFolded?: boolean;
     }
-  | { readonly op: "pruneFolders"; readonly folders: Record<string, boolean> }
-  | { readonly op: "isPanelOpen"; readonly value: boolean };
+  | { readonly kind: "pruneFolders"; readonly folders: Record<string, boolean> }
+  | { readonly kind: "isPanelOpen"; readonly value: boolean };
 
 /** The one ui-domain write entry. */
 const writeUiPreference = (
   controlState: ControlStatePersistence,
   write: UiPreferenceWrite,
 ): void => {
-  switch (write.op) {
+  switch (write.kind) {
     case "fold": {
       const { listPanel } = write;
       if (write.folder) {

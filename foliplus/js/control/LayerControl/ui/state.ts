@@ -54,7 +54,7 @@ const loadPersistedState = (ui: LayerUI) => {
   // pruneFolderFolds only removes keys, so a shorter map means it dropped some.
   if (Object.keys(prunedFolders).length !== Object.keys(storedFolders).length) {
     writeUiPreference(ui.c.controlState, {
-      op: "pruneFolders",
+      kind: "pruneFolders",
       folders: prunedFolders,
     });
   }
@@ -81,7 +81,7 @@ const loadPersistedState = (ui: LayerUI) => {
 
 /** Save fold state to the control-local record. */
 const saveFoldState = (ui: LayerUI) => {
-  writeUiPreference(ui.c.controlState, { op: "fold", listPanel: ui.listPanel });
+  writeUiPreference(ui.c.controlState, { kind: "fold", listPanel: ui.listPanel });
 };
 
 /** Build the record's `layers` section from the live state: one entry per

@@ -31,7 +31,7 @@ const toggleFold = (ui: LayerUI, role: string): void => {
   // directions — a manual expand of an author-folded role records false).
   const current = readRoleFold(ui.listPanel, role);
   writeUiPreference(ui.c.controlState, {
-    op: "fold",
+    kind: "fold",
     listPanel: ui.listPanel,
     role,
   });
@@ -50,7 +50,7 @@ const toggleFolderFold = (ui: LayerUI, role: string, name: string): void => {
   // Record the flip as an explicit opinion in BOTH directions: an expand over
   // an author default fold has to be distinguishable from "never touched".
   writeUiPreference(ui.c.controlState, {
-    op: "fold",
+    kind: "fold",
     listPanel: ui.listPanel,
     folder: { role, name },
   });
