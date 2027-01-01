@@ -591,7 +591,7 @@
   },
   {
     "file": "test/js/guard/order-vocabulary.test.ts",
-    "reason": "Main #2685 pins PRODUCTION_FILES at 488 after adding core/leaflet/tileSnap.ts and core/leaflet/tileSnapClassName.ts. This PR (#2690) adds foliplus/js/platform/string.ts (the shared string gate, with core/value/string.ts as a thin re-export) on top of the merged tree, so the merge resolution recomputes the pin to 489 and extends the tally comment; main's #2685 provenance lines and every reviewed allowlist entry are kept verbatim. No main hunk is reverted - the exact pin cannot take either side verbatim.",
+    "reason": "Main #2685 pins PRODUCTION_FILES at 488 after adding core/leaflet/tileSnap.ts and core/leaflet/tileSnapClassName.ts. This PR (#2690) moves the shared string gate to foliplus/js/platform/string.ts and removes the core/value/string.ts forwarding shell (the core value barrel re-exports #platform/string.js directly), so the merged tree still measures 488 and the resolution extends the tally comment; main's #2685 provenance lines and every reviewed allowlist entry are kept verbatim. No main hunk is reverted - the exact pin cannot take either side verbatim.",
     "mainBlob": "8104755e5167669b21fcc015951211a73ee5abe0"
   },
   {

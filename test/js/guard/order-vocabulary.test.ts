@@ -881,9 +881,10 @@ describe("node-record membership tests use own keys", () => {
   // core/value/string.ts (the one string gate) adds one module: 486.
   // core/leaflet/tileSnap.ts (the device-grid tile snap) adds one: 487;
   // core/leaflet/tileSnapClassName.ts (the snap class owner) adds one: 488.
-  // The string gate moved to platform/string.ts (one implementation, core/value/
-  // string.ts is a thin re-export) adds one module: 489.
-  const PRODUCTION_FILES = 489;
+  // The string gate moved to platform/string.ts (one implementation) and the
+  // core/value/string.ts forwarding shell is removed, so the core value barrel
+  // re-exports platform/string directly: 488.
+  const PRODUCTION_FILES = 488;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };
   /** Reviewed prototype-chain reads: capability probes. Keyed by file + exact

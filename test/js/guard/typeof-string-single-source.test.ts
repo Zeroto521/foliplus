@@ -8,11 +8,12 @@
 // (runtime/filterRuntime.ts), the persistence record and the pane-spec
 // injection gate (runtime/pane.ts) all answer it through the shared gate. The
 // one implementation lives in platform/string.ts (the persistence kernel may
-// import only relative kernel modules or #platform/*); core/value/string.ts is
-// a thin re-export that keeps the core value barrel's export surface
-// unchanged. A second inline `typeof x === "string"` expression, or a second
-// local string predicate, would let the answers drift. This guard fails on
-// either, and on a stale allowlist entry.
+// import only relative kernel modules or #platform/*); core/value/index.ts
+// re-exports the three predicates directly from #platform/string.js, so the core
+// value barrel's export surface is unchanged without a forwarding module
+// (core/value/string.ts is removed). A second inline `typeof x === "string"`
+// expression, or a second local string predicate, would let the answers drift.
+// This guard fails on either, and on a stale allowlist entry.
 //
 // Scope is core/layer and core/persistence: the OT-08 audit domain and the
 // persistence record that stores declared write paths. It is NOT all of core:
@@ -29,7 +30,14 @@
 // expression, so every operand spelling is caught.
 import { sourceFile } from "./kit/ast.js";
 import { maskComments, walkFiles } from "./kit/sourceScan.js";
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
 import ts from "typescript";
@@ -111,7 +119,8 @@ describe("typeof-string single source", () => {
   it("scans a non-vacuous core/layer + core/persistence tree", () => {
     // A real scan: the layer domain is several dozen modules and persistence
     // adds its record modules, while the string gate lives OUTSIDE both
-    // (platform/string.ts; core/value/string.ts is a thin re-export), so the
+    // (platform/string.ts; core/value/index.ts re-exports it directly and the
+    // old core/value/string.ts shell is gone), so the
     // scan is not made vacuous by the owner being excluded from scope.
     expect(stems.length).toBeGreaterThan(30);
     expect(stems).toContain("layer/intent.ts");
@@ -127,18 +136,18 @@ describe("typeof-string single source", () => {
     expect(offenders(files)).toEqual([]);
   });
 
-  it("keeps the one implementation in platform/string and core/value/string a thin re-export", () => {
+  it("keeps the one implementation in platform/string and re-exports it directly from the core value barrel", () => {
     const implementation = readFileSync(
       resolve(process.cwd(), "foliplus", "js", "platform", "string.ts"),
       "utf8",
     );
     expect(stringChecks(implementation)).toBe(3);
-    const reExport = readFileSync(resolve(CORE, "value", "string.ts"), "utf8");
-    expect(stringChecks(reExport)).toBe(0);
-    expect(reExport).toContain('from "#platform/string.js"');
-    expect(reExport).not.toMatch(
-      /const\s+(?:isString|isNonEmptyString|isNonBlankString)\b/,
-    );
+    expect(implementation).toContain('typeof value === "string"');
+    const barrel = readFileSync(resolve(CORE, "value", "index.ts"), "utf8");
+    expect(stringChecks(barrel)).toBe(0);
+    expect(barrel).toContain('from "#platform/string.js"');
+    expect(barrel).not.toContain("./string.js");
+    expect(existsSync(resolve(CORE, "value", "string.ts"))).toBe(false);
   });
 
   it("keeps the allowlist exact: every entry still needs its exception", () => {
