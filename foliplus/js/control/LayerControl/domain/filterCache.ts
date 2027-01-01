@@ -79,8 +79,8 @@ class FilterCache {
     return row.features?.features;
   }
 
-  /** Drop one layer's whole row (delete / unregister path). */
-  drop(id: string): void {
+  /** Dispose one layer's whole row (delete / unregister path). */
+  dispose(id: string): void {
     this.rows.delete(id);
   }
 

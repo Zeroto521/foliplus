@@ -82,7 +82,7 @@ describe("FilterCache", () => {
     const cache = new FilterCache();
     cache.setFeatures("a", snapshot(1));
     cache.invalidate("a");
-    cache.drop("a");
+    cache.dispose("a");
     expect(cache.getRevision("a")).toBe(0);
     expect(cache.getFeatures("a")).toBeUndefined();
 

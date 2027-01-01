@@ -124,7 +124,7 @@ const writeIntentKeys = (
   let wrote = false;
   for (const [key, value] of writes) {
     if (value === undefined) continue;
-    writeIntent(ui.intentStore, { op: "setRaw", id: layerId, key, value });
+    writeIntent(ui.intentStore, { kind: "setRaw", id: layerId, key, value });
     wrote = true;
   }
   if (!wrote) return false;
@@ -148,7 +148,7 @@ const resetIntentKeys = (
 ): boolean => {
   if (keys.length === 0) return false;
   for (const key of keys) {
-    writeIntent(ui.intentStore, { op: "clear", id: layerId, key });
+    writeIntent(ui.intentStore, { kind: "clear", id: layerId, key });
   }
   saveState(ui);
   return true;

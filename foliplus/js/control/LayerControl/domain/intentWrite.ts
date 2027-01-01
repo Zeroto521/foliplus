@@ -19,29 +19,29 @@ import type {
  *  the call sites; the union keeps the write surface closed. */
 type IntentWrite =
   | {
-      readonly op: "setValue";
+      readonly kind: "setValue";
       readonly id: string;
       readonly key: IntentKey;
       readonly value: unknown;
     }
   | {
-      readonly op: "set";
+      readonly kind: "set";
       readonly id: string;
       readonly key: IntentKey;
       readonly value: unknown;
     }
   | {
-      readonly op: "setRaw";
+      readonly kind: "setRaw";
       readonly id: string;
       readonly key: IntentKey;
       readonly value: unknown;
     }
-  | { readonly op: "clear"; readonly id: string; readonly key: IntentKey }
-  | { readonly op: "clearValue"; readonly id: string; readonly key: IntentKey }
-  | { readonly op: "drop"; readonly id: string }
-  | { readonly op: "mark"; readonly id: string; readonly override: LayerOverride }
-  | { readonly op: "unmark"; readonly id: string; readonly override: LayerOverride }
-  | { readonly op: "hydrate"; readonly source: LoadSource };
+  | { readonly kind: "clear"; readonly id: string; readonly key: IntentKey }
+  | { readonly kind: "clearValue"; readonly id: string; readonly key: IntentKey }
+  | { readonly kind: "drop"; readonly id: string }
+  | { readonly kind: "mark"; readonly id: string; readonly override: LayerOverride }
+  | { readonly kind: "unmark"; readonly id: string; readonly override: LayerOverride }
+  | { readonly kind: "hydrate"; readonly source: LoadSource };
 
 /** The one intent write entry. Returns the mutator's own result so callers keep
  *  their shape (drop/mark answer boolean, the rest void).
@@ -54,7 +54,7 @@ const writeIntent = (
   intentStore: LayerIntentStore,
   write: IntentWrite,
 ): boolean | void => {
-  switch (write.op) {
+  switch (write.kind) {
     case "setValue":
       return intentStore.setValue(
         write.id,
