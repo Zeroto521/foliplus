@@ -91,7 +91,7 @@ def _make_page(
         viewport={"width": 1400, "height": 1000},
     )
     if init_js:
-        page.add_init_script(_js(init_js))
+        page.add_init_script(init_js)
     page.goto(f"file://{html_path}{query}", wait_until="domcontentloaded")
     # No tile fade in the fixture: a tile at opacity < 1 lets the surface behind
     # it show through, which is a different defect from the edge seam (and it
@@ -305,7 +305,7 @@ class TestTileSeamOwnScaleBrowser:
             2.2,
             min_tiles=2,
             name=f"tile_own_scale_{scale}",
-            init_js="BaseControl/tile_seam_own_scale",
+            init_js=_js("BaseControl/tile_seam_own_scale"),
             query=f"?tileScale={scale}&tileOrigin={quote(origin)}",
         )
         try:
