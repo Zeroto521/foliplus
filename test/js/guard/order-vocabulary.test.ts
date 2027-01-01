@@ -879,8 +879,9 @@ describe("node-record membership tests use own keys", () => {
   // TS files. The pin is recomputed from the guard's own walk; no main hunk is
   // reverted.
   // core/value/string.ts (the one string gate) adds one module: 486;
-  // core/leaflet/tileSnap.ts (the device-grid tile snap) adds one: 487.
-  const PRODUCTION_FILES = 487;
+  // core/leaflet/tileSnap.ts (the device-grid tile snap) adds one: 487;
+  // core/leaflet/tileSnapClassName.ts (the snap class owner) adds one: 488.
+  const PRODUCTION_FILES = 488;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };
   /** Reviewed prototype-chain reads: capability probes. Keyed by file + exact

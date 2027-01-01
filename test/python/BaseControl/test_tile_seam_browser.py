@@ -128,13 +128,8 @@ def _make_two_map_page(browser, tmp_path, device_scale_factor):
     html2 = m2.get_root().render()
     body2 = re.search(r"<body[^>]*>(.*?)</body>", html2, re.S).group(1)
     tail2 = html2.split("</body>", 1)[1].rsplit("</html>", 1)[0]
-    map_var2 = re.search(r"var (map_[0-9a-f]+) = L\.map", html2).group(1)
     html = html1.replace("</body>", f"{body2}\n</body>", 1)
-    html = html.replace(
-        "</html>",
-        f"{tail2}<script>window.map2 = {map_var2};</script></html>",
-        1,
-    )
+    html = html.replace("</html>", f"{tail2}</html>", 1)
     html_path = tmp_path / f"tile_snap_two_maps_{device_scale_factor}.html"
     html_path.write_text(html, encoding="utf-8")
     page = browser.new_page(

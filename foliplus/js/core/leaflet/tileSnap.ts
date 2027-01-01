@@ -31,16 +31,12 @@
 // settled map events and tile loads (rAF-coalesced) -- never per animation
 // frame.
 import { bindMapEvents, unbindMapEvents } from "./mapEvent.js";
+import { TILE_SNAP_CLASS } from "./tileSnapClassName.js";
 import type { MapEventHandlers } from "./type.js";
 import { perMap } from "#core/perMap.js";
 import { nextFrame } from "#platform/throttle.js";
 
 const SNAP_EVENTS = ["moveend", "zoomend", "viewreset", "resize"] as const;
-
-/** Marks the map container whose tiles the snap is installed for. The CSS
- *  override that switches tiles to normal blending is scoped to this class,
- *  so maps without the snap keep Leaflet's own default. */
-const SNAP_CLASS = "foliplus-tile-snap";
 
 /** Base extra inset (device px) on every clip edge. A composited clip rectangle
  *  is snapped outward to the device grid (floor on the leading edge, ceil on the
@@ -406,7 +402,7 @@ const states = perMap<L.Map, SnapState>(
     state.handlers = handlers;
     bindMapEvents(map, handlers);
     map.eachLayer(layer => watchLayer(state, layer as L.Layer));
-    state.container?.classList.add(SNAP_CLASS);
+    state.container?.classList.add(TILE_SNAP_CLASS);
     // The tiles may already be settled when the control is added: queue one
     // coalesced snap for the initial state instead of waiting for an event.
     scheduleSnap(state);
@@ -422,7 +418,7 @@ const states = perMap<L.Map, SnapState>(
       }
       state.layers.clear();
       restoreTiles(state.container);
-      state.container?.classList.remove(SNAP_CLASS);
+      state.container?.classList.remove(TILE_SNAP_CLASS);
     },
   },
 );
