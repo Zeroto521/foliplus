@@ -30,6 +30,7 @@ from __future__ import annotations
 import base64
 import io
 import re
+from urllib.parse import quote
 
 import folium
 import pytest
@@ -63,6 +64,8 @@ def _make_page(
     tile_options=None,
     min_tiles=9,
     name="tile_snap",
+    init_js=None,
+    query="",
 ):
     """A folium map with solid tiles at *device_scale_factor*.
 
@@ -87,7 +90,9 @@ def _make_page(
         device_scale_factor=device_scale_factor,
         viewport={"width": 1400, "height": 1000},
     )
-    page.goto(f"file://{html_path}", wait_until="domcontentloaded")
+    if init_js:
+        page.add_init_script(_js(init_js))
+    page.goto(f"file://{html_path}{query}", wait_until="domcontentloaded")
     # No tile fade in the fixture: a tile at opacity < 1 lets the surface behind
     # it show through, which is a different defect from the edge seam (and it
     # would make pixel sampling time-dependent).
@@ -263,6 +268,60 @@ class TestTileSnapIntegerScaleBrowser:
             for tile in geometry["tiles"]:
                 assert tile["marginLeft"] in ("", "0px"), tile
                 assert tile["width"] in ("", "256px"), tile
+        finally:
+            page.close()
+
+
+class TestTileSeamOwnScaleBrowser:
+    """A custom tile with its own scaled transform: the snap keeps the
+    transform and still lands the visible (clipped) edges on the device grid
+    for every transform-origin form (default 50% 50%, 0 0, a custom percentage
+    and a px origin), with neighbours adjacent.
+
+    The fixture gives each tile `transform: translate3d(x * s, y * s, 0)
+    scale(s)` and `transform-origin: <origin>`, so a tile with own scale s
+    covers s * 256 CSS px and neighbours share an edge. Changing the width of
+    such a tile moves its visible box around the transform-origin: the guard
+    fails if the snap only places the layout box.
+    """
+
+    @pytest.mark.parametrize(
+        "scale, origin",
+        [
+            (2, "50% 50%"),
+            (0.5, "50% 50%"),
+            (2, "0 0"),
+            (0.5, "0 0"),
+            (2, "25% 75%"),
+            (0.5, "10px 20px"),
+        ],
+    )
+    def test_own_scaled_tiles_snap_their_visible_edges(
+        self, browser, tmp_path, scale, origin
+    ):
+        page = _make_page(
+            browser,
+            tmp_path,
+            2.2,
+            min_tiles=2,
+            name=f"tile_own_scale_{scale}",
+            init_js="BaseControl/tile_seam_own_scale",
+            query=f"?tileScale={scale}&tileOrigin={quote(origin)}",
+        )
+        try:
+            geometry = page.evaluate(_js("BaseControl/tile_seam_probe"), {})
+            assert abs(geometry["dpr"] - 2.2) < 0.01, geometry
+            assert len(geometry["tiles"]) >= 2, geometry
+            # The own transform is kept: the snap must not rewrite a scaled tile
+            # as a pure translation.
+            expected = f"matrix({scale}, 0, 0, {scale},"
+            for tile in geometry["tiles"]:
+                assert tile["transform"].startswith(expected), tile
+            # Every visible edge is a device pixel, and neighbours neither gap
+            # nor overlap.
+            edges = _fractional_edges(geometry, tolerance=0.2)
+            assert edges == [], f"own scale {scale} origin {origin}: {edges[:6]}"
+            _assert_no_gap_or_overlap(geometry, 0.2)
         finally:
             page.close()
 

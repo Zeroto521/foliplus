@@ -51,6 +51,7 @@ options => {
       bottom: visibleBottom * dpr,
       marginLeft: tile.style.marginLeft,
       width: tile.style.width,
+      transform: getComputedStyle(tile).transform,
       clipPath,
       opacity: getComputedStyle(tile).opacity,
     };

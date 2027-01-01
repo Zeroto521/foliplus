@@ -17,17 +17,34 @@
 //
 // A tile image is resampled across its edge, so even a box whose edge is a
 // device pixel still leaves the boundary pixel only partially covered. The
-// snap therefore grows each tile's box one source pixel past every edge and
-// clips it back to the snapped box (`clip-path: inset`): the visible pixels
-// near an edge sample the image's interior (fully opaque), while the painted
-// regions remain exactly the snapped boxes. Neighbours are disjoint, so
-// semi-transparent tiles are not darkened by double coverage.
+// snap therefore grows each tile's box by ceil(effective scale) device pixels
+// past every edge and clips it back to the snapped box (`clip-path: inset`):
+// the visible pixels near an edge sample the image's interior (fully opaque),
+// while the painted regions stay exactly the snapped boxes. Neighbours are
+// disjoint, so semi-transparent tiles are not darkened by double coverage.
+//
+// This is a geometric trade-off, not a pixel-exact rendering: the grown box
+// resamples the image slightly stretched (about 1% at 1.1x-2.2x effective
+// scale and own scale 1), and each edge shows the tile image from about 1.4
+// source pixels inside its native extent (more at smaller own scales, less at
+// larger ones), so image content does not continue exactly across a shared
+// edge (a jump of a couple of source pixels). The device-grid box and the
+// seam-free boundary are what the snap guarantees.
+//
+// Own transforms: a tile's computed transform is handled when it is a pure
+// translation (Leaflet's translate3d) or a diagonal positive scale (a custom
+// scaled tile). A scaled tile keeps its transform; after its width/height are
+// written it is measured again (pass 3) so the margins are derived from the
+// visible box, whatever its `transform-origin` (percentage, px or keyword).
+// Rotation, skew, mirror and perspective own transforms are left at Leaflet's
+// native geometry untouched.
 //
 // Every pass recomputes from Leaflet's native geometry: the inline margins,
 // sizes and clip are restored first (batched, before any read), so repeated
 // snaps are idempotent and switching back to an integer scale restores the
-// native boxes. The read (getBoundingClientRect) and the writes are kept in two
-// passes so the whole visible tile set costs one layout, and it runs only on
+// native boxes. The read (getBoundingClientRect) and the writes are kept in
+// separate passes: the whole visible tile set costs one layout, plus one more
+// read after the resize when own-scaled tiles are present. It runs only on
 // settled map events and tile loads (rAF-coalesced) -- never per animation
 // frame.
 import { bindMapEvents, unbindMapEvents } from "./mapEvent.js";
@@ -71,6 +88,13 @@ type Box = {
   /** True when the tile's own transform is a pure translation (Leaflet's
    *  translate3d), so the snap can rewrite its translation. */
   isPureTranslate: boolean;
+  /** True when the tile's own transform is a diagonal positive scale (the
+   *  identity included), the only own transforms the snap resizes. */
+  isScaleOnly: boolean;
+  /** The native transform's translation (layout px); used to rewrite a pure
+   *  translation. */
+  translateX: number;
+  translateY: number;
   left: number;
   top: number;
   right: number;
@@ -84,29 +108,49 @@ type Box = {
   ancestorScaleY: number;
 };
 
-/** The x/y scale of an element's own computed transform. Leaflet positions
- *  tiles with `translate3d` (scale 1); the scale is read so a custom tile whose
- *  own transform is scaled still gets a layout width that lands on the grid. */
-const ownTransformScale = (tile: HTMLElement): { x: number; y: number } => {
-  const transform = getComputedStyle(tile).transform;
-  if (!transform || transform === "none") return { x: 1, y: 1 };
+/** The 2D affine part of a computed transform: the linear matrix (a, b, c, d
+ *  in CSS `matrix()` order) and the translation (layout px). */
+type OwnMatrix = {
+  a: number;
+  b: number;
+  c: number;
+  d: number;
+  tx: number;
+  ty: number;
+};
+
+const IDENTITY: OwnMatrix = { a: 1, b: 0, c: 0, d: 1, tx: 0, ty: 0 };
+
+/** Parse a computed transform into its 2D affine matrix. Returns null for a
+ *  transform the snap cannot reason about as a 2D affine map (perspective or an
+ *  unrecognized function); such tiles are left at Leaflet's geometry. */
+const parseOwnTransform = (transform: string): OwnMatrix | null => {
+  if (!transform || transform === "none") return IDENTITY;
   const matrix3d = /^matrix3d\((.+)\)$/.exec(transform);
   if (matrix3d) {
     const m = matrix3d[1].split(",").map(Number);
-    return {
-      x: Math.hypot(m[0], m[1]) || 1,
-      y: Math.hypot(m[4], m[5]) || 1,
-    };
+    // The 2D plane (z = 0) is affine only when the perspective row is zero.
+    if (
+      Math.abs(m[3]) > 1e-6 ||
+      Math.abs(m[7]) > 1e-6 ||
+      Math.abs(m[11]) > 1e-6 ||
+      Math.abs(m[15] - 1) > 1e-6
+    ) {
+      return null;
+    }
+    return { a: m[0], b: m[1], c: m[4], d: m[5], tx: m[12], ty: m[13] };
   }
   const matrix = /^matrix\((.+)\)$/.exec(transform);
   if (matrix) {
     const m = matrix[1].split(",").map(Number);
-    return {
-      x: Math.hypot(m[0], m[1]) || 1,
-      y: Math.hypot(m[2], m[3]) || 1,
-    };
+    return { a: m[0], b: m[1], c: m[2], d: m[3], tx: m[4], ty: m[5] };
   }
-  return { x: 1, y: 1 };
+  const translate3d = /^translate3d\((.+)\)$/.exec(transform);
+  if (translate3d) {
+    const parts = translate3d[1].split(",").map(Number.parseFloat);
+    return { ...IDENTITY, tx: parts[0], ty: parts[1] };
+  }
+  return null;
 };
 
 /** The x/y translation (layout px) of a tile's computed transform. Leaflet
@@ -193,8 +237,11 @@ const snapTiles = (map: L.Map): void => {
     tile.style.marginLeft = "";
     tile.style.marginTop = "";
     tile.style.clipPath = "";
-    if (native.width) tile.style.width = native.width;
-    if (native.height) tile.style.height = native.height;
+    // Always assign, including an empty native value: a tile without an inline
+    // width must lose the width the previous snap wrote, or the next pass would
+    // measure the snap's own output as the native size and drift.
+    tile.style.width = native.width;
+    tile.style.height = native.height;
     return { tile, native, transform };
   });
 
@@ -214,18 +261,29 @@ const snapTiles = (map: L.Map): void => {
     const nativeWidth = Number.parseFloat(native.width) || tile.offsetWidth;
     const nativeHeight = Number.parseFloat(native.height) || tile.offsetHeight;
     if (!(nativeWidth > 0) || !(nativeHeight > 0)) continue;
-    const own = ownTransformScale(tile);
+    const own = parseOwnTransform(getComputedStyle(tile).transform);
+    if (!own) continue;
     const fullScaleX = rect.width / nativeWidth;
     const fullScaleY = rect.height / nativeHeight;
     // unreachable: rect.width > 0 and nativeWidth > 0 already guarantee a
     // positive full scale.
     /* v8 ignore next */
     if (!(fullScaleX > 0) || !(fullScaleY > 0)) continue;
+    const isPureTranslate =
+      Math.abs(own.a - 1) < 1e-6 &&
+      Math.abs(own.b) < 1e-6 &&
+      Math.abs(own.c) < 1e-6 &&
+      Math.abs(own.d - 1) < 1e-6;
+    const isScaleOnly =
+      Math.abs(own.b) < 1e-6 && Math.abs(own.c) < 1e-6 && own.a > 0 && own.d > 0;
     boxes.push({
       tile,
       rect,
       transform,
-      isPureTranslate: Math.abs(own.x - 1) < 1e-6 && Math.abs(own.y - 1) < 1e-6,
+      isPureTranslate,
+      isScaleOnly,
+      translateX: own.tx,
+      translateY: own.ty,
       // Nearest, not outward: a shared edge is ONE real coordinate, so both
       // tiles round it to the same integer and end up exactly adjacent -- no
       // gap and no overlap.
@@ -235,18 +293,27 @@ const snapTiles = (map: L.Map): void => {
       bottom: Math.round(rect.bottom * ratio) / ratio,
       fullScaleX,
       fullScaleY,
-      ancestorScaleX: fullScaleX / own.x,
-      ancestorScaleY: fullScaleY / own.y,
+      ancestorScaleX: fullScaleX / own.a,
+      ancestorScaleY: fullScaleY / own.d,
     });
   }
 
-  // Pass 2: write. The translation of the tile's inline transform moves it to
-  // the snapped box; it is not a margin, because the browser rasterizes a
-  // tile's clip on the grid of the tile's own composited layer, whose origin
-  // is that translation. A translation on the device grid keeps the clip
-  // rounding on the device grid as well. width/height put the far edge on the
-  // grid too. Every value is computed from the restored native rect, never
-  // from the previous pass's output.
+  // Pass 2: write. The translation of the tile's inline transform moves a
+  // pure-translation tile to the snapped box; it is not a margin, because the
+  // browser rasterizes a tile's clip on the grid of the tile's own composited
+  // layer, whose origin is that translation. A translation on the device grid
+  // keeps the clip rounding on the device grid as well. width/height put the
+  // far edge on the grid too. Every value is computed from the restored native
+  // rect, never from the previous pass's output.
+  //
+  // A tile with its own scaled transform keeps its transform and takes the
+  // shift in margins, which the own transform does not scale. Its width/height
+  // change moves the visible box around `transform-origin`, and the computed
+  // origin is resolved to px in browsers (so a percentage origin cannot be told
+  // apart from a px one); instead of modelling the origin, the resized tiles
+  // are measured again in pass 3 and their margins are derived from the
+  // visible box. That costs one extra layout, only when scaled tiles exist.
+  const resized: Array<{ box: Box; coverX: number; coverY: number; clip: string }> = [];
   for (const box of boxes) {
     const { tile, rect, left, top, right, bottom } = box;
     const effectiveX = ratio * box.fullScaleX;
@@ -260,40 +327,50 @@ const snapTiles = (map: L.Map): void => {
       tile.style.clipPath = "";
       continue;
     }
+    // The device-grid box model assumes an axis-aligned tile: a pure
+    // translation or a diagonal positive scale. Rotation, skew, mirror and
+    // perspective own transforms are left at Leaflet's native geometry: their
+    // clip is rotated too, so snapping the bounding box would not place the
+    // painted edge on the grid, and rewriting the transform would drop it.
+    if (!box.isScaleOnly) continue;
     // One source pixel of the tile image resamples across the element edge, so
     // the boundary pixel of the snapped box alone would still be only partially
-    // covered. Grow the box one source pixel past every edge and clip it back
-    // to the snapped box: the visible pixels near an edge sample the image's
-    // interior (fully opaque), and painted regions stay exactly the snapped
-    // boxes -- disjoint, so semi-transparent tiles do not stack.
+    // covered. Grow the box ceil(effective) device px past every edge and clip
+    // it back to the snapped box: the visible pixels near an edge sample the
+    // image's interior (fully opaque), and painted regions stay exactly the
+    // snapped boxes -- disjoint, so semi-transparent tiles do not stack.
     const coverX = Math.ceil(effectiveX) / ratio; // screen CSS px
     const coverY = Math.ceil(effectiveY) / ratio;
-    const deltaX = (left - rect.left - coverX) / box.ancestorScaleX;
-    const deltaY = (top - rect.top - coverY) / box.ancestorScaleY;
     tile.style.width = `${(right - left + 2 * coverX) / box.fullScaleX}px`;
     tile.style.height = `${(bottom - top + 2 * coverY) / box.fullScaleY}px`;
     const epsX = CLIP_EPSILON + layoutSlack(box.fullScaleX * ratio);
     const epsY = CLIP_EPSILON + layoutSlack(box.fullScaleY * ratio);
     const insetX = (coverX + epsX / ratio) / box.fullScaleX;
     const insetY = (coverY + epsY / ratio) / box.fullScaleY;
-    tile.style.clipPath = `inset(${insetY}px ${insetX}px ${insetY}px ${insetX}px)`;
+    const clip = `inset(${insetY}px ${insetX}px ${insetY}px ${insetX}px)`;
     if (box.isPureTranslate) {
-      const translate = transformTranslate(tile);
-      if (translate) {
-        const tx = translate.x + deltaX;
-        const ty = translate.y + deltaY;
-        const applied = `translate3d(${tx}px, ${ty}px, 0)`;
-        tile.style.transform = applied;
-        box.transform.applied = { x: tx, y: ty };
-        tile.style.marginLeft = "";
-        tile.style.marginTop = "";
-        continue;
-      }
+      const tx = box.translateX + (left - rect.left - coverX) / box.ancestorScaleX;
+      const ty = box.translateY + (top - rect.top - coverY) / box.ancestorScaleY;
+      tile.style.transform = `translate3d(${tx}px, ${ty}px, 0)`;
+      box.transform.applied = { x: tx, y: ty };
+      tile.style.marginLeft = "";
+      tile.style.marginTop = "";
+      tile.style.clipPath = clip;
+      continue;
     }
-    // A tile with its own scaled transform keeps its transform; the shift goes
-    // into margins instead.
-    tile.style.marginLeft = `${deltaX}px`;
-    tile.style.marginTop = `${deltaY}px`;
+    resized.push({ box, coverX, coverY, clip });
+  }
+
+  // Pass 3: place the resized (own-scaled) tiles from their visible box. The
+  // reads come after all the width/height writes above, so the whole set costs
+  // one layout; margins are in ancestor units because the tile's own transform
+  // does not scale them.
+  for (const { box, coverX, coverY, clip } of resized) {
+    const { tile, left, top } = box;
+    const grown = tile.getBoundingClientRect();
+    tile.style.marginLeft = `${(left - grown.left - coverX) / box.ancestorScaleX}px`;
+    tile.style.marginTop = `${(top - grown.top - coverY) / box.ancestorScaleY}px`;
+    tile.style.clipPath = clip;
   }
 };
 
@@ -314,8 +391,9 @@ const restoreTiles = (container: HTMLElement | null): void => {
     tile.style.marginLeft = "";
     tile.style.marginTop = "";
     tile.style.clipPath = "";
-    if (native.width) tile.style.width = native.width;
-    if (native.height) tile.style.height = native.height;
+    // Always assign, including an empty native value (see pass 0).
+    tile.style.width = native.width;
+    tile.style.height = native.height;
   }
 };
 
@@ -339,7 +417,13 @@ type SnapState = {
  *  the pane internals read in core/layer/runtime/pane.ts). Reading it is
  *  deliberate: tracking zoomstart/zoomend ourselves would leave the gate shut
  *  forever if a zoomend were ever missed, while Leaflet always clears its flag
- *  when the animation ends or is stopped. */
+ *  when the animation ends or is stopped.
+ *
+ *  Residual risk: Leaflet's continuous pinch (startAnim = false) does not set
+ *  `_animatingZoom`, so a tileload during a pinch can schedule a snap while the
+ *  panes are still being transformed. The snap is idempotent and every settled
+ *  event (moveend / zoomend) re-snaps from the native geometry, so a transient
+ *  mid-pinch snap is corrected once the gesture ends. */
 const isZoomAnimating = (map: L.Map): boolean =>
   (map as L.Map & { _animatingZoom?: boolean })._animatingZoom === true;
 
@@ -369,6 +453,9 @@ const watchLayer = (state: SnapState, layer: L.Layer): void => {
   if (!(layer instanceof L.GridLayer) || state.layers.has(layer)) return;
   const onTiles = (): void => scheduleSnap(state);
   state.layers.set(layer, onTiles);
+  // Layer listeners are not map listeners: the layer is owned by Leaflet's map
+  // and is unbound on layerremove and on map unload below.
+  // listener-exempt: paired with layer.off("load tileload", onTiles) on remove/unload.
   layer.on("load tileload", onTiles);
 };
 
