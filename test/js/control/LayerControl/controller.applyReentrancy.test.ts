@@ -65,7 +65,7 @@ describe("apply reentrancy", () => {
       manager.unregisterLayer("probe");
       nested = manager.applyCommand({
         kind: COMMAND_TYPES.ABSENT,
-        opts: { persist: false, force: true },
+        options: { persistMode: false, force: true },
       });
     });
 
@@ -154,11 +154,11 @@ describe("apply reentrancy", () => {
       nested = [
         manager.applyCommand({
           kind: COMMAND_TYPES.ABSENT,
-          opts: { persist: false, force: true },
+          options: { persistMode: false, force: true },
         }),
         manager.applyCommand({
           kind: COMMAND_TYPES.ABSENT,
-          opts: { persist: false, force: true },
+          options: { persistMode: false, force: true },
         }),
       ];
     });

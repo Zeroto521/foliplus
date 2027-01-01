@@ -75,34 +75,34 @@ describe("FORMAT", () => {
     expect(CONST.EXPORT_FORMAT_SPEC.png).toEqual({
       mime: "image/png",
       ext: "png",
-      lossy: false,
+      isLossy: false,
       geotiff: false,
     });
     expect(CONST.EXPORT_FORMAT_SPEC.jpeg).toEqual({
       mime: "image/jpeg",
       ext: "jpeg",
-      lossy: true,
+      isLossy: true,
       geotiff: false,
     });
     expect(CONST.EXPORT_FORMAT_SPEC.webp).toEqual({
       mime: "image/webp",
       ext: "webp",
-      lossy: true,
+      isLossy: true,
       geotiff: false,
     });
     expect(CONST.EXPORT_FORMAT_SPEC.geotiff).toEqual({
       mime: "image/tiff",
       ext: "tif",
-      lossy: false,
+      isLossy: false,
       geotiff: true,
     });
   });
 
   it("keeps only lossless formats free of the lossy flag", () => {
-    expect(CONST.EXPORT_FORMAT_SPEC.png.lossy).toBe(false);
-    expect(CONST.EXPORT_FORMAT_SPEC.geotiff.lossy).toBe(false);
-    expect(CONST.EXPORT_FORMAT_SPEC.jpeg.lossy).toBe(true);
-    expect(CONST.EXPORT_FORMAT_SPEC.webp.lossy).toBe(true);
+    expect(CONST.EXPORT_FORMAT_SPEC.png.isLossy).toBe(false);
+    expect(CONST.EXPORT_FORMAT_SPEC.geotiff.isLossy).toBe(false);
+    expect(CONST.EXPORT_FORMAT_SPEC.jpeg.isLossy).toBe(true);
+    expect(CONST.EXPORT_FORMAT_SPEC.webp.isLossy).toBe(true);
   });
 
   it("has no DEFAULT or tif fallback key", () => {

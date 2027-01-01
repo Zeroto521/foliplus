@@ -264,13 +264,13 @@ describe("LayerSurface capability recovery", () => {
     surface.markContentDirty();
     surface.materialize();
     expect(surface.capabilities.opacity).toBe(CONST.CAP_TIER.NONE);
-    expect(surface.capabilities.relocatable).toBe(false);
+    expect(surface.capabilities.isRelocatable).toBe(false);
 
     layer.children = layer.children.filter(child => child !== foreign);
     surface.markContentDirty();
     surface.materialize();
     expect(surface.capabilities.opacity).toBe(CONST.CAP_TIER.PANE);
-    expect(surface.capabilities.relocatable).toBe(true);
+    expect(surface.capabilities.isRelocatable).toBe(true);
   });
 });
 

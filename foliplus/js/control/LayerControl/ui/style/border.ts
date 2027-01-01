@@ -504,11 +504,11 @@ const applyValueStrokeToLayer = (ui: LayerUI, layerId: string): void => {
 const applySolidStrokeToLayer = (
   ui: LayerUI,
   layerId: string,
-  original: boolean,
+  isOriginal: boolean,
   followFill: boolean = false,
   base?: string,
 ): void => {
-  const solid = !original && !followFill;
+  const solid = !isOriginal && !followFill;
   const deriveSolidBase = solid && isDerivationNeeded(ui, layerId, FACE.STROKE);
   // The engine passes the derived author base for a per-feature layer; the
   // hook consumes it first, then the color intent, then the shared
@@ -520,7 +520,7 @@ const applySolidStrokeToLayer = (
   const solidColor =
     resolveIntent(ui, layerId, INTENT.BORDER_COLOR) ??
     (deriveSolidBase ? (base ?? solidColorOf(ui, layerId, FACE.STROKE)) : undefined);
-  const color = original
+  const color = isOriginal
     ? undefined
     : followFill
       ? undefined // per-leaf derived below (no single intent to read)
@@ -549,7 +549,7 @@ const applySolidStrokeToLayer = (
       // walk, or the previous mode's color stays on the map until folium's
       // next mouseout happens to overwrite it.
       restoreStyleDim(node, FACE.STROKE);
-    } else if (original && values.color === undefined) {
+    } else if (isOriginal && values.color === undefined) {
       // ORIGINAL mode owns no user color (color is `undefined`), so the only
       // override here is a weight. A minimal commit would write just the
       // weight and leave the previous mode's color painted on the leaf: the
@@ -642,7 +642,7 @@ const applyBorderToLayer = (ui: LayerUI, layerId: string): void => {
   // The author explicitly disabled the stroke: there is no stroke to own, so
   // foliplus must not invent one unless the user or a declaration asks for it.
   // The face replay above is still registered, so a later fill write keeps its
-  // follow-fill border联动. (registerFaceReplay is idempotent.)
+  // follow-fill border linkage. (registerFaceReplay is idempotent.)
   if (!hasBorderProvenance(ui, layerId) && authorStrokeDisabled(ui, layerId)) {
     return;
   }

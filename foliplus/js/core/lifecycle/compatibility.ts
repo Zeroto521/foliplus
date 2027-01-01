@@ -10,7 +10,7 @@ type ExpectedIdentity = {
 /** The flat runtime fields used by the compatibility guard. */
 type CompatibilityHost = {
   version?: string;
-  schema?: string;
+  runtimeFingerprint?: string;
   onError?: (event: string, error: unknown) => void;
 };
 
@@ -25,7 +25,7 @@ const assertCompatible = (
   host: CompatibilityHost = window.foliplus,
 ): void => {
   const runtimeVersion = host.version;
-  const runtimeSchema = host.schema;
+  const runtimeSchema = host.runtimeFingerprint;
   // An older shared runtime predates these fields. Keep the component usable
   // rather than turning a diagnostic upgrade into a breaking change.
   if (typeof runtimeVersion !== "string" || typeof runtimeSchema !== "string") {

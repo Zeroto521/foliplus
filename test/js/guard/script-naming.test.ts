@@ -358,7 +358,7 @@ export const scanScriptNaming = (root: string): string[] => {
 const SCRIPT_NAMING_ALLOWLIST: Record<string, string> = {
   "script/args.mjs:43":
     "the shared arg-parser: parseArgs is its export (the single place the rule permits); it is being renamed to script/arg-parser.mjs by s4w3-14",
-  "script/build/bundle-size-check.mjs:164":
+  "script/build/bundle-size-check.mjs:165":
     "local parseArgs wrapper around the shared parser; rename to parseBundleSizeCheckArgs is tracked by the s4w12/s4w14 script rename batch",
   "script/build/emit-whitespace.mjs:24":
     "repo-relative file path constant; the _FILE suffix cleanup is tracked by the s4w12/s4w14 path-constant batch",

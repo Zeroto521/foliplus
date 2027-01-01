@@ -31,7 +31,7 @@ const applyReal = (manager: any): void => {
   manager.applyCommand({
     kind: "reapply",
     doc: { nodes: { ...manager.orderDoc.nodes } },
-    opts: { persist: false, force: true },
+    options: { persistMode: false, force: true },
   });
 };
 
@@ -214,7 +214,7 @@ describe("LayerApi view contract", () => {
     manager.applyCommand({
       kind: "reapply",
       doc: manager.orderDoc,
-      opts: { persist: false },
+      options: { persistMode: false },
     });
     expect(seenVersioned).toHaveBeenCalledTimes(1);
     expect(manager.view().version).toBe(before + 1);

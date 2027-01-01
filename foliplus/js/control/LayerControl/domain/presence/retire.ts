@@ -170,7 +170,7 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
     // unchanged doc so the registry follows the new presence.
     apply({
       kind: COMMAND_TYPES.ABSENT,
-      opts: { persist: false, force: true },
+      options: { persistMode: false, force: true },
     });
     // Flush before any fan-out: the registry is already updated, and a
     // throwing consumer must not leave the persisted order listing the id.
@@ -467,7 +467,7 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
     apply({
       kind: COMMAND_TYPES.REQUEST_DELETE,
       input: { id },
-      opts: { persist: "auto" },
+      options: { persistMode: "auto" },
     });
 
     // User delete commits every persistent effect before the public fan-out:

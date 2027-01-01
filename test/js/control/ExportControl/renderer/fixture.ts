@@ -122,7 +122,7 @@ export function makeRC(
   scale = 1,
 ) {
   return {
-    ctx,
+    context: ctx,
     rect: { left: 0, top: 0, width: w, height: h },
     scale,
     contRect: {

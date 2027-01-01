@@ -191,7 +191,7 @@ const createSchemePicker = (options: SchemePickerOptions): SchemePicker => {
   // never hardcodes a fallback — a trigger without a consumer-provided label
   // keeps whatever accessible name the consumer already set (aria-labelledby
   // or a pre-set aria-label), and the consumer is responsible for naming it.
-  applyTriggerA11y({ el: trigger, isExpanded: false });
+  applyTriggerA11y({ element: trigger, isExpanded: false });
   if (
     !trigger.hasAttribute("aria-label") &&
     !trigger.hasAttribute("aria-labelledby") &&
@@ -288,7 +288,7 @@ const createSchemePicker = (options: SchemePickerOptions): SchemePicker => {
     onPosition: () => {
       publishScrollbarLane(listbox.getList()!);
     },
-    inline: !options.portal,
+    isInline: !options.portal,
     inlineHost: options.portal
       ? undefined
       : () =>

@@ -73,7 +73,7 @@ describe("STYLE_DIM_TABLE structural facts", () => {
       "zoomRange",
       "visibility",
       "label",
-      "relocatable",
+      "isRelocatable",
       "bounds",
     ]);
     for (const spec of STYLE_DIM_TABLE) {

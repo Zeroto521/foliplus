@@ -352,7 +352,7 @@ describe("dropdown: multiple selections", () => {
     const dropdown = createDropdown({
       overlay: mockOverlay().overlay,
       items,
-      multiple: true,
+      isMultiple: true,
       placeholder: "Any value",
       selectedLabel: labels => `${labels.length} picked`,
       onChange: (_value, values) => changes.push([...values]),
@@ -385,7 +385,7 @@ describe("dropdown: multiple selections", () => {
     const dropdown = createDropdown({
       overlay: mockOverlay().overlay,
       items,
-      multiple: true,
+      isMultiple: true,
       placeholder: "Any value",
       selectedLabel: labels => `${labels.length} picked`,
     });
@@ -412,7 +412,7 @@ describe("dropdown: multiple selections", () => {
     const dropdown = createDropdown({
       overlay: mockOverlay().overlay,
       items,
-      multiple: true,
+      isMultiple: true,
     });
     cleanup.push(() => dropdown.destroy());
     document.body.appendChild(dropdown.element);
@@ -426,7 +426,7 @@ describe("dropdown: multiple selections", () => {
     const dropdown = createDropdown({
       overlay: mockOverlay().overlay,
       items,
-      multiple: true,
+      isMultiple: true,
       values: ["b"],
       selectedLabel: labels => labels.join(" + "),
     });
@@ -457,7 +457,7 @@ describe("dropdown: multiple selections", () => {
       createDropdown({
         overlay: mockOverlay().overlay,
         nativeSelect: select,
-        multiple: true,
+        isMultiple: true,
       }),
     ).toThrow(/cannot back a multiple dropdown/);
   });
@@ -961,7 +961,7 @@ describe("dropdown: keyboard and edge cases", () => {
   });
 
   it("setValues while open repaints the selected rows", () => {
-    const dropdown = standalone(three, { multiple: true, values: ["a"] });
+    const dropdown = standalone(three, { isMultiple: true, values: ["a"] });
     dropdown.trigger.click();
     dropdown.setValues(["b", "c"]);
     expect(optionEls(dropdown).map(el => el.getAttribute("aria-selected"))).toEqual([
@@ -973,7 +973,7 @@ describe("dropdown: keyboard and edge cases", () => {
   });
 
   it("the default multiple summary counts the selection", () => {
-    const dropdown = standalone(three, { multiple: true, values: ["a", "b"] });
+    const dropdown = standalone(three, { isMultiple: true, values: ["a", "b"] });
     expect(labelOf(dropdown)).toBe("2 selected");
   });
 

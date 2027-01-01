@@ -13,7 +13,7 @@ const renderCanvasElement = async (
   rc: RenderContext,
   ce: HTMLCanvasElement,
 ): Promise<void> => {
-  const { ctx, rect, scale, contRect, cw, ch } = rc;
+  const { context: ctx, rect, scale, contRect, cw, ch } = rc;
   const r = ce.getBoundingClientRect();
   const l = r.left - contRect.left;
   const t = r.top - contRect.top;
@@ -51,7 +51,7 @@ const renderPaneCanvas = async (
   pane: HTMLElement,
   selector: string = CONST.SEL.CANVAS,
 ): Promise<number> => {
-  const { ctx, rect, scale, contRect, cw, ch } = rc;
+  const { context: ctx, rect, scale, contRect, cw, ch } = rc;
   let serialized = 0;
   for (const ce of pane.querySelectorAll(selector)) {
     // SKIP_EXPORT: self or ancestor (chrome host). Registered canvas layers
@@ -190,8 +190,8 @@ const renderCanvasSnapshot = async (
   let img: HTMLImageElement | null = null;
   try {
     img = (await loadImage(snap.dataUrl)) as HTMLImageElement;
-    withAlpha(rc.ctx, snap.opacity, () => {
-      rc.ctx.drawImage(img!, snap.dx, snap.dy, snap.dw, snap.dh);
+    withAlpha(rc.context, snap.opacity, () => {
+      rc.context.drawImage(img!, snap.dx, snap.dy, snap.dw, snap.dh);
     });
   } catch {
     /* skip */

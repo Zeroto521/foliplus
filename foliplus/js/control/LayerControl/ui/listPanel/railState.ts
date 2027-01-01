@@ -39,7 +39,7 @@ interface RailRow {
   /** Semantic suppression from the order document, not an ancestor fold. */
   isHidden: boolean;
   /** Command / View capability; never inferred from a DOM attribute. */
-  draggable: boolean;
+  isDraggable: boolean;
   canFold: boolean;
   /** Row kinds this row accepts in the inside zone, derived once by
    *  railCanContain. Required: a row without it is a half-projected row. */
@@ -107,7 +107,7 @@ interface RailRowState {
   /** The row owns focus that moved into its panel; the row cursor stays put. */
   isPanelFocusOwner: boolean;
   capability: {
-    draggable: boolean;
+    isDraggable: boolean;
     canFold: boolean;
   };
 }
@@ -249,7 +249,7 @@ const reduceRailInteraction = (
       return { ...state, focusInsidePanelOwnerKey: null };
     case RAIL_EVENT.DRAG_START: {
       const row = byKey.get(event.rowKey);
-      if (!row?.draggable) return state;
+      if (!row?.isDraggable) return state;
       return {
         ...state,
         draggedRowKey: event.rowKey,
@@ -381,8 +381,8 @@ const foldedAncestorOf = (
   return folded;
 };
 
-const occupantFor = (present: boolean, isActive: boolean): RailOccupant => {
-  if (!present) return RAIL_OCCUPANT.ABSENT;
+const occupantFor = (isPresent: boolean, isActive: boolean): RailOccupant => {
+  if (!isPresent) return RAIL_OCCUPANT.ABSENT;
   return isActive ? RAIL_OCCUPANT.HIDDEN : RAIL_OCCUPANT.SHOWN;
 };
 
@@ -477,7 +477,7 @@ const deriveRailRowStates = (
       key: row.key,
       interaction,
       grip:
-        hidden || !row.draggable
+        hidden || !row.isDraggable
           ? RAIL_OCCUPANT.ABSENT
           : active
             ? RAIL_OCCUPANT.SHOWN
@@ -494,7 +494,7 @@ const deriveRailRowStates = (
         dragSource?.kind === ROW_KIND.FOLDER && row.parentKey === dragSource.key,
       drop: hidden ? null : dropStateFor(row.key, state),
       isPanelFocusOwner: state.focusInsidePanelOwnerKey === row.key,
-      capability: { draggable: row.draggable, canFold: row.canFold },
+      capability: { isDraggable: row.isDraggable, canFold: row.canFold },
     });
   }
   return result;
@@ -528,7 +528,7 @@ const changedRailRowKeys = (
       prev.isDragFolded !== next.isDragFolded ||
       prev.drop !== next.drop ||
       prev.isPanelFocusOwner !== next.isPanelFocusOwner ||
-      prev.capability.draggable !== next.capability.draggable ||
+      prev.capability.isDraggable !== next.capability.isDraggable ||
       prev.capability.canFold !== next.capability.canFold ||
       prev.ancestorStems.length !== next.ancestorStems.length ||
       prev.ancestorStems.some((value, index) => value !== next.ancestorStems[index])

@@ -543,7 +543,7 @@ describe("Slider primitive", () => {
       change,
     });
     const slider = sliderOf(host)!;
-    slider.setValue(30, { silent: true });
+    slider.setValue(30, { isSilent: true });
     expect(input).not.toHaveBeenCalled();
     slider.commit();
     expect(change).toHaveBeenCalledWith(30);

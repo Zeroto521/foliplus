@@ -169,7 +169,11 @@ const renderResults = (ctrl: SearchControlContext, results: ResultItem[]) => {
     });
     // The option contract (role/tabindex/aria-selected) comes from the
     // shared row builder; the stable id feeds aria-activedescendant.
-    applyOptionRowA11y({ el: row, isSelected: false, id: nextOptionId("search-row") });
+    applyOptionRowA11y({
+      element: row,
+      isSelected: false,
+      id: nextOptionId("search-row"),
+    });
     row.appendChild(
       dom.el("span", { class: CLASSES.RESULT_ICON }, { html: item.icon }),
     );

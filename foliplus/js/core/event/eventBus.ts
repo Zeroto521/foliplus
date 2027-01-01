@@ -53,7 +53,7 @@ type ListenerPhase = "internal" | "external";
  *  dispatch means "nothing was thrown", not "a handler threw undefined". */
 type DispatchFailure = { readonly error: unknown };
 
-type Listener = { fn: EventHandler; phase: ListenerPhase };
+type Listener = { handler: EventHandler; phase: ListenerPhase };
 
 /** The public read-only subscription façade mounted as `map.foliplus.events`.
  *  It exposes subscribing/removing and diagnostics only: `emit*`, `publish`,
@@ -262,16 +262,16 @@ class EventBus {
     // `findIndex` is deliberately a linear scan: one event's listener list is a
     // handful of closures, and a parallel index map would be a second structure
     // to keep consistent on every on/off for no measurable gain.
-    const existing = e.listeners.findIndex(l => l.fn === handler);
+    const existing = e.listeners.findIndex(l => l.handler === handler);
     if (existing >= 0) {
       if (e.listeners[existing].phase !== phase) {
         e.listeners.splice(existing, 1);
-        this.insertListener(e, { fn: handler, phase });
+        this.insertListener(e, { handler, phase });
       }
       e.snapshot = null;
       return () => this.off(event, handler);
     }
-    this.insertListener(e, { fn: handler, phase });
+    this.insertListener(e, { handler, phase });
     e.snapshot = null;
     return () => this.off(event, handler);
   }
@@ -300,7 +300,7 @@ class EventBus {
   off(event: string, handler: EventHandler): boolean {
     const e = this.entries.get(event);
     if (!e) return false;
-    const index = e.listeners.findIndex(l => l.fn === handler);
+    const index = e.listeners.findIndex(l => l.handler === handler);
     if (index < 0) return false;
     e.listeners.splice(index, 1);
     e.snapshot = null;
@@ -354,7 +354,7 @@ class EventBus {
         try {
           // Payload first, meta second. The payload is the contract; a
           // handler that only reads it ignores meta and keeps working.
-          listener.fn(payload[0] ?? undefined, meta);
+          listener.handler(payload[0] ?? undefined, meta);
         } catch (error) {
           if (mode === "failfast") throw error;
           failure ??= { error };

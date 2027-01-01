@@ -42,6 +42,7 @@ const ROOT = process.cwd();
  *  dropped one leaves a stale entry. Narrower guards may legitimately walk
  *  their own scope and stay off this list. */
 const SHARED_WALK_GUARDS = [
+  "test/js/guard/abbreviated-type-name.test.ts",
   "test/js/guard/asbuilt-claims.test.ts",
   "test/js/guard/assignment-schema.test.ts",
   "test/js/guard/control-logger-name.test.ts",

@@ -46,7 +46,7 @@ const renderRemaining = async (
   markerRoots: HTMLElement[],
   onLoadError?: (src: string, error: unknown) => void,
 ): Promise<void> => {
-  const { ctx, rect, scale, contRect, cw, ch } = rc;
+  const { context: ctx, rect, scale, contRect, cw, ch } = rc;
 
   /** The draw-time box of a root, in canvas px. */
   const measure = (el: HTMLElement) => {

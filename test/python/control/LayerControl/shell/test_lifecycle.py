@@ -158,7 +158,7 @@ class TestPanelBrowser(LayerControlBrowserBase):
             api = page.evaluate(_js("LayerControl/create_canvas_api"))
             assert api is not None
             assert api["hasCanvas"]
-            assert api["hasCtx"]
+            assert api["hasContext"]
             assert api["hasResize"]
             assert api["hasDispose"]
             assert api["hasUpdatePosition"]

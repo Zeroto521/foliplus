@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as Collision from "#control/MeasureControl/collision.js";
 import type { CollidableLabel } from "#control/MeasureControl/type.js";
+import { BUDGETS } from "#script/budget.mjs";
 
 // Attribution for `test/js/perf/`: a test belongs here iff BOTH
 //   (a) it reads real elapsed time (not a fake clock), AND
@@ -84,9 +85,9 @@ const PERF_CHIP_H = 18;
  *  Measured isolated well under each; regression budgets, with headroom for a
  *  coverage run (which roughly triples placeLabels). Update when the workload
  *  shape or the sweep algorithm changes. */
-const OVERLAPPING_500_BUDGET_MS = 100;
-const SEPARATED_500_BUDGET_MS = 50;
-const DOCUMENTED_200_BUDGET_MS = 20;
+const OVERLAPPING_500_BUDGET_MS = BUDGETS.perf.collision.overlapping500Ms;
+const SEPARATED_500_BUDGET_MS = BUDGETS.perf.collision.separated500Ms;
+const DOCUMENTED_200_BUDGET_MS = BUDGETS.perf.collision.documented200Ms;
 
 const chipOf: Parameters<typeof Collision.placeLabels>[3] = marker =>
   marker._el ?? null;
@@ -243,6 +244,6 @@ describe("collision.perf", { timeout: 30_000 }, () => {
         planFor(ribbon(200), perfContainer),
         planFor(ribbon(500), perfContainer),
       ),
-    ).toBeLessThan(4);
+    ).toBeLessThan(BUDGETS.perf.collision.scaleRatioMax);
   });
 });

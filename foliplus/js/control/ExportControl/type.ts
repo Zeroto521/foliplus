@@ -39,7 +39,7 @@ interface SavedBounds {
 
 /** Render context threaded through all rendering passes. */
 interface RenderContext {
-  ctx: CanvasRenderingContext2D;
+  context: CanvasRenderingContext2D;
   rect: { left: number; top: number; width: number; height: number };
   scale: number;
   contRect: DOMRect;

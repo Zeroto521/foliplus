@@ -49,9 +49,9 @@ type TimeoutHandle = {
   readonly kind: "timeout";
   /** The one dispatcher: it leaves the map first (so a re-schedule from inside
    *  the callback is not cancelled by its own release) and calls the latest
-   *  `fn`. */
+   *  `callback`. */
   readonly fire: () => void;
-  fn: () => void;
+  callback: () => void;
   id: ReturnType<typeof setTimeout>;
 };
 
@@ -98,18 +98,18 @@ const createTimers = (): Timers => {
       if (existing?.kind === "timeout") {
         // Reschedule in place: a debounce resets the same timer on every patch.
         clearTimeout(existing.id);
-        existing.fn = fn;
+        existing.callback = fn;
         existing.id = setTimeout(existing.fire, ms);
         return;
       }
       if (existing) release(name);
       const fire = (): void => {
         live.delete(name);
-        handle.fn();
+        handle.callback();
       };
       const handle: TimeoutHandle = {
         kind: "timeout",
-        fn,
+        callback: fn,
         fire,
         id: setTimeout(fire, ms),
       };

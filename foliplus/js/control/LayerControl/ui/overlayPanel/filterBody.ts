@@ -225,7 +225,7 @@ const renderRangeBody = (
       current[0] !== stored[0] ||
       current[1] !== stored[1]
     ) {
-      slider.setValue(stored, { silent: true });
+      slider.setValue(stored, { isSilent: true });
     }
   };
 
@@ -326,7 +326,7 @@ const renderEnumBody = (
   // a document keydown of its own, because the registry's rank table is the
   // single Escape dispatcher.
   const dropdown = createDropdown({
-    multiple: true,
+    isMultiple: true,
     items: dim.options.map(option => ({
       value: option.value,
       label: option.label,

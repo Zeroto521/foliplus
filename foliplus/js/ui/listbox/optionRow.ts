@@ -15,7 +15,7 @@ import { ariaBool } from "../aria.js";
 
 type OptionRowContract = {
   /** The row element to annotate. */
-  el: HTMLElement;
+  element: HTMLElement;
   /** ARIA role. Default "option"; pass null when the surface owns the role. */
   role?: string | null;
   /** Roving tabindex value. Default -1. */
@@ -33,14 +33,14 @@ type OptionRowA11y = OptionRowContract & {
 /** Paint the static option contract (role/tabindex/id). State flips go
  *  through paintOptionRowSelected so the two write paths cannot drift. */
 const paintOptionRowContract = (opts: OptionRowContract): void => {
-  if (opts.role !== null) opts.el.setAttribute("role", opts.role ?? "option");
-  opts.el.tabIndex = opts.tabindex ?? -1;
+  if (opts.role !== null) opts.element.setAttribute("role", opts.role ?? "option");
+  opts.element.tabIndex = opts.tabindex ?? -1;
   // The id is a DOM property contract, not a fresh attribute write on every
   // cursor repaint. Keep the historical property setter (it is what the panel
   // write baseline measures) and skip unchanged values, so the shared helper
   // does not add one setAttribute per row per repaint.
-  if (opts.id !== undefined && opts.id !== null && opts.el.id !== opts.id) {
-    opts.el.id = opts.id;
+  if (opts.id !== undefined && opts.id !== null && opts.element.id !== opts.id) {
+    opts.element.id = opts.id;
   }
 };
 
@@ -52,7 +52,7 @@ const paintOptionRowSelected = (el: HTMLElement, isSelected: boolean): void => {
 /** Paint the full option contract at build time: role, tabindex, aria-selected. */
 const applyOptionRowA11y = (opts: OptionRowA11y): void => {
   paintOptionRowContract(opts);
-  paintOptionRowSelected(opts.el, opts.isSelected);
+  paintOptionRowSelected(opts.element, opts.isSelected);
 };
 
 /** The ARIA contract shared by every listbox trigger: a button or a
@@ -63,7 +63,7 @@ const applyOptionRowA11y = (opts: OptionRowA11y): void => {
  *  the list id and the open state. */
 type TriggerA11y = {
   /** The trigger element to annotate. */
-  el: HTMLElement;
+  element: HTMLElement;
   /** Id of the listbox this trigger controls/owns. Omit when the list id is
    *  not yet known; the caller can call again once it has one. */
   listId?: string;
@@ -72,11 +72,11 @@ type TriggerA11y = {
 };
 
 const applyTriggerA11y = (opts: TriggerA11y): void => {
-  opts.el.setAttribute("aria-haspopup", "listbox");
-  opts.el.setAttribute("aria-expanded", ariaBool(opts.isExpanded));
+  opts.element.setAttribute("aria-haspopup", "listbox");
+  opts.element.setAttribute("aria-expanded", ariaBool(opts.isExpanded));
   if (opts.listId === undefined) return;
-  opts.el.setAttribute("aria-controls", opts.listId);
-  opts.el.setAttribute("aria-owns", opts.listId);
+  opts.element.setAttribute("aria-controls", opts.listId);
+  opts.element.setAttribute("aria-owns", opts.listId);
 };
 
 /** The single id source for option rows that need an aria-activedescendant

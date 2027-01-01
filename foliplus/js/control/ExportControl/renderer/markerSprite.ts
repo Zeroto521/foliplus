@@ -165,7 +165,7 @@ const maskPositionOf = (cs: CSSStyleDeclaration): string | undefined =>
 /** One sprite-painted element: a plain \`background-image\` sprite, or a masked
  *  color fill (the custom chassis) when \`mask\` is set. */
 type SpriteTarget = {
-  el: HTMLElement;
+  element: HTMLElement;
   url: string;
   mask: { url: string; color: string } | null;
 };
@@ -277,14 +277,14 @@ const renderMarkers = async (
   rc: RenderContext,
   markerRoots: HTMLElement[],
 ): Promise<HTMLElement[]> => {
-  const { ctx, rect, scale, contRect, cw, ch } = rc;
+  const { context: ctx, rect, scale, contRect, cw, ch } = rc;
   const targets: SpriteTarget[] = [];
   const collect = (el: Element) => {
     if (!(el instanceof HTMLElement)) return;
     const cs = window.getComputedStyle(el);
     const mask = maskPaintOf(cs);
     const url = mask ? mask.url : spriteUrlOf(cs.backgroundImage);
-    if (url) targets.push({ el, url, mask });
+    if (url) targets.push({ element: el, url, mask });
   };
   for (const root of markerRoots) {
     collect(root);
@@ -311,8 +311,8 @@ const renderMarkers = async (
 
   // Draw sprites; release their bitmaps even if drawing throws.
   try {
-    for (const { el, url, mask } of targets) {
-      const r = el.getBoundingClientRect();
+    for (const { element, url, mask } of targets) {
+      const r = element.getBoundingClientRect();
       const l = r.left - contRect.left;
       const t = r.top - contRect.top;
       const w = r.width;
@@ -323,14 +323,14 @@ const renderMarkers = async (
       const dw = w * scale;
       const dh = h * scale;
       if (!isVisible(dx, dy, dw, dh, cw, ch)) continue;
-      const cs = window.getComputedStyle(el);
+      const cs = window.getComputedStyle(element);
       const sprite = spriteMap.get(url);
       if (!sprite) continue;
       const size = mask ? maskSizeOf(cs) : cs.backgroundSize;
       const position = mask ? maskPositionOf(cs) : cs.backgroundPosition;
       // The CSS geometry is resolved in the layout box; the destination stays
       // the visual rect (a transform scales what is drawn, not the slice).
-      const layout = layoutBoxOf(el, r);
+      const layout = layoutBoxOf(element, r);
       const slice = spriteGeometryOf(
         sprite,
         layout.width,
@@ -339,7 +339,7 @@ const renderMarkers = async (
         position,
       );
       if (!slice) continue;
-      const alpha = effectiveOpacity(container, el);
+      const alpha = effectiveOpacity(container, element);
       if (mask) {
         drawMaskedColor(ctx, sprite, slice, dx, dy, dw, dh, mask.color, alpha);
       } else {

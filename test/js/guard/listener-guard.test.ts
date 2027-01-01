@@ -65,8 +65,8 @@ const FILE_WHITELIST: readonly {
   // guard enforces; exempting them is self-referential.
   {
     file: "foliplus/js/ui/listbox/listCursor.ts",
-    line: 291,
-    lines: [291, 293, 297],
+    line: 295,
+    lines: [295, 297, 302],
     reason: "option-row keydown binding is paired with destroy() cleanup",
   },
   {
@@ -125,8 +125,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/ui/slider/index.ts",
-    line: 618,
-    lines: [618, 619, 620, 621, 622, 627, 629, 630, 631, 632],
+    line: 621,
+    lines: [621, 622, 623, 624, 625, 630, 632, 633, 634, 635],
     reason: "pointer/key listeners are bound to the slider's own track",
   },
   // Controls: each entry names the listener that the component owns.
