@@ -334,7 +334,7 @@ class LayerFactory {
     // the rollback can drop only THIS entry — never whatever now owns the id.
     let committedEntry: LayerRecord | null = null;
 
-    const commonLayerOpts = {
+    const commonLayerOptions = {
       id: opts.id,
       name: opts.name || opts.id, // eslint-disable-line @typescript-eslint/prefer-nullish-coalescing -- empty name should fall back to id
       iconSvg: opts.iconSvg ?? null,
@@ -367,7 +367,7 @@ class LayerFactory {
     // Whether `dispose` already ran: the release half must be idempotent, so
     // the second call is a no-op instead of re-running map/registry teardown.
     let isDisposed = false;
-    let layerOpts: RegisterLayerOptions;
+    let layerOptions: RegisterLayerOptions;
     let registerIdempotent = false;
     // Hook slots, overwritten per surface kind (layers vs canvas) below.
     /* eslint-disable @typescript-eslint/no-empty-function -- hook slots, overwritten per surface kind */
@@ -394,7 +394,7 @@ class LayerFactory {
       // either end must return the surface to its pre-register state.
       try {
         preRegister();
-        registerLayer(layerOpts);
+        registerLayer(layerOptions);
         // Lease first, then prove the entry still owns the id before the
         // post-register step runs. A registration whose id was retired (or
         // replaced by a subscriber mid-notify) returned normally from the
@@ -540,8 +540,8 @@ class LayerFactory {
         ? proto.removeLayer.bind(mainLayer)
         : mainLayer.removeLayer.bind(mainLayer);
 
-      layerOpts = {
-        ...commonLayerOpts,
+      layerOptions = {
+        ...commonLayerOptions,
         name: opts.name,
         kind: LAYER_KIND.VECTOR,
         role: ROLE.OVERLAY,
@@ -731,14 +731,14 @@ class LayerFactory {
         face.classList.toggle(HIDDEN, !v);
       };
 
-      layerOpts = {
-        ...commonLayerOpts,
+      layerOptions = {
+        ...commonLayerOptions,
         kind: LAYER_KIND.SOLID,
         // Default the opacity redraw hook to the face's own paint so a
         // caller that only wants the fill still gets the bake live. Color
         // is a single fillRect — `"commit"` (bake + repaint on the slider
         // itself) is cheaper than keeping a CSS composite layer around.
-        onOpacity: commonLayerOpts.onOpacity ?? paint,
+        onOpacity: commonLayerOptions.onOpacity ?? paint,
         opacityBake: opts.opacityBake ?? "commit",
         role: ROLE.BASE,
         baseInsert: "bottom",
@@ -823,8 +823,8 @@ class LayerFactory {
     if (opts.content.kind === CONTENT_KIND.CUSTOM) {
       const custom = opts.content.custom;
       const customLayer = opts.content.layer ?? null;
-      layerOpts = {
-        ...commonLayerOpts,
+      layerOptions = {
+        ...commonLayerOptions,
         kind: LAYER_KIND.CUSTOM,
         custom,
         layer: customLayer,
@@ -887,8 +887,8 @@ class LayerFactory {
     resize();
     updatePosition();
 
-    layerOpts = {
-      ...commonLayerOpts,
+    layerOptions = {
+      ...commonLayerOptions,
       kind: LAYER_KIND.CANVAS,
       role: ROLE.OVERLAY,
       canvas,

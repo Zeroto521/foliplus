@@ -118,7 +118,7 @@ const placeSurface = (surface: HTMLElement, opts: PlaceSurfaceOptions): Placemen
     size,
     sideAttribute,
     onSide,
-    ...placementOpts
+    ...placementOptions
   } = opts;
   const measuredSize = size ?? {
     width: surface.offsetWidth,
@@ -129,7 +129,7 @@ const placeSurface = (surface: HTMLElement, opts: PlaceSurfaceOptions): Placemen
     anchor,
     measuredSize,
     measuredBounds,
-    placementOpts,
+    placementOptions,
   );
   applyPlacement(surface, placement, {
     origin,

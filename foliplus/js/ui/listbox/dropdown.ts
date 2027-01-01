@@ -393,9 +393,9 @@ const createDropdown = (opts: DropdownOptions): Dropdown => {
       if (state.isDestroyed) return;
       listboxOf(state).open();
     },
-    close(closeOpts) {
+    close(closeOptions) {
       if (state.isDestroyed) return;
-      listboxOf(state).close(closeOpts);
+      listboxOf(state).close(closeOptions);
     },
     toggle() {
       if (state.isDestroyed) return;

@@ -280,11 +280,11 @@ class LayerRegistry {
     // they share only the read site, not the caching strategy. `opacity` is
     // not on the base `L.LayerOptions` type (it lives on GridLayer /
     // TileLayer / ImageOverlay), so the cast matches the apply.ts read.
-    const authorOpts = layer?.options as { opacity?: unknown } | undefined;
+    const authorOptions = layer?.options as { opacity?: unknown } | undefined;
     const authorOpacity =
       opts.opacity ??
       existingLi?.opacity ??
-      (typeof authorOpts?.opacity === "number" ? authorOpts.opacity : 1);
+      (typeof authorOptions?.opacity === "number" ? authorOptions.opacity : 1);
     // Resolve the author's declared folder with the registry's validation
     // rules (see the field comment above). Mirrors Python's normalize_folder:
     // a non-empty string passes through, an omitted value keeps the previous
