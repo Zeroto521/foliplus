@@ -12,8 +12,8 @@ import type { LayerFilterState } from "../type.js";
 import { LAYER_DOC_DOMAIN, layerDocDomainDispose, layerDocDomainOf } from "./record.js";
 import type { LayerIntentDoc, LayerIntentEntry } from "./type.js";
 import type { DomainCodec, DomainHandle } from "#core/persistence/index.js";
-import { isString } from "#core/value/index.js";
 import { asObject } from "#platform/object.js";
+import { isString } from "#platform/string.js";
 import type { MapLike } from "#platform/type.js";
 
 /** The intent slice's field names. The codec, the filter adapter, the panel

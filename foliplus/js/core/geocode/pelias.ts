@@ -2,7 +2,7 @@
 import { PROVIDER_KIND } from "./kind.js";
 import type { GeocodeProvider, SuggestItem } from "./type.js";
 import { featuresToItems, normalizeBaseUrl, providerIdentity } from "./util.js";
-import { isNonEmptyString, isString } from "#core/value/index.js";
+import { isNonEmptyString, isString } from "#platform/string.js";
 
 const DEFAULT_BASE_URL = "https://api.demo.pelias.io";
 

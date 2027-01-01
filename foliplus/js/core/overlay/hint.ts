@@ -13,7 +13,6 @@ import { parseSVG } from "../sanitize.js";
 import { HINT_CLASS, type HintClass } from "./hintClassName.js";
 import { mountMapApi, unmountMapApi } from "#core/mapApi.js";
 import { perMap } from "#core/perMap.js";
-import { isNonEmptyString, isString } from "#core/value/index.js";
 import { cssVar } from "#platform/cssvar.js";
 import { dom } from "#platform/dom.js";
 import { type FinalizeStep, finalize } from "#platform/finalize.js";
@@ -21,6 +20,7 @@ import { fullscreenSurface, onFullscreenSurfaceChange } from "#platform/fullscre
 import { ICON_LOADING } from "#platform/icon.js";
 import { createLogger } from "#platform/log.js";
 import { isObjectLike } from "#platform/object.js";
+import { isNonEmptyString, isString } from "#platform/string.js";
 import { createTimers } from "#platform/timer.js";
 import type { Timers } from "#platform/type.js";
 

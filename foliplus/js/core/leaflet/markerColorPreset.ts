@@ -9,8 +9,8 @@
 //     non-preset hex takes the flat mask).
 // Kept in core/leaflet (same cluster as markerIcon/) so the reverse lookup
 // does not import the layer barrel and close the LayerFactory ↔ leaflet cycle.
-import { isNonEmptyString } from "#core/value/index.js";
 import { isHexColor, normalizeHexColor } from "#platform/color.js";
+import { isNonEmptyString } from "#platform/string.js";
 
 const MARKER_COLOR_PRESET_HEX: Readonly<Record<string, string>> = {
   red: "#d63e2a",

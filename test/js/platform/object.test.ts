@@ -1,5 +1,43 @@
 import { describe, expect, it } from "vitest";
-import { asObject } from "#platform/object.js";
+import { asObject, isObjectLike } from "#platform/object.js";
+
+describe("isObjectLike", () => {
+  it("accepts plain objects, arrays, Date, Map, class instances and null-prototype records", () => {
+    class Box {
+      contents = 1;
+    }
+    const bare = Object.create(null) as Record<string, unknown>;
+    for (const value of [
+      {},
+      { a: 1 },
+      [],
+      [1, 2],
+      new Date(0),
+      new Map(),
+      new Box(),
+      bare,
+    ]) {
+      expect(isObjectLike(value)).toBe(true);
+    }
+  });
+
+  it("rejects null, undefined, primitives, symbols, bigints and functions", () => {
+    for (const value of [
+      null,
+      undefined,
+      0,
+      1,
+      "",
+      "x",
+      true,
+      Symbol("s"),
+      10n,
+      () => 1,
+    ]) {
+      expect(isObjectLike(value)).toBe(false);
+    }
+  });
+});
 
 describe("asObject", () => {
   it("returns the record itself for a plain object", () => {

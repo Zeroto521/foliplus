@@ -20,9 +20,9 @@ import {
 } from "./kind.js";
 import { rankAfter, rankStart } from "./order.js";
 import type { OrderDoc, OrderKind, OrderNode } from "./type.js";
-import { isNonEmptyString, isString } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
 import { isObjectLike } from "#platform/object.js";
+import { isNonEmptyString, isString } from "#platform/string.js";
 
 /** Module diagnostics prefix for every message this module logs. */
 const log = createLogger("OrderDoc");

@@ -18,10 +18,10 @@
 // from the old arrow-function config, so the config fails loudly at compile
 // time instead of silently normalizing to a constant. String literals remain
 // legal inside an expression tree.
-import { isNonBlankString, isString } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
 import { asObject, isObjectLike } from "#platform/object.js";
 import { isSafeKey } from "#platform/protoSafe.js";
+import { isNonBlankString, isString } from "#platform/string.js";
 
 const log = createLogger("foliplus");
 

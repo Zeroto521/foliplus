@@ -1,7 +1,7 @@
 // core/event/subscription — semantic-event subscriptions, merged per frame.
 import { type ListenerPhase, ensureEvents } from "./eventBus.js";
 import type { EventMeta, EventPayloadMap } from "./type.js";
-import { isString } from "#core/value/index.js";
+import { isString } from "#platform/string.js";
 import { throttleRaf } from "#platform/throttle.js";
 
 /** One coalesced delivery: the event name, its payload, the emitter's origin. */

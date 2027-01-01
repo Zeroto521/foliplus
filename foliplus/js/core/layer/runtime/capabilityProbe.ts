@@ -11,8 +11,8 @@ import type {
 } from "./type.js";
 import { isGroupNode, someLeaf, walkLeaf } from "./walkLeaf.js";
 import { isPixelRadiusLeaf } from "#core/leafletAdapter.js";
-import { isString } from "#core/value/index.js";
 import { isObjectLike } from "#platform/object.js";
+import { isString } from "#platform/string.js";
 
 /** Whether any leaf in the tree owns a *pixel* radius — the honest carrier
  *  check for the size axis. The single-leaf test is `isPixelRadiusLeaf`; this

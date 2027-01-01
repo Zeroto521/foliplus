@@ -1,5 +1,5 @@
 // core/leaflet/glyphSource — the picker's glyph vocabulary and the FontAwesome name syntax.
-import { isString } from "#core/value/index.js";
+import { isString } from "#platform/string.js";
 import { GLYPH_CLASS, type GlyphClass } from "#ui/index.js";
 
 // core/leaflet — the picker's glyph vocabulary (relocated from

@@ -3,11 +3,13 @@
 // Every production layer clamps a number into a range. The shared helper is
 // platform/math.ts clamp(value, min, max), the lowest-tier pure numeric helper
 // every layer imports directly. A hand-spelled composite `Math.max(lo, Math.min(hi, x))`
-// or `Math.min(hi, Math.max(lo, x))` is a second answer: it silently disagrees
-// with clamp when the bounds are inverted (clamp returns min, the composite
-// returns max) and drifts as soon as one call site is changed. This guard
-// fails on any raw composite outside the canonical module and the exact
-// allowlist, and on a stale allowlist entry.
+// or `Math.min(hi, Math.max(lo, x))` is a second answer that agrees with clamp
+// only while lo <= hi and x is not NaN: with inverted bounds (lo > hi)
+// `Math.min(hi, Math.max(lo, x))` returns hi (the max) while clamp returns lo
+// (the min), and with inverted bounds plus x = NaN both composites return NaN
+// while clamp returns lo. It also drifts as soon as one call site is changed.
+// This guard fails on any raw composite outside the canonical module and the
+// exact allowlist, and on a stale allowlist entry.
 //
 // Scope is the whole production tree (core + control + ui + platform).
 // Detection is AST-based on purpose: a regex misses a wrapped call, a cast or

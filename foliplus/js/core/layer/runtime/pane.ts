@@ -25,8 +25,8 @@ import {
   imageOverlayElementOf,
   layerShadow,
 } from "#core/leafletAdapter.js";
-import { isString } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
+import { isString } from "#platform/string.js";
 
 const log = createLogger("PaneManager");
 

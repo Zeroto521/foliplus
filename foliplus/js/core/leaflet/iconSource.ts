@@ -13,7 +13,7 @@
 // scan it. Vocabulary the CSS owns (a shape class name) lives here, not in a
 // second copy — the class-owner guard sees one source.
 import { MARKER_CLASS } from "./markerClassName.js";
-import { isString } from "#core/value/index.js";
+import { isString } from "#platform/string.js";
 
 /** The URL schemes/mediatypes the panel may write as a marker icon. A URL
  *  becomes a native <img> (L.Icon iconUrl), so the only injection face is the

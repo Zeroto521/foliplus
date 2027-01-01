@@ -9,8 +9,8 @@ import {
   toItems,
   withParams,
 } from "./util.js";
-import { isString } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
+import { isString } from "#platform/string.js";
 
 const log = createLogger("geocode");
 

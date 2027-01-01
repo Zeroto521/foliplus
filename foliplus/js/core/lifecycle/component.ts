@@ -3,8 +3,8 @@
 // componentRegistry.ts); components use CONFIG.name (runtime, from Python) for
 // self-reference, cross-component references use COMPONENTS.xxx.
 import { COMPONENTS } from "./componentRegistry.js";
-import { isString } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
+import { isString } from "#platform/string.js";
 
 const log = createLogger("lifecycle");
 

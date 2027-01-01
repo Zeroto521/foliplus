@@ -934,26 +934,6 @@ const CORE_CLUSTER_CYCLE_ALLOWLIST: ReadonlyMap<string, string> = new Map([
     "layer<->value",
     "closes through the zero-dep walkLeaf leaf exception (value -> layer) and the layer -> value helpers; a separate slice owns it",
   ],
-  // The remaining typeof-string consumers now import the shared gate from the
-  // value barrel instead of spelling their own check. Each edge closes through
-  // the same pre-existing value -> layer walkLeaf leaf exception above, so the
-  // cluster graph gains a cycle while the single-source invariant gains teeth.
-  [
-    "layer<->overlay<->value",
-    "overlay/hint.ts reads the shared string gate (platform/string via the value barrel); closes through the zero-dep walkLeaf leaf exception (value -> layer); a separate slice owns the cluster cycle",
-  ],
-  [
-    "event<->layer<->value",
-    "event producer/subscription read the shared string gate; closes through the zero-dep walkLeaf leaf exception (value -> layer); a separate slice owns the cluster cycle",
-  ],
-  [
-    "layer<->leaflet<->value",
-    "leaflet glyph/icon sources read the shared string gate; closes through the zero-dep walkLeaf leaf exception (value -> layer); a separate slice owns the cluster cycle",
-  ],
-  [
-    "geocode<->layer<->leaflet<->value",
-    "geocode normalizer/providers read the shared string gate; closes through the zero-dep walkLeaf leaf exception (value -> layer); a separate slice owns the cluster cycle",
-  ],
 ]);
 
 const cycleKey = (cycle: string[]): string => [...new Set(cycle)].sort().join("<->");

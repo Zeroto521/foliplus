@@ -37,8 +37,8 @@ import {
 } from "./filterStore.js";
 import { EVENTS, EVENT_ORIGIN, ensureEvents, publish } from "#core/event/index.js";
 import { perMap } from "#core/perMap.js";
-import { isNonEmptyString } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
+import { isNonEmptyString } from "#platform/string.js";
 
 const log = createLogger("filterRuntime");
 

@@ -1,9 +1,9 @@
 // core/geocode/util — Pure helpers for the geocode provider layer (URL templates,
 // normalizers and the provider identity key).
 import type { SuggestItem } from "./type.js";
-import { isString } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
 import { isObjectLike } from "#platform/object.js";
+import { isString } from "#platform/string.js";
 
 const log = createLogger("geocode");
 

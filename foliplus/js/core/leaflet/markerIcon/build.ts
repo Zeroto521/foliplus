@@ -27,9 +27,9 @@ import {
   spriteBaseOf,
 } from "./chassis.js";
 import { applyIconStyles, iconImageFactory } from "#core/leafletAdapter.js";
-import { isString } from "#core/value/index.js";
 import { composeColorAlpha, parseColorAlpha } from "#platform/color.js";
 import { createLogger } from "#platform/log.js";
+import { isString } from "#platform/string.js";
 
 const log = createLogger("markerIcon");
 /** Glyph names already warned as unavailable — warn once per name, not per

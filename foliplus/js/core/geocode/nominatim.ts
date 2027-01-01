@@ -7,7 +7,7 @@ import { PROVIDER_KIND } from "./kind.js";
 import type { GeocodeProvider, SuggestItem } from "./type.js";
 import { normalizeBaseUrl, providerIdentity } from "./util.js";
 import { CRS_TYPE, getMapCrsType } from "#core/geo/coord.js";
-import { isString } from "#core/value/index.js";
+import { isString } from "#platform/string.js";
 
 // ── Geocode constants ───────────────────────────────────────────
 const NOMINATIM = {

@@ -20,10 +20,10 @@ import {
 } from "./const.js";
 import { EVENT_ORIGIN } from "./origin.js";
 import type { EventOrigin, EventPayloadMap } from "./type.js";
-import { isString } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
 import { isObjectLike } from "#platform/object.js";
 import { isSafeKey } from "#platform/protoSafe.js";
+import { isString } from "#platform/string.js";
 
 const log = createLogger("EventProducer");
 

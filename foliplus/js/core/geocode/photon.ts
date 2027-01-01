@@ -2,7 +2,7 @@
 import { PROVIDER_KIND } from "./kind.js";
 import type { GeocodeProvider, SuggestItem } from "./type.js";
 import { featuresToItems, normalizeBaseUrl, providerIdentity } from "./util.js";
-import { isNonEmptyString } from "#core/value/index.js";
+import { isNonEmptyString } from "#platform/string.js";
 
 const DEFAULT_BASE_URL = "https://photon.komoot.io";
 

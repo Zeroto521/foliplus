@@ -12,7 +12,7 @@
 import { isGlyphSyntax } from "../glyphSource.js";
 import { MARKER_COLOR_PRESET_HEX, markerColorHexOf } from "../markerColorPreset.js";
 import { walkLeaf } from "#core/layer/runtime/walkLeaf.js";
-import { isNonEmptyString } from "#core/value/index.js";
+import { isNonEmptyString } from "#platform/string.js";
 
 /** The leaf probe for the icon axis: a runtime `setIcon` (a marker). Same
  *  guard as the capability probe — a throwing getter answers nothing. */

@@ -7,9 +7,9 @@ import { createPelias } from "./pelias.js";
 import { createPhoton } from "./photon.js";
 import { providerFromConfig } from "./providerConfig.js";
 import type { CustomProvider, GeocodeProvider } from "./type.js";
-import { isNonEmptyString, isString } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
 import { isObjectLike } from "#platform/object.js";
+import { isNonEmptyString, isString } from "#platform/string.js";
 
 const log = createLogger("geocode");
 
