@@ -5,11 +5,14 @@
 // persisted layer-order parser (model/doc.ts), the filter grammar
 // (model/filterParse.ts, resolve/filterFeature.ts, resolve/filterEval.ts), the
 // dimension adapters (resolve/dimension/*), the filter runtime
-// (runtime/filterRuntime.ts) and the pane-spec injection gate
-// (runtime/pane.ts) all answer it through core/value/string.ts. A second
-// inline `typeof x === "string"` expression, or a second local string
-// predicate, would let the answers drift. This guard fails on either, and on a
-// stale allowlist entry.
+// (runtime/filterRuntime.ts), the persistence record and the pane-spec
+// injection gate (runtime/pane.ts) all answer it through the shared gate. The
+// one implementation lives in platform/string.ts (the persistence kernel may
+// import only relative kernel modules or #platform/*); core/value/string.ts is
+// a thin re-export that keeps the core value barrel's export surface
+// unchanged. A second inline `typeof x === "string"` expression, or a second
+// local string predicate, would let the answers drift. This guard fails on
+// either, and on a stale allowlist entry.
 //
 // Scope is core/layer and core/persistence: the OT-08 audit domain and the
 // persistence record that stores declared write paths. It is NOT all of core:
@@ -108,8 +111,8 @@ describe("typeof-string single source", () => {
   it("scans a non-vacuous core/layer + core/persistence tree", () => {
     // A real scan: the layer domain is several dozen modules and persistence
     // adds its record modules, while the string gate lives OUTSIDE both
-    // (core/value/string.ts), so the scan is not made vacuous by the owner
-    // being excluded from scope.
+    // (platform/string.ts; core/value/string.ts is a thin re-export), so the
+    // scan is not made vacuous by the owner being excluded from scope.
     expect(stems.length).toBeGreaterThan(30);
     expect(stems).toContain("layer/intent.ts");
     expect(stems).toContain("layer/resolve/filterEval.ts");
@@ -122,6 +125,20 @@ describe("typeof-string single source", () => {
 
   it("leaves the typeof-string check only in the shared predicate", () => {
     expect(offenders(files)).toEqual([]);
+  });
+
+  it("keeps the one implementation in platform/string and core/value/string a thin re-export", () => {
+    const implementation = readFileSync(
+      resolve(process.cwd(), "foliplus", "js", "platform", "string.ts"),
+      "utf8",
+    );
+    expect(stringChecks(implementation)).toBe(3);
+    const reExport = readFileSync(resolve(CORE, "value", "string.ts"), "utf8");
+    expect(stringChecks(reExport)).toBe(0);
+    expect(reExport).toContain('from "#platform/string.js"');
+    expect(reExport).not.toMatch(
+      /const\s+(?:isString|isNonEmptyString|isNonBlankString)\b/,
+    );
   });
 
   it("keeps the allowlist exact: every entry still needs its exception", () => {

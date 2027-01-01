@@ -124,7 +124,7 @@ describe("createFilterHost — explicit deps, one funnel", () => {
     // path clearPersisted("all") and a bare FILTER_RESET take) releases it, so
     // a local "already registered" flag must not short-circuit the next
     // ensureHost. Drive the real per-map filter face through the public barrel.
-    const map = { foliplus: {} } as unknown as L.Map;
+    const map = asDouble<L.Map>({ foliplus: {} });
     const face = layerFilterFaceOf(map);
     const base = makeDeps();
     const register = vi.fn(

@@ -404,6 +404,7 @@
   "platform/protoSafe",
   "platform/rafLoop",
   "platform/storage",
+  "platform/string",
   "platform/throttle",
   "platform/timer",
   "platform/type",

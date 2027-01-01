@@ -1,4 +1,4 @@
-// test/js/control/LayerControl/controller.filterReset — a bare FILTER_RESET releases the generic host and the next model read re-registers it.
+// test/js/control/LayerControl/controller.reset — a bare FILTER_RESET releases the generic host and the next model read re-registers it.
 import { between } from "./controller.fixture.js";
 import { initFixture, installLeafletGlobals } from "./ui/fixture.js";
 import { describe, expect, it, vi } from "vitest";

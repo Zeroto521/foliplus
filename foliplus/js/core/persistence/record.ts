@@ -15,10 +15,10 @@ import type {
   RecordSpec,
   StoragePort,
 } from "./type.js";
-import { isNonEmptyString, isString } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
 import { asObject } from "#platform/object.js";
 import { isSafeKey, ownDict } from "#platform/protoSafe.js";
+import { isNonEmptyString, isString } from "#platform/string.js";
 import { createTimers } from "#platform/timer.js";
 import type { Timers } from "#platform/type.js";
 
