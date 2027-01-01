@@ -18,6 +18,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "component-owned and custom wire events only leave through the owner capability; raw bus imports stay an exact, shrinking migration debt list",
   "codecov-config-single-source":
     "the codecov thresholds have one source; a fallback constant would be a second place that can disagree",
+  "budget-single-source":
+    "bundle/test-size/module-size/perf budgets have one table (script/budget.json); every entry has a consumer that still reads it, and a stale entry fails",
   "visibility-aggregate-single-call":
     "the role table has one filler (refreshAggregates) and one predicate call site",
   "layerapi-sunset":

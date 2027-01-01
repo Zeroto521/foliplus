@@ -57,6 +57,7 @@
 // cover the code; this header records it so the gap is not silently lost.
 import { describe, expect, it, vi } from "vitest";
 import { LabelManager } from "#control/LayerControl/label/index.js";
+import { BUDGETS } from "#script/budget.mjs";
 
 const mocks = vi.hoisted(() => {
   const instances: any[] = [];
@@ -87,7 +88,7 @@ const LAYER_COUNT = 12;
  *  Fastest-sample ratios measure ~5–6× (~4.6–5.6× under CI coverage), so this
  *  keeps ≈1.2–1.5× margin; see the header for why the old median estimator
  *  read higher and why that was not headroom. */
-const REPAINT_DIVISOR = 4;
+const REPAINT_DIVISOR = BUDGETS.perf.labelReplayDivisor;
 
 /** Rounds per block and blocks per density. A round buys a paired sample;
  *  the fastest sample of each side inside a block is the least contaminated

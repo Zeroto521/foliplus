@@ -12,6 +12,7 @@ with ``tmp_path`` files directly; ``main`` reads ``sys.argv[1:]``.
 
 from __future__ import annotations
 
+import json
 import runpy
 import sys
 from pathlib import Path
@@ -53,8 +54,11 @@ def test_code_lines_counts_docstrings_and_skips_blank_and_comment(tmp_path):
     assert mod.code_lines(source) == 3
 
 
-def test_the_limit_is_300_and_does_not_move():
-    assert mod.LIMIT == 300
+def test_the_limit_is_the_budget_table_value_and_does_not_move():
+    budgets = json.loads(
+        (REPO_ROOT / "script" / "budget.json").read_text(encoding="utf-8")
+    )
+    assert mod.LIMIT == budgets["moduleSize"]["controlCodeLines"] == 300
 
 
 def test_a_module_at_the_limit_passes_and_one_over_fails(tmp_path, monkeypatch, capsys):
