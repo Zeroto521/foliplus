@@ -621,11 +621,15 @@ describe("LayerSurface bounds capability", () => {
 
   it("keeps bounds off for an empty container and a member without it (BI-2, BI-6)", () => {
     const { host } = makeMap();
-    expect(surface(host, "bi2", asLayer(new Group())).capabilities.hasBounds).toBe(false);
+    expect(surface(host, "bi2", asLayer(new Group())).capabilities.hasBounds).toBe(
+      false,
+    );
     const markerOnly = new Group();
     markerOnly.children.push(asLayer(new Marker()));
     // Marker carries getLatLng, not getBounds: the honest answer stays false.
-    expect(surface(host, "bi6", asLayer(markerOnly)).capabilities.hasBounds).toBe(false);
+    expect(surface(host, "bi6", asLayer(markerOnly)).capabilities.hasBounds).toBe(
+      false,
+    );
   });
 
   it("sees a nested container's leaves (BI-3)", () => {
