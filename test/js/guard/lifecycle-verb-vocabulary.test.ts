@@ -112,6 +112,7 @@ const VERB_CONTRACT = {
       "disposeFillRow",
       "disposeFilterFrame",
       "disposeHistory",
+      "disposeHost",
       "disposeHosts",
       "disposeHostsOf",
       "disposeOwnerPaths",

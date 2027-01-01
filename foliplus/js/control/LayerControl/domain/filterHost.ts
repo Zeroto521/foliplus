@@ -69,7 +69,7 @@ type FilterHostDeps = FilterHostState & FilterHostPorts;
 
 type FilterHost = {
   ensureHost(id: string): void;
-  releaseHost(id: string): void;
+  disposeHost(id: string): void;
   /** Release every generic host this control registered (teardown). */
   disposeHosts(): void;
   hasFields(id: string): boolean;
@@ -252,7 +252,7 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
   /** Release one layer's generic host. A deleted layer's id may be registered
    *  again (component-owned ids stay registerable), and a leftover host would
    *  make `registerFilterHost` refuse the fresh registration. */
-  const releaseHost = (id: string): void => {
+  const disposeHost = (id: string): void => {
     const release = hostRegistrations.get(id);
     if (release === undefined) return;
     hostRegistrations.delete(id);
@@ -318,7 +318,7 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
 
   return {
     ensureHost,
-    releaseHost,
+    disposeHost,
     disposeHosts,
     hasFields,
     dimensions,

@@ -154,8 +154,9 @@ const ownershipProblems = (
           return `subtree owners at ${key} miss ${owner}`;
         }
       }
-      if (node.owner !== owner)
+      if (node.owner !== owner) {
         return `path ${key} is owned by ${node.owner}, not ${owner}`;
+      }
     }
   }
   const walk = (node: OwnerNode, prefix: readonly string[]): string | null => {

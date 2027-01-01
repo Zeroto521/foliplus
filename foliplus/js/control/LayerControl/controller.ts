@@ -1692,7 +1692,7 @@ class LayerController implements LayerApi {
     const deleted = this.presenceRetire.deleteLayer(layerId);
     // The generic filter host is keyed by layer id; a deleted layer that can
     // be registered again must not find its old host still holding the slot.
-    if (deleted) this.filterHost.releaseHost(layerId);
+    if (deleted) this.filterHost.disposeHost(layerId);
     return deleted;
   }
   /** Folder and row commands — see domain/orderCommand.ts. */

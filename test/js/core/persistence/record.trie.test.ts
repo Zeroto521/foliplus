@@ -1,4 +1,4 @@
-// test/js/core/persistence/record.ownership-index — the ownership trie is a
+// test/js/core/persistence/record.trie — the ownership trie is a
 // pure projection of ownerPaths. A seeded property test pins the fold against
 // an independent oracle and proves a tampered index is rejected.
 import { describe, expect, it } from "vitest";
@@ -125,7 +125,8 @@ const collectNodes = (
 describe("persistence ownership index", () => {
   it("rejects a non-string path segment at runtime", () => {
     const state = createState();
-    expect(conflictingPath(state, 1, [[7 as unknown as string]])).toEqual([7]);
+    const badPath: string[] = JSON.parse("[7]");
+    expect(conflictingPath(state, 1, [badPath])).toEqual([7]);
     assertOwnershipConsistent(state);
   });
 
