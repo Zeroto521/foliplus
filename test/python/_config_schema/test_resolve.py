@@ -30,7 +30,7 @@ from foliplus._config_schema import (
     derive_schema,
     derived_control_schemas,
     render_ts_type,
-    schema_to_json,
+    serialize_schema_json,
     validate_shape,
 )
 

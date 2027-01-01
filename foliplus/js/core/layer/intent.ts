@@ -15,6 +15,8 @@ import {
   type ClassifyMethod,
   VALUE_KIND,
   isClassifyMethod,
+  isNonBlankString,
+  isString,
 } from "#core/value/index.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
 import { asObject } from "#platform/object.js";
@@ -114,12 +116,10 @@ type IconKind = (typeof ICON_KIND)[keyof typeof ICON_KIND];
 const isValueConfig = (value: unknown): value is ValueConfig => {
   const valueConfig = asObject(value);
   if (valueConfig === null) return false;
-  const isName = (v: unknown): v is string =>
-    typeof v === "string" && v.trim().length > 0;
   if (valueConfig.kind === VALUE_KIND.CATEGORY) {
     return (
-      isName(valueConfig.field) &&
-      isName(valueConfig.scheme) &&
+      isNonBlankString(valueConfig.field) &&
+      isNonBlankString(valueConfig.scheme) &&
       (valueConfig.method === undefined || isClassifyMethod(valueConfig.method)) &&
       (valueConfig.classes === undefined ||
         (typeof valueConfig.classes === "number" &&
@@ -132,9 +132,9 @@ const isValueConfig = (value: unknown): value is ValueConfig => {
     return false;
   }
   return (
-    isName(valueConfig.field) &&
+    isNonBlankString(valueConfig.field) &&
     isClassifyMethod(valueConfig.method) &&
-    isName(valueConfig.scheme) &&
+    isNonBlankString(valueConfig.scheme) &&
     typeof valueConfig.classes === "number" &&
     Number.isInteger(valueConfig.classes) &&
     valueConfig.classes >= 2 &&
@@ -240,7 +240,7 @@ const isIconIntent = (value: unknown): boolean =>
   (Object.values(ICON_KIND) as string[]).includes(
     (value as { kind?: unknown }).kind as string,
   ) &&
-  typeof (value as { value?: unknown }).value === "string";
+  isString((value as { value?: unknown }).value);
 
 type LayerIntent = {
   /** Layer id → the user's visibility choice (true = shown). */

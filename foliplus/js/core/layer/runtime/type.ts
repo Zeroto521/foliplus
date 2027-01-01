@@ -49,7 +49,7 @@ type PaneOrNoneTier = Exclude<CapTier, typeof CAP_TIER.NATIVE>;
  *  current tree — not a fact frozen at registration.
  *
  *  Read-only on `LayerRecord` as a projection, never persisted: a caller-supplied
- *  `capabilities` in `RegisterLayerOpts` would let a third party claim support
+ *  `capabilities` in `RegisterLayerOptions` would let a third party claim support
  *  it does not have, and the honest-degradation contract (never silently
  *  degrade) depends on the answer being the surface's, not the caller's. */
 interface LayerCapabilities {
@@ -227,7 +227,7 @@ interface LayerCarrierProbe {
 }
 
 /** Options for registerLayer / createLayerInfo. */
-interface RegisterLayerOpts {
+interface RegisterLayerOptions {
   id: string;
   name?: string | null;
   layer?: L.Layer | null;
@@ -383,7 +383,7 @@ interface PinnableNode extends L.Layer {
   eachLayer?: (fn: (layer: L.Layer) => void) => void;
 }
 
-/** One entry in `CreateLayersOpts.panes`. The caller names the pane and its
+/** One entry in `CreateLayersOptions.panes`. The caller names the pane and its
  *  label semantics; the role and draw order come from the entry's position in
  *  the list — the first is the base, everything after it is a `sub`. */
 interface CreateLayersPane {
@@ -393,14 +393,14 @@ interface CreateLayersPane {
 }
 
 /** Options for `LayerApi.createLayers`. */
-interface CreateLayersOpts {
+interface CreateLayersOptions {
   id: string;
   name?: string;
   /**
    * The panes this layer's content may live in, in draw order.
    *
    * The first entry's `name` is the layer's base pane and doubles as
-   * `RegisterLayerOpts.paneName`. Each entry's draw offset is its position in
+   * `RegisterLayerOptions.paneName`. Each entry's draw offset is its position in
    * this list, written down once as `PaneSpec.order` and read back at every z
    * write — never re-derived from an array index.
    *
@@ -417,23 +417,23 @@ interface CreateLayersOpts {
    *  When set, LayerControl's count column uses this instead of the default
    *  countFeatureGeometry (which walks all leaf geometries). */
   featureCountProvider?: (() => number) | null;
-  /** See RegisterLayerOpts. */
+  /** See RegisterLayerOptions. */
   styleProvider?: (() => Record<string, unknown>) | null;
-  /** See RegisterLayerOpts. */
+  /** See RegisterLayerOptions. */
   styleApply?: StyleApply | null;
-  /** See RegisterLayerOpts. */
+  /** See RegisterLayerOptions. */
   styleDefaultsProvider?: (() => Record<string, unknown>) | null;
-  /** See RegisterLayerOpts. */
+  /** See RegisterLayerOptions. */
   filterProvider?: (() => LayerFilterModel | null) | null;
   filterSetter?: ((filter: LayerFilter | undefined) => void) | null;
-  /** See RegisterLayerOpts. */
+  /** See RegisterLayerOptions. */
   metaProvider?: (() => Record<string, string | number>) | null;
-  /** See {@link RegisterLayerOpts.folder}. */
+  /** See {@link RegisterLayerOptions.folder}. */
   folder?: string | null;
 }
 
 /** Options for `LayerApi.createCanvas`. */
-interface CreateCanvasOpts {
+interface CreateCanvasOptions {
   id: string;
   name?: string;
   className?: string;
@@ -442,13 +442,13 @@ interface CreateCanvasOpts {
    *  When set, LayerControl's count column uses this instead of returning
    *  null (the default for Canvas layers). */
   featureCountProvider?: (() => number) | null;
-  /** See RegisterLayerOpts. */
+  /** See RegisterLayerOptions. */
   styleProvider?: (() => Record<string, unknown>) | null;
-  /** See RegisterLayerOpts. */
+  /** See RegisterLayerOptions. */
   styleApply?: StyleApply | null;
-  /** See RegisterLayerOpts. */
+  /** See RegisterLayerOptions. */
   styleDefaultsProvider?: (() => Record<string, unknown>) | null;
-  /** See RegisterLayerOpts. */
+  /** See RegisterLayerOptions. */
   filterProvider?: (() => LayerFilterModel | null) | null;
   filterSetter?: ((filter: LayerFilter | undefined) => void) | null;
   /** Optional callback returning the canvas layer's geographic bounds, so
@@ -461,16 +461,16 @@ interface CreateCanvasOpts {
   /** Third-party label/value pairs appended to the attributes panel
    *  (e.g. HeatmapControl's source layer + aggregation field). */
   meta?: Record<string, string | number> | null;
-  /** See {@link RegisterLayerOpts.onOpacity}. Called after a layer-opacity
+  /** See {@link RegisterLayerOptions.onOpacity}. Called after a layer-opacity
    *  commit so a `"commit"`-branch drawer can re-render immediately. Heatmap
    *  omits this (it takes the default `"redraw"` branch and repaints on the
    *  next pan/zoom instead). */
   onOpacity?: ((opacity: number) => void) | null;
-  /** See {@link RegisterLayerOpts.opacityBake}. Heatmap uses the default
+  /** See {@link RegisterLayerOptions.opacityBake}. Heatmap uses the default
    *  `"redraw"` (CSS live, bake on pan/zoom) so a ≥5k slider commit does
    *  not force a full hexagon redraw. */
   opacityBake?: "commit" | "redraw";
-  /** See {@link RegisterLayerOpts.folder}. */
+  /** See {@link RegisterLayerOptions.folder}. */
   folder?: string | null;
 }
 
@@ -512,14 +512,14 @@ interface CanvasHandle extends SurfaceHandle {
 }
 
 /** Options for creating a solid-color basemap surface. */
-interface CreateColorOpts {
+interface CreateColorOptions {
   id: string;
   name?: string;
   color: string;
-  /** See {@link RegisterLayerOpts.onOpacity}. The color face bakes alpha into
+  /** See {@link RegisterLayerOptions.onOpacity}. The color face bakes alpha into
    *  its single fillRect; the factory usually supplies this itself. */
   onOpacity?: ((opacity: number) => void) | null;
-  /** See {@link RegisterLayerOpts.opacityBake}. Color defaults to `"commit"`. */
+  /** See {@link RegisterLayerOptions.opacityBake}. Color defaults to `"commit"`. */
   opacityBake?: "commit" | "redraw";
 }
 
@@ -562,7 +562,7 @@ interface LayersHandle extends SurfaceHandle {
 }
 
 /** Options a surface is resolved from — the register-time declaration only. */
-interface SurfaceFaceOpts {
+interface SurfaceFaceOptions {
   id: string;
   layer: L.Layer | null;
   /** Declared kind — the registry's authority (`LayerRegistry.kindFor` is
@@ -617,18 +617,18 @@ export type {
   CapTier,
   LayerCapabilities,
   LayerCarrierProbe,
-  RegisterLayerOpts,
+  RegisterLayerOptions,
   Projection,
   PinnableNode,
-  CreateLayersOpts,
+  CreateLayersOptions,
   CreateLayersPane,
-  CreateCanvasOpts,
+  CreateCanvasOptions,
   SurfaceHandle,
   CanvasHandle,
-  CreateColorOpts,
+  CreateColorOptions,
   ColorHandle,
   LayersHandle,
-  SurfaceFaceOpts,
+  SurfaceFaceOptions,
   LayerDocFilterAdapter,
   LayerMutation,
 };

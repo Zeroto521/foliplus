@@ -147,11 +147,11 @@ describe("PaneLedger", () => {
   describe("element ownership book", () => {
     it("books the element on claim and keeps it after the lease is released", () => {
       ledger.claim("foliplus-pane-a", "surface-a", false);
-      expect(ledger.ownsElement("foliplus-pane-a")).toBe(true);
+      expect(ledger.hasElement("foliplus-pane-a")).toBe(true);
 
       ledger.retire("foliplus-pane-a", "surface-a");
 
-      expect(ledger.ownsElement("foliplus-pane-a")).toBe(true);
+      expect(ledger.hasElement("foliplus-pane-a")).toBe(true);
     });
 
     it("does not book an element a refused foreign claim names", () => {
@@ -159,7 +159,7 @@ describe("PaneLedger", () => {
 
       expect(() => ledger.claim("foliplus-pane-a", "surface-b", false)).toThrow();
 
-      expect(ledger.ownsElement("foliplus-pane-a")).toBe(true);
+      expect(ledger.hasElement("foliplus-pane-a")).toBe(true);
       expect(ledger.get("foliplus-pane-a")?.owner).toBe("surface-a");
     });
 
@@ -168,7 +168,7 @@ describe("PaneLedger", () => {
 
       ledger.deleteElement("foliplus-pane-a");
 
-      expect(ledger.ownsElement("foliplus-pane-a")).toBe(false);
+      expect(ledger.hasElement("foliplus-pane-a")).toBe(false);
       expect(ledger.size).toBe(1);
     });
 
@@ -177,7 +177,7 @@ describe("PaneLedger", () => {
 
       ledger.clear();
 
-      expect(ledger.ownsElement("foliplus-pane-a")).toBe(false);
+      expect(ledger.hasElement("foliplus-pane-a")).toBe(false);
     });
   });
 });

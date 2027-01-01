@@ -25,6 +25,7 @@ import {
   imageOverlayElementOf,
   layerShadow,
 } from "#core/leafletAdapter.js";
+import { isString } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
 
 const log = createLogger("PaneManager");
@@ -354,7 +355,7 @@ class PaneManager {
    *  touches, while ownership lives in the ledger's element book (which
    *  survives a lease release and dies with the manager). */
   private isForeignPane(paneName: string, existing: HTMLElement): boolean {
-    return existing.childElementCount > 0 && !this.paneLedger.ownsElement(paneName);
+    return existing.childElementCount > 0 && !this.paneLedger.hasElement(paneName);
   }
 
   /** Retire a surface's lease on one pane. The lease always goes; the
@@ -673,7 +674,7 @@ class PaneManager {
    */
   registerPaneSpecs(specs: readonly PaneSpec[]): void {
     for (const spec of specs) {
-      if (typeof spec.name !== "string" || !CONST.PANE_NAME_RE.test(spec.name)) {
+      if (!isString(spec.name) || !CONST.PANE_NAME_RE.test(spec.name)) {
         log.warn(`PaneSpec.name rejected for injection safety: ${String(spec.name)}`);
         continue;
       }

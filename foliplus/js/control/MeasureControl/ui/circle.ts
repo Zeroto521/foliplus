@@ -10,7 +10,7 @@ import { bindOpenOverlay } from "./util.js";
 import { attachDelClick } from "#core/leaflet/index.js";
 
 /** Options for attachCircleUi. */
-interface CircleAttachOpts {
+interface CircleAttachOptions {
   layers: LayersHandle;
   circle: L.Circle;
   radiusLine: L.Polyline | null;
@@ -24,7 +24,7 @@ interface CircleAttachOpts {
   id: string;
 }
 
-const attachCircleUi = (mgr: MeasureManager, opts: CircleAttachOpts): void => {
+const attachCircleUi = (mgr: MeasureManager, opts: CircleAttachOptions): void => {
   const {
     layers,
     circle,

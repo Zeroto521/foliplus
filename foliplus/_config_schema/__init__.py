@@ -73,10 +73,10 @@ from .derive import (
 from .export import (
     collect_named_types,
     collect_tags,
+    compute_schema_fingerprint,
     derived_control_schemas,
-    schema_fingerprint,
-    schema_to_field_dicts,
-    schema_to_json,
+    serialize_schema_fields,
+    serialize_schema_json,
 )
 from .resolve import resolve_tag
 from .spec import (
@@ -98,6 +98,7 @@ from .tag import (
     UNSET,
     WILDCARD,
     ShapeTag,
+    tag_vocabulary,
     validate_shape,
     verify_tags,
 )
@@ -124,15 +125,16 @@ __all__ = [
     "derive_schema",
     "derived_control_schemas",
     "resolve_union_branch",
-    "schema_to_field_dicts",
+    "serialize_schema_fields",
     "field_spec_in",
     "is_json_serializable",
     "is_nullable",
     "render_ts_type",
     "resolve_tag",
-    "schema_fingerprint",
-    "schema_to_json",
+    "compute_schema_fingerprint",
+    "serialize_schema_json",
     "spec_from_annotation",
+    "tag_vocabulary",
     "validate_shape",
     "verify_tags",
     "wire_key",

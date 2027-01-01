@@ -61,7 +61,7 @@ if (!foliplus.isInitialized) {
   foliplus.runtimeFingerprint = schemaFingerprint;
 
   // Schema-generation consistency: the page header stamps
-  // `window.foliplus.contractFingerprint` (Python schema_fingerprint() over the
+  // `window.foliplus.contractFingerprint` (Python compute_schema_fingerprint() over the
   // same dump) and this bundle carries its own build-time schema fingerprint.
   // A mismatch means the rendered CONF and this bundle were built against
   // different schema generations — a control can silently ignore an option the

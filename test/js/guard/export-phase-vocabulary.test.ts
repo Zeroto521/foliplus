@@ -175,7 +175,7 @@ describe("ExportPhase vocabulary single source", () => {
 
   it("derives PlacementSide from the SIDE table instead of restating it", () => {
     // The union is the table's own key space: a member added to SIDE reaches
-    // Placement.side and PlacementOpts.prefer without a second edit.
+    // Placement.side and PlacementOptions.prefer without a second edit.
     expect(read(UI_TYPE_FILE)).toContain(
       "type PlacementSide = (typeof SIDE)[keyof typeof SIDE];",
     );

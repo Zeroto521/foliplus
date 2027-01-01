@@ -15,7 +15,7 @@ import {
 import { attachDelClick } from "#core/leaflet/index.js";
 
 /** Options for attachDistanceUi. */
-interface DistanceAttachOpts {
+interface DistanceAttachOptions {
   layers: LayersHandle;
   finalPoly: L.Polyline;
   nodeMarkers: L.CircleMarker[];
@@ -27,7 +27,7 @@ interface DistanceAttachOpts {
   id: string;
 }
 
-const attachDistanceUi = (mgr: MeasureManager, opts: DistanceAttachOpts): void => {
+const attachDistanceUi = (mgr: MeasureManager, opts: DistanceAttachOptions): void => {
   const { layers, finalPoly, nodeMarkers, segLabels, onDelete, onUpdate, points, id } =
     opts;
   // The last label ends with the cumulative total, so it wins a collision

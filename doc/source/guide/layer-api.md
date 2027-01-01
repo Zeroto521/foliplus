@@ -155,7 +155,7 @@ else — `window.foliplus.core.*`, the tier barrels, panel DOM and the internal
 command/doc types — is non-contract implementation detail and may disappear
 without a version bump. One name is deliberately excluded: `registerLayer`
 is not a `LayerApi` slot but the `LayerFactory` dependency hook
-(`registerLayer: (opts: RegisterLayerOpts) => HTMLElement | null` in
+(`registerLayer: (opts: RegisterLayerOptions) => HTMLElement | null` in
 `core/layer/runtime/layerFactory.ts`, injected by `ensureLayerApi` and by
 `LayerController`); third parties register layers through `createLayers` /
 `createCanvas`, which call that hook internally.

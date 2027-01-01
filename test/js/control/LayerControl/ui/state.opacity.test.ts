@@ -188,7 +188,7 @@ describe("event-driven row refresh", () => {
     window.localStorage.clear();
   });
 
-  it("onLayerItemCountChange re-renders the type label and count column", () => {
+  it("onLayerContentChanged re-renders the type label and count column", () => {
     const info = manager.layerRegistry.get("overlay1")!;
     // A numeric feature-count provider makes the count column render (the
     // fixture's default layers have none).
@@ -203,7 +203,7 @@ describe("event-driven row refresh", () => {
     expect(item.querySelector(`.${CONST.CLASSES.TYPE_ICON_COL}`)).not.toBeNull();
   });
 
-  it("onLayerItemCountChange renders the type from the surface without stamping the snapshot", () => {
+  it("onLayerContentChanged renders the type from the surface without stamping the snapshot", () => {
     // 33.2 authority: the surface owns the geometry probe; the manager never
     // calls getGeometryType directly, and the row only reads the surface — it
     // does not write layerInfo.type (single-writer snapshot via getLayerType).
@@ -223,7 +223,7 @@ describe("event-driven row refresh", () => {
     ).not.toBeNull();
   });
 
-  it("onLayerItemCountChange falls back to UNKNOWN for an iconSvg-less layer with no resolvable layer object", () => {
+  it("onLayerContentChanged falls back to UNKNOWN for an iconSvg-less layer with no resolvable layer object", () => {
     // Canvas / late-registered surface: findLayer returns null, so the row
     // paints SVGs.UNKNOWN without touching the snapshot.
     const info = manager.layerRegistry.get("overlay1")!;
@@ -238,7 +238,7 @@ describe("event-driven row refresh", () => {
     ).toContain("svg");
   });
 
-  it("onLayerItemCountChange leaves an iconSvg layer's custom SVG untouched", () => {
+  it("onLayerContentChanged leaves an iconSvg layer's custom SVG untouched", () => {
     // iconSvg-only layers short-circuit the geometry branch: the type column
     // keeps the custom icon, and the surface is never probed. The snapshot
     // stays null until getLayerType stamps it.
@@ -264,7 +264,7 @@ describe("event-driven row refresh", () => {
     expect(info.type).toBeNull();
   });
 
-  it("onLayerItemCountChange re-applies the layer opacity to finalized geometry", () => {
+  it("onLayerContentChanged re-applies the layer opacity to finalized geometry", () => {
     // A measurement finalized at store.add fires LAYER_CONTENT_CHANGED. The
     // panes were painted at full opacity while the preview was live; this is
     // when the opacity "snaps in" to the real geometry.
@@ -286,7 +286,7 @@ describe("event-driven row refresh", () => {
     expect(li.opacity).toBe(0.4);
   });
 
-  describe("onLayerItemCountChange — the stored fill replays", () => {
+  describe("onLayerContentChanged — the stored fill replays", () => {
     // A streamed createLayers fires the count change as each feature lands,
     // so this is where a stored fill re-paints the new geometry. It is
     // coalesced per frame like every panel write, so a batch costs one walk
@@ -339,7 +339,7 @@ describe("event-driven row refresh", () => {
         },
       });
 
-      ui.onLayerItemCountChange("overlay1");
+      ui.onLayerContentChanged("overlay1");
       flushStyleDimApplies("overlay1");
 
       for (const leaf of leaves) expect(leaf.setStyle).toHaveBeenCalled();
@@ -378,7 +378,7 @@ describe("event-driven row refresh", () => {
         throw new Error("change boom");
       });
 
-      expect(() => ui.onLayerItemCountChange("overlay1")).toThrow("change boom");
+      expect(() => ui.onLayerContentChanged("overlay1")).toThrow("change boom");
 
       flushStyleDimApplies("overlay1");
       for (const leaf of leaves) expect(leaf.setStyle).toHaveBeenCalled();
@@ -400,9 +400,9 @@ describe("event-driven row refresh", () => {
         },
       });
 
-      ui.onLayerItemCountChange("overlay1");
-      ui.onLayerItemCountChange("overlay1");
-      ui.onLayerItemCountChange("overlay1");
+      ui.onLayerContentChanged("overlay1");
+      ui.onLayerContentChanged("overlay1");
+      ui.onLayerContentChanged("overlay1");
       flushStyleDimApplies("overlay1");
 
       // The fill walk and the border follow-walk (a fill value ramp
@@ -415,7 +415,7 @@ describe("event-driven row refresh", () => {
       ui.intentStore.seedValues("fillColor", { overlay1: "#abcdef" });
       ui.intentStore.seedValues("fillStyleMode", { overlay1: "solid" });
 
-      ui.onLayerItemCountChange("overlay1");
+      ui.onLayerContentChanged("overlay1");
       flushStyleDimApplies("overlay1");
 
       // Solid paints every fill leaf once, with no classify in between.

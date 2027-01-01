@@ -5,12 +5,12 @@ import {
   type LayerRecord,
   LayerRegistry,
   type PaneSpec,
-  type RegisterLayerOpts,
+  type RegisterLayerOptions,
 } from "#core/layer/index.js";
 
 // Compile-time contract for the layer type model.
 //
-// `RegisterLayerOpts` and `LayerRecord` used to close with
+// `RegisterLayerOptions` and `LayerRecord` used to close with
 // `[key: string]: unknown`, which made both open records. That masked two
 // distinct classes of caller error, and neither was recoverable at runtime
 // because `createLayerInfo` copies fields one by one:
@@ -30,7 +30,7 @@ import {
 // is — `createLayerInfo` performs no validation, so at runtime both escapes
 // produce a plausible-looking result. The compile-time barrier is the only
 // thing standing between a caller and those values.
-describe("RegisterLayerOpts", () => {
+describe("RegisterLayerOptions", () => {
   const make = () => new LayerRegistry([], null);
 
   it("rejects a misspelled key", () => {
@@ -67,12 +67,12 @@ describe("RegisterLayerOpts", () => {
   });
 
   it("rejects a removed field that used to leak intent onto the substrate", () => {
-    // `visible` used to live on RegisterLayerOpts / LayerRecord as a mirror of
+    // `visible` used to live on RegisterLayerOptions / LayerRecord as a mirror of
     // the map's membership. #498 folded it into the persisted intent, so it
     // no longer accepts a caller value at all — an index-signature hole that
     // would let callers write a stray `visible` back onto LayerRecord is
     // exactly what this file exists to close.
-    // @ts-expect-error visible was removed from RegisterLayerOpts
+    // @ts-expect-error visible was removed from RegisterLayerOptions
     make().createLayerInfo({ id: "l1", isVisible: false });
 
     // The closure is verified at compile time by the two directives above; a
@@ -98,7 +98,7 @@ describe("RegisterLayerOpts", () => {
       { role: "sub", order: 1, name: "b" },
     ];
 
-    const opts: RegisterLayerOpts = {
+    const opts: RegisterLayerOptions = {
       id: "l1",
       name: "L1",
       layer,

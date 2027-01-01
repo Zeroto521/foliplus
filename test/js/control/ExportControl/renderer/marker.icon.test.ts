@@ -14,7 +14,7 @@ import {
   renderMarkers,
   renderTextLabels,
 } from "#control/ExportControl/renderer/marker.js";
-import type { RenderCtx } from "#control/ExportControl/type.js";
+import type { RenderContext } from "#control/ExportControl/type.js";
 import * as UTIL from "#control/ExportControl/util.js";
 
 vi.mock("#control/ExportControl/util.js", async () => {
@@ -593,7 +593,7 @@ describe("renderMarkers — asset failure reporting", () => {
       },
     );
     try {
-      const rc = positionedRC(1000, 1000, ctx) as RenderCtx;
+      const rc = positionedRC(1000, 1000, ctx) as RenderContext;
       await renderMarkers(makeRenderer().container, rc, [root]);
       // Two roots referencing the same sprite must not double-report it.
       await renderMarkers(makeRenderer().container, rc, [root]);

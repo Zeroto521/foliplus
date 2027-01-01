@@ -14,8 +14,8 @@ import type { LayerPaint } from "../paint/read.js";
 import type { LayerRole } from "../role.js";
 import type {
   CanvasHandle,
-  CreateCanvasOpts,
-  CreateLayersOpts,
+  CreateCanvasOptions,
+  CreateLayersOptions,
   LayersHandle,
 } from "../runtime/type.js";
 import type { VisibilityQuery } from "../visibility.js";
@@ -332,8 +332,8 @@ interface LayerApi {
    *  panel is attached or the row cannot be shown). */
   dispatch(command: LayerCommand): LayerDispatchResult;
 
-  createCanvas: (opts: CreateCanvasOpts) => CanvasHandle;
-  createLayers: (opts: CreateLayersOpts) => LayersHandle;
+  createCanvas: (opts: CreateCanvasOptions) => CanvasHandle;
+  createLayers: (opts: CreateLayersOptions) => LayersHandle;
   /** The one generic feature read: the callback receives one `LayerFeatureData`
    *  (geometry + normalized numeric properties), never a Leaflet object. */
   forEachFeature: (layerId: string, fn: (feature: LayerFeatureData) => void) => void;
@@ -433,7 +433,7 @@ interface LayerApi {
    *
    *  This is the ONLY public read API for a layer's effective style.
    *  `styleProvider` is an internal delegation hook (see
-   *  {@link RegisterLayerOpts.styleProvider}), not a read surface — a host
+   *  {@link RegisterLayerOptions.styleProvider}), not a read surface — a host
    *  that reads it directly sees nothing for a GeoJson layer.
    *
    *  The lightweight stub returns `null`. */

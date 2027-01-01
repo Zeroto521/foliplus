@@ -442,9 +442,9 @@ const bindLayerEvents = (ui: LayerUI): void => {
   const bus = ensureEvents(ui.c.map);
   const offContentRow = bus.on(
     EVENTS.LAYER_CONTENT_CHANGED,
-    (payload: { id: string }) => onLayerItemCountChange(ui, payload.id),
+    (payload: { id: string }) => onLayerContentChanged(ui, payload.id),
   );
-  ui.unsubscribeCountChange = offContentRow;
+  ui.unsubscribeContentChange = offContentRow;
 
   // Layer-signal events — the manager emits these instead of calling UI
   // methods directly, so the manager no longer holds a hard dependency on
@@ -579,7 +579,7 @@ const bindLayerEvents = (ui: LayerUI): void => {
  *  shift at runtime. Re-computes geometry type so a layer that mixes geometry
  *  through the createLayers API (Point + LineString, etc.) shows the correct
  *  icon, not the one cached at initial attach. */
-const onLayerItemCountChange = (ui: LayerUI, id: string): void => {
+const onLayerContentChanged = (ui: LayerUI, id: string): void => {
   if (!ui.uiContainer) return;
   const item = ui.uiContainer.querySelector(
     `[${CONST.DATA.LAYER_ID}="${CSS.escape(id)}"]`,
@@ -599,7 +599,7 @@ const onLayerItemCountChange = (ui: LayerUI, id: string): void => {
 
   // Re-apply the layer's current opacity to the newly-finalized geometry.
   // The panes were painted at full opacity while the preview was live; the
-  // count-change event fires at store.add, which is the moment the real
+  // content-change event fires at store.add, which is the moment the real
   // geometry lands — so this is when the opacity "snaps in". A canvas layer
   // may have been replaced since the previous projection wrote (its
   // `layerInfo.canvas` now points at a fresh element whose style does not
@@ -768,11 +768,11 @@ const createTeardownScope = (ui: LayerUI): PanelScope => {
   // `add` registers the unsubscribe as its own step and returns an idempotent
   // handle, so a dispose that runs first makes a later third-party `off` a
   // no-op instead of a double-detach.
-  const unsubscribeCountChange = ui.unsubscribeCountChange;
-  if (unsubscribeCountChange) {
-    scope.add("unsubscribe-count-change", () => {
-      unsubscribeCountChange();
-      ui.unsubscribeCountChange = null;
+  const unsubscribeContentChange = ui.unsubscribeContentChange;
+  if (unsubscribeContentChange) {
+    scope.add("unsubscribe-content-change", () => {
+      unsubscribeContentChange();
+      ui.unsubscribeContentChange = null;
     });
   }
   const unsubscribeControlAttached = ui.unsubscribeControlAttached;
@@ -1110,6 +1110,6 @@ export {
   attachUI,
   bindLayerEvents,
   createPanelHost,
-  onLayerItemCountChange,
+  onLayerContentChanged,
   unbindEvents,
 };

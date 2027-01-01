@@ -31,7 +31,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "content-change-subscription":
     "the content funnel has one terminal event, one narrow View-reading subscriber, and no count -> content edge",
   "content-kind-vocabulary":
-    "layers/canvas/color/custom live in CONTENT_KIND and every SurfaceContent/SurfaceContentOpts tag derives from it; no bare literal kind tag reaches the factory unions",
+    "layers/canvas/color/custom live in CONTENT_KIND and every SurfaceContent/SurfaceContentOptions tag derives from it; no bare literal kind tag reaches the factory unions",
   "filter-write-frame":
     "panel filter writes are coalesced per source per frame; public setFilter and teardown flush, dispose drops",
   "filter-predicate-cache":
@@ -242,6 +242,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "Arrow/Escape handling goes through the shared keyboard primitive",
   "layer-view-facade":
     "the public layer view derives from one facade resolve and is never re-resolved or re-sorted",
+  "leading-underscore-boundary":
+    "the `_` identifier prefix is Python-only (NV-13): foliplus/js keeps no own-code leading-underscore name, only the external-contract names (Leaflet private members, build-injected __FOLIPLUS_* constants, the __folium_color data key) in the exact files that legitimately read them, against a precise stale-checked allowlist",
   "lifecycle-verb-vocabulary":
     "remove/delete/destroy/dispose/retire are the only lifecycle verbs, each production name is pinned, and legacy synonyms cannot grow",
   "listener-guard":
@@ -279,6 +281,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "nested row facts stay declared and emitted by the real rail projection, not hand-copied into consumers",
   "twin-literal-sync":
     "every cross-language twin literal is pinned from one subjects table with its extras",
+  "typeof-string-single-source":
+    'the typeof-string gate has one home in core/value/string (isString / isNonEmptyString / isNonBlankString); a raw `typeof x === "string"` in core/layer is a second answer and is RED, with a zero allowlist',
   "selected-class-guard": "the selected-class spelling has one owner per widget",
   "select-write-single-source":
     "programmatic select writes and change dispatch go through one ui helper, never a hand-rolled copy in a control",

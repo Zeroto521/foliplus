@@ -12,7 +12,7 @@ import foliplus
 
 from .derive import derive_schema
 from .spec import COMMON_SCHEMA, ControlSchema, FieldSpec
-from .tag import UNSET, verify_tags
+from .tag import UNSET, tag_vocabulary, verify_tags
 from .wire import wire_key, wire_value
 
 if TYPE_CHECKING:
@@ -93,7 +93,7 @@ def collect_named_types(*schemas: ControlSchema) -> set[str]:
     return {spec.name for schema in schemas for spec in schema.values() if spec.name}
 
 
-def schema_to_field_dicts(schema: ControlSchema) -> dict[str, dict[str, Any]]:
+def serialize_schema_fields(schema: ControlSchema) -> dict[str, dict[str, Any]]:
     """Convert one ControlSchema to a JSON-friendly dict of field dicts.
 
     Drops the Python-only ``item`` field the generators don't need; ``note`` is
@@ -143,7 +143,7 @@ def schema_to_field_dicts(schema: ControlSchema) -> dict[str, dict[str, Any]]:
     return out
 
 
-def schema_to_json() -> str:
+def serialize_schema_json() -> str:
     """Serialize the whole schema table to JSON (deterministic, sorted).
 
     The dumped shape is what pytest consumes as the schema source of truth,
@@ -168,9 +168,14 @@ def schema_to_json() -> str:
     control_schemas = derived_control_schemas(foliplus.BaseControl)
     payload = {
         "version": 1,
-        "common": schema_to_field_dicts(COMMON_SCHEMA),
+        # The tag-render tables the JS generator consumes. Carried in the dump
+        # so script/build/emit-config-schema.mjs reads the shape-leaf table from
+        # here (Python single source) instead of hand-writing a mirror. See
+        # tag_vocabulary for why only shapePrimitives is exported here.
+        "tags": tag_vocabulary(),
+        "common": serialize_schema_fields(COMMON_SCHEMA),
         "controls": {
-            name: schema_to_field_dicts(schema) for name, schema in control_schemas
+            name: serialize_schema_fields(schema) for name, schema in control_schemas
         },
     }
     verify_tags(
@@ -181,10 +186,10 @@ def schema_to_json() -> str:
 
 
 @cache
-def schema_fingerprint() -> str:
+def compute_schema_fingerprint() -> str:
     """Stable short fingerprint of the whole CONFIG schema dump.
 
-    SHA-256 over :func:`schema_to_json` (already deterministic and sorted),
+    SHA-256 over :func:`serialize_schema_json` (already deterministic and sorted),
     truncated to 12 hex characters so it is readable in a rendered page and
     small enough to stamp on every page that carries the runtime.
 
@@ -200,4 +205,4 @@ def schema_fingerprint() -> str:
     so a test that (hypothetically) mutates it must call ``cache_clear()`` —
     production never needs to.
     """
-    return hashlib.sha256(schema_to_json().encode("utf-8")).hexdigest()[:12]
+    return hashlib.sha256(serialize_schema_json().encode("utf-8")).hexdigest()[:12]

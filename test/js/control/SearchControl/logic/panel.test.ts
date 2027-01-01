@@ -7,7 +7,7 @@ import {
   removePanel,
   renderResults,
 } from "#control/SearchControl/logic/panel.js";
-import type { SearchControlCtx } from "#control/SearchControl/logic/util.js";
+import type { SearchControlContext } from "#control/SearchControl/logic/util.js";
 
 // Drive the production native binding instead of importing the private announcer.
 const announceFullscreenSurface = (): void => {
@@ -20,13 +20,13 @@ const announceFullscreenSurface = (): void => {
 // redirect these tests.
 
 // The shape panel functions need. Fields they don't touch stay at sane defaults.
-type PanelFixture = SearchControlCtx & {
+type PanelFixture = SearchControlContext & {
   listCursor?: {
     destroy: () => void;
     refresh: () => void;
     setIndex?: (i: number) => void;
   } | null;
-  currentItems: SearchControlCtx["currentItems"];
+  currentItems: SearchControlContext["currentItems"];
 };
 const makeFixture = <E extends Partial<PanelFixture>>(
   extra: E = {} as E,

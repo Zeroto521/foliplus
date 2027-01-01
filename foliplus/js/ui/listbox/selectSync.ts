@@ -7,7 +7,7 @@
 // event (dropdown.commit / checkbox handlers), not in this write helper.
 import { dropdownOf } from "./dropdown.js";
 
-interface SelectWriteOpts {
+interface SelectWriteOptions {
   /** Class toggled off when the value is empty (Heatmap's placeholder). */
   placeholderClass?: string;
 }
@@ -15,7 +15,7 @@ interface SelectWriteOpts {
 const writeSelectValue = (
   el: HTMLSelectElement,
   value: string,
-  opts: SelectWriteOpts = {},
+  opts: SelectWriteOptions = {},
 ): void => {
   // Always refresh: the option list may have been rebuilt even when the value
   // held, and a property write fires no change event on its own.

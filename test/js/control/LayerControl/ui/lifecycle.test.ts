@@ -1,5 +1,5 @@
 // LayerControl ui/lifecycle.ts — defensive branches in the attach / detach
-// sequence and the layer-count-change refresh. These are the null-guard rails
+// sequence and the layer-content-change refresh. These are the null-guard rails
 // in the two public functions, not the happy path (which the shell test and
 // the individual handler suites already exercise).
 import { asDouble } from "#test/fixture.js";
@@ -23,7 +23,7 @@ import type { LayerController } from "#control/LayerControl/controller.js";
 import type { LayerDimension } from "#control/LayerControl/type.js";
 import type { LayerUI } from "#control/LayerControl/ui/index.js";
 import { INTENT, setIntent } from "#control/LayerControl/ui/intent.js";
-import { onLayerItemCountChange } from "#control/LayerControl/ui/lifecycle.js";
+import { onLayerContentChanged } from "#control/LayerControl/ui/lifecycle.js";
 import {
   rebuildList,
   toggleAll,
@@ -219,7 +219,7 @@ describe("LayerUI lifecycle — defensive rails", () => {
     });
   });
 
-  describe("onLayerItemCountChange — the refresh rails", () => {
+  describe("onLayerContentChanged — the refresh rails", () => {
     it("no-ops when the UI container is detached", () => {
       ui.c.uiContainer = null;
       const getFeatureCount = vi.spyOn(manager, "getFeatureCount");
@@ -249,13 +249,13 @@ describe("LayerUI lifecycle — defensive rails", () => {
       item.removeAttribute(CONST.DATA.TITLE);
 
       vi.spyOn(manager, "getFeatureCount").mockReturnValue(7);
-      onLayerItemCountChange(ui, "overlay1");
+      onLayerContentChanged(ui, "overlay1");
 
       expect(item.title).toContain("7");
     });
 
     it("clears the count column when the count is null but the column exists", () => {
-      // The else-if branch: refreshAllCounts and onLayerItemCountChange both take
+      // The else-if branch: refreshAllCounts and onLayerContentChanged both take
       // the empty-text path when the column is present but the count is not.
       vi.spyOn(manager, "getFeatureCount").mockReturnValue(null);
       const item = findItem(ui, "overlay1");
@@ -664,7 +664,7 @@ describe("removal membership hint — the classify-degradation dedup drops its i
   });
 });
 
-describe("onLayerItemCountChange — the registry replays", () => {
+describe("onLayerContentChanged — the registry replays", () => {
   let manager: LayerController;
   let ui: LayerUI;
   let map: any;
@@ -816,7 +816,7 @@ describe("onLayerItemCountChange — the registry replays", () => {
     expect(surfaceOf().capabilities.label).toBe("none");
 
     // The first labelable leaf lands. The row refresh inside the SAME
-    // count-change re-probes the surface synchronously — the capability
+    // content-change re-probes the surface synchronously — the capability
     // upgrades and the pane exists before the scheduled label frame runs.
     children.push({
       options: {},
@@ -923,7 +923,7 @@ const LIFECYCLE = resolve(ROOT, "foliplus/js/control/LayerControl/ui/lifecycle.t
 
 // ── Static guard: every replay is queued before the notify ────────
 //
-// `onLayerItemCountChange` is the hook three dimensions have had to claim
+// `onLayerContentChanged` is the hook three dimensions have had to claim
 // in sequence — #727 fill, #723 event settling, #726 size — and each one
 // was a three-way merge by hand. The rule that keeps it correct is an
 // ORDERING rule, not a type rule, so TypeScript cannot catch a breach:
@@ -1051,8 +1051,8 @@ describe("attachUI — the registry Escape subscription", () => {
   });
 });
 
-describe("onLayerItemCountChange — replay ordering", () => {
-  const body = bodyLines("onLayerItemCountChange");
+describe("onLayerContentChanged — replay ordering", () => {
+  const body = bodyLines("onLayerContentChanged");
 
   it("the notify is the last step of the operation", () => {
     const notify = at(body, "announceCommit(");

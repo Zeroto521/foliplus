@@ -102,7 +102,7 @@ describe("LayerUI teardown — the ordered scope", () => {
       "flush-persistence",
       "flush-control-state",
       "reset-handlers",
-      "unsubscribe-count-change",
+      "unsubscribe-content-change",
       "unsubscribe-control-attached",
       "reset-signal-list",
       "release-style-apply-owner",
@@ -131,9 +131,9 @@ describe("LayerUI teardown — the ordered scope", () => {
       released.push([subscription.name, off]);
       return { name: subscription.name, off };
     });
-    const countOff = vi.fn(ui.unsubscribeCountChange as () => void);
-    ui.unsubscribeCountChange = countOff;
-    released.push(["count-change", countOff]);
+    const countOff = vi.fn(ui.unsubscribeContentChange as () => void);
+    ui.unsubscribeContentChange = countOff;
+    released.push(["content-change", countOff]);
     const attachedOff = vi.fn(ui.unsubscribeControlAttached as () => void);
     ui.unsubscribeControlAttached = attachedOff;
     released.push(["control-attached", attachedOff]);
@@ -152,7 +152,7 @@ describe("LayerUI teardown — the ordered scope", () => {
     // adapter's step and the control-state step.
     expect(flush).toHaveBeenCalledTimes(2);
     expect(ui.unsubscribeLayerSignals).toEqual([]);
-    expect(ui.unsubscribeCountChange).toBeNull();
+    expect(ui.unsubscribeContentChange).toBeNull();
     expect(ui.unsubscribeControlAttached).toBeNull();
   });
 
@@ -183,8 +183,8 @@ describe("LayerUI teardown — the ordered scope", () => {
         off: signalOffs[index] as () => void,
       }),
     );
-    const countOff = vi.fn(ui.unsubscribeCountChange as () => void);
-    ui.unsubscribeCountChange = countOff;
+    const countOff = vi.fn(ui.unsubscribeContentChange as () => void);
+    ui.unsubscribeContentChange = countOff;
     flushMock.mockClear();
     const flush = flushMock;
     ui.c.uiContainer = null;

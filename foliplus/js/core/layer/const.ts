@@ -220,7 +220,7 @@ const PANE_OWNER = {
 type PaneOwner = (typeof PANE_OWNER)[keyof typeof PANE_OWNER];
 
 /** Surface-content kind names — the discriminator vocabulary of
- *  `SurfaceContentOpts` and `SurfaceContentHandle`
+ *  `SurfaceContentOptions` and `SurfaceContentHandle`
  *  ("layers" | "canvas" | "color" | "custom"). Owned by core so
  *  `LayerFactory`'s branch split and stamps read one definition. The
  *  discriminated-union type positions derive from it (`typeof CONTENT_KIND.X`),

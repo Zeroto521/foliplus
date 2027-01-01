@@ -54,6 +54,7 @@ const SHARED_WALK_GUARDS = [
   "test/js/guard/layer-children-order-param.test.ts",
   "test/js/guard/layerapi-facts-producer.test.ts",
   "test/js/guard/layerapi-privileged-face.test.ts",
+  "test/js/guard/leading-underscore-boundary.test.ts",
   "test/js/guard/locale-injection.test.ts",
   "test/js/guard/module-strong-map.test.ts",
   "test/js/guard/module-top-declarations.test.ts",

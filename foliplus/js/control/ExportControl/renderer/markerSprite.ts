@@ -1,6 +1,6 @@
 // control/ExportControl/renderer/markerSprite — collect exportable marker roots and paint the sprite chassis channel.
 import * as CONST from "../const.js";
-import type { RenderCtx } from "../type.js";
+import type { RenderContext } from "../type.js";
 import {
   isExportExcluded,
   isTransparentColor,
@@ -274,7 +274,7 @@ const drawMaskedColor = (
  *  way the DOM carries it. */
 const renderMarkers = async (
   container: HTMLElement,
-  rc: RenderCtx,
+  rc: RenderContext,
   markerRoots: HTMLElement[],
 ): Promise<HTMLElement[]> => {
   const { ctx, rect, scale, contRect, cw, ch } = rc;

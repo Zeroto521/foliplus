@@ -32,7 +32,7 @@ import pytest
 from conftest import read_css, render, render_control
 
 from foliplus._asset import _component_tables_for
-from foliplus._config_schema import schema_fingerprint
+from foliplus._config_schema import compute_schema_fingerprint
 from foliplus.locale import _load_component_tables
 
 # `foliplus/__init__.py` re-binds the package attribute `foliplus.BaseControl`
@@ -122,11 +122,14 @@ def test_error_is_a_runtime_error():
     assert issubclass(MissingAssetsError, RuntimeError)
 
 
-def test_shared_header_carries_the_schema_fingerprint(dist_copy):
+def test_shared_header_carries_the_compute_schema_fingerprint(dist_copy):
     """The page-level diagnostic is written once per header, with the real value."""
     header = _build_shared_header()
 
-    assert f'window.foliplus.contractFingerprint = "{schema_fingerprint()}";' in header
+    assert (
+        f'window.foliplus.contractFingerprint = "{compute_schema_fingerprint()}";'
+        in header
+    )
     # Shared asset: the header is built once and injected once per map, so the
     # fingerprint is a property of the page, not of any one control's CONF.
     assert header.count("window.foliplus.contractFingerprint") == 1

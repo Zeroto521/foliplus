@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   type Placement,
   type PlacementBox,
-  type PlacementOpts,
+  type PlacementOptions,
   type SurfaceSize,
   computePlacement,
 } from "#ui/index.js";
@@ -26,7 +26,7 @@ describe("computePlacement — width strategy", () => {
   const surface: SurfaceSize = { width: 200, height: 120 };
 
   it("defaults to the surface natural width", () => {
-    const opts: PlacementOpts = {};
+    const opts: PlacementOptions = {};
     const p: Placement = computePlacement(anchor, surface, viewport, opts);
     expect(p.maxWidth).toBe(200);
     expect(p.left).toBe(20);

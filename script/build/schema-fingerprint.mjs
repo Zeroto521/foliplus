@@ -4,7 +4,7 @@
  *
  * `emit-config-schema.mjs` writes `const SCHEMA_FINGERPRINT = "<12hex>";` into
  * the generated file (the sha256 of the canonical schema dump, byte-identical
- * to Python `foliplus._config_schema.schema_fingerprint()`). Two consumers need
+ * to Python `foliplus._config_schema.compute_schema_fingerprint()`). Two consumers need
  * that value without spawning Python: `emit-config-schema.mjs --verify` (checks
  * the committed file carries the dump's hash) and `esbuild-config.mjs` (inlines
  * it as `__FOLIPLUS_SCHEMA__`). Sharing the reader here keeps the two from

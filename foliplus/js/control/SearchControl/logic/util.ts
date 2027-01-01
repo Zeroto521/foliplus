@@ -40,7 +40,7 @@ interface SearchControlState extends RequestGates, OwnedLayers {
 /** Full context for logic functions — the control's runtime state plus the
  *  ControlEnv the factory carries (config / translate / _ / log). Reuses the canonical
  *  ControlEnv rather than redefining the same shape. */
-type SearchControlCtx = SearchControlState & ControlEnv<ConfigSearch>;
+type SearchControlContext = SearchControlState & ControlEnv<ConfigSearch>;
 
 /**
  * Parse raw coordinate input into a validated longitude/latitude pair.
@@ -65,4 +65,4 @@ const parseCoord = (raw: string): { lng: number; lat: number } | null => {
 };
 
 export { parseCoord };
-export type { SearchControlCtx };
+export type { SearchControlContext };

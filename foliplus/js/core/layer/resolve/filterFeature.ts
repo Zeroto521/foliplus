@@ -48,6 +48,8 @@ import {
   type FeatureCarrier,
   isFiniteNumber,
   isInternalProperty,
+  isNonEmptyString,
+  isString,
 } from "#core/value/index.js";
 import { ownDict } from "#platform/protoSafe.js";
 
@@ -103,9 +105,7 @@ type FieldKind = "numeric" | "string" | "boolean";
  *  policy (internal keys) stays with the builder, so this stays a pure value
  *  predicate with no layer or DOM dependency. */
 const isFilterableValue = (raw: unknown): boolean =>
-  isFiniteNumber(raw) ||
-  (typeof raw === "string" && raw.length > 0) ||
-  typeof raw === "boolean";
+  isFiniteNumber(raw) || isNonEmptyString(raw) || typeof raw === "boolean";
 
 /** One pass over the layer's leaves produces the feature snapshot. Walk order
  *  is preserved, L.stamp dedupes, isLabel leaves are skipped, and only
@@ -136,11 +136,7 @@ const buildFilterFeatures = (layer: L.Layer): LayerFilterFeatures => {
         if (!isFilterableValue(raw)) continue; // null / object / array / NaN / ±Inf / undefined
         let kind = fieldKind.get(name);
         if (kind === undefined) {
-          kind = isFiniteNumber(raw)
-            ? "numeric"
-            : typeof raw === "string"
-              ? "string"
-              : "boolean";
+          kind = isFiniteNumber(raw) ? "numeric" : isString(raw) ? "string" : "boolean";
           fieldKind.set(name, kind);
         }
         if (kind === "numeric") {
@@ -156,7 +152,7 @@ const buildFilterFeatures = (layer: L.Layer): LayerFilterFeatures => {
             ranges[name] = [entry[0], raw];
           }
         } else if (kind === "string") {
-          if (typeof raw !== "string" || raw.length === 0) continue;
+          if (!isNonEmptyString(raw)) continue;
           fields[name] = raw;
           const set = enumValues[name];
           if (!set) {

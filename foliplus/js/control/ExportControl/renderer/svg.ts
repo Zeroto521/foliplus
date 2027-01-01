@@ -3,14 +3,14 @@
 // and draw under the pane's effective opacity.
 // Moved from renderer.ts — renderPaneSVG.
 import * as CONST from "../const.js";
-import type { RenderCtx } from "../type.js";
+import type { RenderContext } from "../type.js";
 import { isExportExcluded, loadImage } from "../util.js";
 import { effectiveOpacity, inlineSVGComputedStyles, withAlpha } from "./util.js";
 
 /** Render SVG content from a single pane. */
 const renderPaneSVG = async (
   container: HTMLElement,
-  rc: RenderCtx,
+  rc: RenderContext,
   pane: HTMLElement,
 ): Promise<void> => {
   const { ctx, rect, contRect, sw, sh } = rc;

@@ -3,7 +3,7 @@
 // each pass's implementation lives in its own module and is delegated to by
 // the class method of the same name.
 import * as CONST from "../const.js";
-import type { RenderCtx, RenderStats, TileDesc, TileLoadStats } from "../type.js";
+import type { RenderContext, RenderStats, TileDesc, TileLoadStats } from "../type.js";
 import {
   type PaneSnapshot,
   renderCanvasElement,
@@ -208,7 +208,7 @@ class ExportRenderer {
     }
 
     // Shared render context threaded through all passes.
-    const rc: RenderCtx = {
+    const rc: RenderContext = {
       ctx,
       rect,
       scale,
@@ -549,13 +549,13 @@ class ExportRenderer {
   }
 
   /** Render a standalone canvas element (e.g. HeatmapControl). */
-  async renderCanvasElement(rc: RenderCtx, ce: HTMLCanvasElement) {
+  async renderCanvasElement(rc: RenderContext, ce: HTMLCanvasElement) {
     return renderCanvasElement(this.container, rc, ce);
   }
 
   /** Viewport-clip a tile list to the crop rect. Pure geometry — the class
    *  entry point is a thin delegate of `renderer/tile.js:tilePositions`. */
-  tilePositions(rc: RenderCtx, tiles: TileDesc[]): TileDesc[] {
+  tilePositions(rc: RenderContext, tiles: TileDesc[]): TileDesc[] {
     return tilePositions(this.map, rc, tiles);
   }
 
@@ -566,7 +566,7 @@ class ExportRenderer {
    *  the start of every layer.  Failing tiles do not advance it: they are
    *  still missing from the picture, which is what the bar is for. */
   async renderTileLayer(
-    rc: RenderCtx,
+    rc: RenderContext,
     visibleTiles: TileDesc[],
     opacity: number,
     onProgress?: (tilesDrawn: number) => void,
@@ -575,14 +575,14 @@ class ExportRenderer {
   }
 
   /** Render SVG content from a single pane. */
-  async renderPaneSVG(rc: RenderCtx, pane: HTMLElement) {
+  async renderPaneSVG(rc: RenderContext, pane: HTMLElement) {
     return renderPaneSVG(this.container, rc, pane);
   }
 
   /** Render canvas elements from a pane — or the container, for canvases that
    *  live in a pane the per-layer walk never visits (label labels). */
   async renderPaneCanvas(
-    rc: RenderCtx,
+    rc: RenderContext,
     pane: HTMLElement,
     selector: string = CONST.SEL.CANVAS,
   ) {
@@ -615,22 +615,22 @@ class ExportRenderer {
   }
 
   /** Paint the flat background/border of marker roots and their descendants. */
-  renderIconBackgrounds(rc: RenderCtx, markerRoots: HTMLElement[]): void {
+  renderIconBackgrounds(rc: RenderContext, markerRoots: HTMLElement[]): void {
     renderIconBackgrounds(this.container, rc, markerRoots);
   }
 
   /** Render markers with background-image sprites. */
-  async renderMarkers(rc: RenderCtx, markerRoots: HTMLElement[]) {
+  async renderMarkers(rc: RenderContext, markerRoots: HTMLElement[]) {
     return renderMarkers(this.container, rc, markerRoots);
   }
 
   /** Render FontAwesome icons from ::before pseudo-element content. */
-  async renderFontAwesome(rc: RenderCtx, markerRoots: HTMLElement[]) {
+  async renderFontAwesome(rc: RenderContext, markerRoots: HTMLElement[]) {
     return renderFontAwesome(this.container, rc, markerRoots);
   }
 
   /** Render plain text labels (e.g. MeasureControl distance labels) with background. */
-  async renderTextLabels(rc: RenderCtx, markerRoots: HTMLElement[]) {
+  async renderTextLabels(rc: RenderContext, markerRoots: HTMLElement[]) {
     return renderTextLabels(this.container, rc, markerRoots);
   }
 
@@ -639,7 +639,7 @@ class ExportRenderer {
    *  channel passes `onLoadError` so a shadow the canvas cannot read back is
    *  reported instead of silently missing. */
   async renderRemaining(
-    rc: RenderCtx,
+    rc: RenderContext,
     markerRoots: HTMLElement[],
     onLoadError?: (src: string, error: unknown) => void,
   ) {

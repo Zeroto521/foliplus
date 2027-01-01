@@ -308,8 +308,8 @@ const createFilterStore = (
 
   /** Remove one source's persisted value from the record (no apply, no
    *  publish). Shared by `reset` (which then repaints the declaration) and
-   *  `drop` (which does not). Returns whether an intent was removed. */
-  const dropSource = (layerId: string, source: string): boolean => {
+   *  `deleteSource` (which does not). Returns whether an intent was removed. */
+  const deleteSourceCondition = (layerId: string, source: string): boolean => {
     const filters = readFilters();
     if (!isFilterConditionOwned(filters, layerId, source)) return false;
     touchSource(layerId, source);
@@ -521,9 +521,9 @@ const createFilterStore = (
         return true;
       }
       if (!isFilterConditionOwned(filters, layerId, source)) return false;
-      // Remove the source's intent (shared with `drop`), keeping the
+      // Remove the source's intent (shared with `deleteSource`), keeping the
       // declaration — a source reset returns to it (the reset contract).
-      dropSource(layerId, source);
+      deleteSourceCondition(layerId, source);
       const host = hostEntry(layerId, source)?.host;
       const declared = declarations.get(layerId)?.get(source);
       if (host) {

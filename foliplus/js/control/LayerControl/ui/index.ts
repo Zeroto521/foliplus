@@ -14,7 +14,7 @@ import { seedAuthorVisible } from "./intent.js";
 import {
   attachUI,
   bindLayerEvents,
-  onLayerItemCountChange,
+  onLayerContentChanged,
   unbindEvents,
 } from "./lifecycle.js";
 import {
@@ -190,7 +190,7 @@ class LayerUI implements LayerUISurface {
    *  intents.visible / overrides. */
   onZoomEnd: (() => void) | null;
   /** Unsubscribe function for LAYER_CONTENT_CHANGED. */
-  unsubscribeCountChange: (() => void) | null;
+  unsubscribeContentChange: (() => void) | null;
   /** Unsubscribe for the control-attached ready signal. */
   unsubscribeControlAttached: (() => void) | null;
   unsubscribeEscape: (() => void) | null;
@@ -241,7 +241,7 @@ class LayerUI implements LayerUISurface {
     }
     this.currentColor = CONST.COLOR.DEFAULT;
     this.colorSurface = null;
-    this.unsubscribeCountChange = null;
+    this.unsubscribeContentChange = null;
     this.unsubscribeControlAttached = null;
     this.unsubscribeEscape = null;
     this.unsubscribeLayerSignals = [];
@@ -288,8 +288,8 @@ class LayerUI implements LayerUISurface {
    *  Re-computes geometry type so a layer that mixes geometry through the
    *  createLayers API (Point + LineString, etc.) shows the correct icon,
    *  not the one cached at initial attach. */
-  onLayerItemCountChange(id: string) {
-    return onLayerItemCountChange(this, id);
+  onLayerContentChanged(id: string) {
+    return onLayerContentChanged(this, id);
   }
 
   /** Repaint row content through the one keyed commit (all rows, or one). */

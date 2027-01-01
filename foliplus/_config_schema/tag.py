@@ -261,6 +261,37 @@ SHAPE_PRIMITIVES: frozenset[str] = ShapeTag.leaf_tags() | {"NormalizerSpec"}
 SHAPE_TAG_VALUES: frozenset[str] = frozenset(m.value for m in ShapeTag)
 
 
+def tag_vocabulary() -> dict[str, dict[str, str]]:
+    """The tag-render tables the JS generator consumes, exported in the dump's
+    ``tags`` field.
+
+    Single source of the shape-leaf → TS render table: derived from
+    :class:`ShapeTag` (each member's :attr:`~ShapeTag.ts` for leaves) plus the
+    one named external leaf ``NormalizerSpec``, which renders as itself (it is
+    an imported type name, not a tag). The JS generator
+    (``script/build/emit-config-schema.mjs``) reads this instead of hand-writing
+    a mirror, so a new leaf, a changed render or a changed leaf flag on the
+    Python side cannot drift from the table the generator consumes.
+
+    Only ``shapePrimitives`` is exported here: the ``RENDER_MAP`` table is
+    adjudicated to stay a JS constant (it was reworked in PR-JS and is kept by
+    the 2026-12-29 ruling), and the JS ``OBJECTS`` set is not a Python-side
+    vocabulary at all — it is a JS-internal classification folded into the
+    ``RENDER_MAP`` membership check.
+    """
+    # Enum definition order, not set/frozenset iteration: SHAPE_PRIMITIVES is a
+    # frozenset whose iteration order varies with PYTHONHASHSEED, and the dump
+    # is serialized with sort_keys=False, so a frozenset-driven dict would make
+    # the dump (and therefore schema_fingerprint) nondeterministic across
+    # processes. The dump must stay byte-stable (test_dump_is_deterministic).
+    leaves: dict[str, str] = {}
+    for member in ShapeTag:
+        if member.is_shape_leaf:
+            leaves[member.value] = member.ts
+    leaves["NormalizerSpec"] = "NormalizerSpec"
+    return {"shapePrimitives": leaves}
+
+
 def validate_shape(x: Any, path: str = "", in_dict_value: bool = False) -> None:
     """Recursively validate a shape descriptor, failing loudly on bad inputs."""
     if x is None:

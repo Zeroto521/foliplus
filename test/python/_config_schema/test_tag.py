@@ -33,7 +33,8 @@ from foliplus._config_schema import (
     derive_schema,
     derived_control_schemas,
     render_ts_type,
-    schema_to_json,
+    serialize_schema_json,
+    tag_vocabulary,
     validate_shape,
 )
 
@@ -131,6 +132,25 @@ class TestShapeTag:
                 assert member in SHAPE_PRIMITIVES
             else:
                 assert member not in SHAPE_PRIMITIVES
+
+    def test_tag_vocabulary_exports_each_shape_leaf_with_its_render(self) -> None:
+        # The dump's `tags.shapePrimitives` is the single source the JS
+        # generator consumes: every shape leaf (the enum's leaf members plus
+        # NormalizerSpec) maps to the TS render it emits. A leaf must never be
+        # dropped or re-rendered silently on the JS side.
+        vocab = tag_vocabulary()
+        leaves = vocab["shapePrimitives"]
+        assert set(leaves) == SHAPE_PRIMITIVES
+        for member in ShapeTag:
+            if member.is_shape_leaf:
+                assert leaves[member.value] == member.ts
+        assert leaves["NormalizerSpec"] == "NormalizerSpec"
+
+    def test_dump_carries_the_tag_vocabulary(self) -> None:
+        # The dump (what the JS generator reads) embeds the vocabulary, so the
+        # generator never has to hand-write a shape-leaf mirror.
+        dump = json.loads(serialize_schema_json())
+        assert dump["tags"] == tag_vocabulary()
 
     def test_object_unknown_and_array_number_are_valid_ts_tags(self) -> None:
         # These two were legal shape leaves but absent from the old

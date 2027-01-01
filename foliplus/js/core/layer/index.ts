@@ -332,16 +332,16 @@ export type {
   CapTier,
   LayerCapabilities,
   LayerCarrierProbe,
-  RegisterLayerOpts,
+  RegisterLayerOptions,
 } from "./runtime/type.js";
 export type { LayerMutation } from "./runtime/type.js";
 export type {
   CanvasHandle,
-  CreateCanvasOpts,
+  CreateCanvasOptions,
   ColorHandle,
-  CreateColorOpts,
+  CreateColorOptions,
   LayersHandle,
-  CreateLayersOpts,
+  CreateLayersOptions,
   SurfaceHandle,
 } from "./runtime/type.js";
 export type {
