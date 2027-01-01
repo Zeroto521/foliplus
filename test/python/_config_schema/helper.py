@@ -29,7 +29,6 @@ from foliplus._config_schema import (
     config_fields,
     derive_schema,
     derived_control_schemas,
-    render_ts_type,
     serialize_schema_json,
     validate_shape,
 )

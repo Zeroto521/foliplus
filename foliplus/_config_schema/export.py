@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import dataclasses
 import hashlib
 import json
 from collections import deque
+from collections.abc import Callable, Iterable
+from enum import StrEnum
 from functools import cache
 from typing import TYPE_CHECKING, Any
 
@@ -17,6 +20,128 @@ from .wire import wire_key, wire_value
 
 if TYPE_CHECKING:
     from ..BaseControl import BaseControl
+
+
+_SKIP = object()
+
+
+class FieldSpecKey(StrEnum):
+    """The ``FieldSpec`` metadata-key vocabulary of the schema dump.
+
+    Every key a dump field entry can carry — the emitted keys, in dump order,
+    followed by the two ``FieldSpec`` attributes the dump deliberately drops
+    (:data:`_DROPPED`). A member is a ``str`` subclass, so it equals its wire
+    spelling and serializes as that string in the JSON dump; the dump is
+    byte-identical to the former bare-string keys.
+    """
+
+    TS = "ts"
+    OPTIONAL = "optional"
+    NULLABLE = "nullable"
+    DYNAMIC = "dynamic"
+    VALUES = "values"
+    VALUE_DICT = "value_dict"
+    NOTE = "note"
+    DEFAULT = "default"
+    SHAPE = "shape"
+    NAME = "name"
+    ITEM = "item"
+    CONFIG_KEY = "config_key"
+
+
+class SchemaSection(StrEnum):
+    """The top-level section keys of the schema dump payload."""
+
+    VERSION = "version"
+    TAGS = "tags"
+    COMMON = "common"
+    CONTROLS = "controls"
+
+
+# ── Declared dump emission table ───────────────────────────────────────────
+# One FieldSpec entry in the JSON dump is declared here once: each row is
+# ``(key, getter)``, where the getter returns the value to emit or ``_SKIP``
+# to omit that key from the entry. The row order *is* the key order of every
+# field entry in the dump (serialized with ``sort_keys=False``), so
+# reordering rows reorders the bytes — a contract change that moves the
+# schema fingerprint and the generated ``config-schema.ts``.
+#
+# Completeness is guarded by
+# ``test/python/_config_schema/test_export.py::TestEmissionTable``: every
+# ``FieldSpec`` dataclass attribute must appear either as a row key here or
+# in :data:`_DROPPED`, so adding an attribute to ``FieldSpec`` fails the
+# suite until the dump contract is updated explicitly (emit it, or drop it
+# with a reason).
+_EMITTED: tuple[tuple[FieldSpecKey, Callable[[FieldSpec], Any]], ...] = (
+    # Required metadata: always present, even when false.
+    (FieldSpecKey.TS, lambda spec: spec.ts),
+    (FieldSpecKey.OPTIONAL, lambda spec: spec.optional),
+    (FieldSpecKey.NULLABLE, lambda spec: spec.nullable),
+    (FieldSpecKey.DYNAMIC, lambda spec: spec.dynamic),
+    # Literal-union members; the tuple is emitted as a JSON list.
+    (
+        FieldSpecKey.VALUES,
+        lambda spec: list(spec.values) if spec.values is not None else _SKIP,
+    ),
+    # A value-dict field keeps its shape keys snake_case on the wire (the
+    # author chose those names); emitted so the case guard can skip the wire
+    # conversion for exactly this field.
+    (FieldSpecKey.VALUE_DICT, lambda spec: True if spec.value_dict else _SKIP),
+    # Empty note means no comment in the generated TS.
+    (FieldSpecKey.NOTE, lambda spec: spec.note if spec.note else _SKIP),
+    # UNSET means "no default declared — omit from the fixture".
+    (
+        FieldSpecKey.DEFAULT,
+        lambda spec: spec.default if spec.default is not UNSET else _SKIP,
+    ),
+    # A shape's named keys are the nested wire keys the TS side reads
+    # (``data[].is_shown``, ``fill_author.per_feature``), so they are walked
+    # through wire_value to the camelCase form — except for a value-dict field
+    # (provider_config), whose keys are author-chosen names and keep the
+    # declared snake_case spelling.
+    (
+        FieldSpecKey.SHAPE,
+        lambda spec: (
+            wire_value(spec.shape, skip=spec.value_dict)
+            if spec.shape is not None
+            else _SKIP
+        ),
+    ),
+    # The alias name is a TS type name (PascalCase), never a wire key, so
+    # wire_key is a no-op here — applied unconditionally so the two exits of
+    # the contract stay in lockstep.
+    (
+        FieldSpecKey.NAME,
+        lambda spec: wire_key(spec.name) if spec.name is not None else _SKIP,
+    ),
+)
+
+# ``FieldSpec`` attributes deliberately kept out of the dump, with the reason
+# each is dropped. The completeness guard unions these with the emitted keys
+# and asserts the union is exactly the ``FieldSpec`` dataclass field set.
+_DROPPED: dict[FieldSpecKey, str] = {
+    # Legacy array-item tag: kept on the dataclass for extensibility, but no
+    # generator consumes it (most arrays are array_string).
+    FieldSpecKey.ITEM: "legacy, unused by the generators",
+    # Consumed by derive_schema: names the CONFIG key a constructor parameter
+    # is emitted under; it is not part of the wire dump.
+    FieldSpecKey.CONFIG_KEY: "consumed by derive_schema into the CONFIG key",
+}
+
+# The FieldSpec metadata-key vocabulary a schema dump may carry: the payload
+# ``version`` plus every emitted FieldSpec key and every deliberately dropped
+# attribute name. Derived from the two tables above, so it is the single source
+# for ``script/check/config_key_style.py`` (which lazily imports it on its
+# ``--dump`` path). ``config_key`` never appears in the dump; keeping it in the
+# vocabulary is harmless because the checker only exempts those keys from the
+# payload case rules.
+DUMP_META_KEYS: frozenset[str] = frozenset(
+    {
+        SchemaSection.VERSION.value,
+        *(key.value for key, _ in _EMITTED),
+        *(key.value for key in _DROPPED),
+    }
+)
 
 
 def all_subclasses(base: type) -> list[type]:
@@ -93,14 +218,48 @@ def collect_named_types(*schemas: ControlSchema) -> set[str]:
     return {spec.name for schema in schemas for spec in schema.values() if spec.name}
 
 
+def emitted_field_keys() -> frozenset[str]:
+    """The ``FieldSpec`` attribute names the dump emits (the table's keys)."""
+    return frozenset(key.value for key, _ in _EMITTED)
+
+
+def uncovered_fieldspec_fields(declared: Iterable[str]) -> set[str]:
+    """FieldSpec attributes the dump would lose or over-claim for ``declared``.
+
+    ``declared`` is the set of keys an emission table claims to emit; the
+    result is the symmetric difference between that claim and the
+    ``FieldSpec`` dataclass attributes minus :data:`_DROPPED`. It is empty
+    exactly when the table emits every non-dropped attribute and nothing
+    else — i.e. when ``FieldSpec`` and the dump contract agree:
+
+    * a real attribute absent from both ``declared`` and :data:`_DROPPED`
+      would be silently lost from the dump;
+    * a declared key that is not a real attribute is a phantom row.
+
+    Reflection over :func:`dataclasses.fields` makes the guard fail on a new
+    ``FieldSpec`` attribute until it is emitted or dropped with a reason.
+    """
+    field_names = {field.name for field in dataclasses.fields(FieldSpec)}
+    dropped = {key.value for key in _DROPPED}
+    return (field_names - dropped) ^ set(declared)
+
+
 def serialize_schema_fields(schema: ControlSchema) -> dict[str, dict[str, Any]]:
     """Convert one ControlSchema to a JSON-friendly dict of field dicts.
 
-    Drops the Python-only ``item`` field the generators don't need; ``note`` is
-    kept so the generated TS carries docstrings. ``shape`` and ``name`` are
-    emitted when set: they carry the descriptor the generator needs to emit a
-    named alias in ``config-schema.ts``, and the field's TS type renders as
-    the name.
+    Each field entry is produced by the declared emission table
+    :data:`_EMITTED`: one row per output key, in output-key order, whose
+    getter returns the value to emit or ``_SKIP`` to omit the key. The table
+    is the single source of both which keys appear and in what order; adding
+    a ``FieldSpec`` attribute without a row (or a :data:`_DROPPED` entry)
+    fails ``test/python/_config_schema/test_export.py``.
+
+    ``item`` is deliberately dropped (legacy, unused); ``config_key`` is
+    consumed by derive into the CONFIG name / ``field.mapping`` and never
+    reaches the wire dump. ``note`` is kept so the generated TS carries
+    docstrings. ``shape`` and ``name`` are emitted when set: they carry the
+    descriptor the generator needs to emit a named alias in
+    ``config-schema.ts``, and the field's TS type renders as the name.
 
     The top-level key of each entry is the wire name the TS side reads, so it
     is mapped through :func:`wire_key` (snake_case → camelCase). The entry's
@@ -110,36 +269,11 @@ def serialize_schema_fields(schema: ControlSchema) -> dict[str, dict[str, Any]]:
     """
     out: dict[str, dict[str, Any]] = {}
     for name, spec in schema.items():
-        entry: dict[str, Any] = {
-            "ts": spec.ts,
-            "optional": spec.optional,
-            "nullable": spec.nullable,
-            "dynamic": spec.dynamic,
+        out[wire_key(name)] = {
+            key.value: value
+            for key, get in _EMITTED
+            if (value := get(spec)) is not _SKIP
         }
-        if spec.values is not None:
-            entry["values"] = list(spec.values)
-        if spec.value_dict:
-            # A value-dict field keeps its shape keys snake_case on the wire
-            # (the author chose those names); emitted so the case guard can
-            # skip the wire conversion for exactly this field.
-            entry["value_dict"] = True
-        if spec.note:
-            entry["note"] = spec.note
-        if spec.default is not UNSET:
-            entry["default"] = spec.default
-        if spec.shape is not None:
-            # A shape's named keys are the nested wire keys the TS side reads
-            # (``data[].is_shown``, ``fill_author.per_feature``), so they are
-            # walked through wire_value to the camelCase form — except for a
-            # value-dict field (provider_config), whose keys are author-chosen
-            # names and keep the declared snake_case spelling.
-            entry["shape"] = wire_value(spec.shape, skip=spec.value_dict)
-        if spec.name is not None:
-            # The alias name is a TS type name (PascalCase), never a wire key,
-            # so wire_key is a no-op here — applied unconditionally so the
-            # two exits of the contract stay in lockstep.
-            entry["name"] = wire_key(spec.name)
-        out[wire_key(name)] = entry
     return out
 
 
@@ -173,14 +307,14 @@ def serialize_schema_json() -> str:
     """
     control_schemas = derived_control_schemas(foliplus.BaseControl)
     payload = {
-        "version": 1,
+        SchemaSection.VERSION: 1,
         # The tag-render and import tables the JS generator consumes. Carried
         # in the dump so script/build/emit-config-schema.mjs reads them from
         # here (Python single source) instead of hand-writing a mirror. See
         # tag_vocabulary for the four entries.
-        "tags": tag_vocabulary(),
-        "common": serialize_schema_fields(COMMON_SCHEMA),
-        "controls": {
+        SchemaSection.TAGS: tag_vocabulary(),
+        SchemaSection.COMMON: serialize_schema_fields(COMMON_SCHEMA),
+        SchemaSection.CONTROLS: {
             name: serialize_schema_fields(schema) for name, schema in control_schemas
         },
     }
