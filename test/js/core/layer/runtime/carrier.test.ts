@@ -551,7 +551,7 @@ describe("unknown third-party layers (real Leaflet)", () => {
     surface.materialize();
 
     expect(surface.capabilities.opacity).toBe("none");
-    expect(surface.capabilities.relocatable).toBe(false);
+    expect(surface.capabilities.isRelocatable).toBe(false);
     expect(surface.setZ(700)).toBe(true); // panes still price the slot
     map.remove();
   });
@@ -568,7 +568,7 @@ describe("unknown third-party layers (real Leaflet)", () => {
     surface.materialize();
 
     expect(surface.capabilities.opacity).toBe("pane");
-    expect(surface.capabilities.relocatable).toBe(true);
+    expect(surface.capabilities.isRelocatable).toBe(true);
     map.remove();
   });
 
@@ -587,7 +587,7 @@ describe("unknown third-party layers (real Leaflet)", () => {
     surface.materialize();
 
     expect(surface.capabilities.opacity).toBe("pane");
-    expect(surface.capabilities.relocatable).toBe(true);
+    expect(surface.capabilities.isRelocatable).toBe(true);
     map.remove();
   });
 
@@ -612,7 +612,7 @@ describe("unknown third-party layers (real Leaflet)", () => {
     surface.materialize();
 
     expect(surface.capabilities.opacity).toBe("none");
-    expect(surface.capabilities.relocatable).toBe(false);
+    expect(surface.capabilities.isRelocatable).toBe(false);
     map.remove();
   });
 

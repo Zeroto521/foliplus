@@ -26,7 +26,7 @@ vi.mock("#control/ExportControl/util.js", async () => {
 afterEach(() => {
   vi.restoreAllMocks();
 });
-type MockCtx = CanvasRenderingContext2D & {
+type MockContext = CanvasRenderingContext2D & {
   drawImage: { mock: { calls: any[][] } };
   fillText: { mock: { calls: any[][] } };
 };
@@ -65,7 +65,7 @@ describe("renderMarkers", () => {
     stubLoad();
     await renderMarkers(makeRenderer().container, positionedRC(1000, 1000, ctx), [el]);
     expect(ctx.drawImage).toHaveBeenCalledTimes(1);
-    const [, sx, sy, sw, sh] = (ctx as MockCtx).drawImage.mock.calls[0];
+    const [, sx, sy, sw, sh] = (ctx as MockContext).drawImage.mock.calls[0];
     expect(sx).toBeCloseTo(16);
     expect(sy).toBeCloseTo(8);
     expect(sw).toBeCloseTo(80);
@@ -91,7 +91,7 @@ describe("renderMarkers", () => {
     stubLoad();
     await renderMarkers(makeRenderer().container, positionedRC(1000, 1000, ctx), [el]);
     expect(ctx.drawImage).toHaveBeenCalledTimes(1);
-    const [, sx, sy, sw, sh] = (ctx as MockCtx).drawImage.mock.calls[0];
+    const [, sx, sy, sw, sh] = (ctx as MockContext).drawImage.mock.calls[0];
     expect(sx).toBeCloseTo(4);
     expect(sy).toBeCloseTo(2);
     expect(sw).toBeCloseTo(20);
@@ -118,7 +118,7 @@ describe("renderMarkers", () => {
     stubLoad();
     await renderMarkers(makeRenderer().container, positionedRC(1000, 1000, ctx), [el]);
     expect(ctx.drawImage).toHaveBeenCalledTimes(1);
-    const [, sx, , sw, sh] = (ctx as MockCtx).drawImage.mock.calls[0];
+    const [, sx, , sw, sh] = (ctx as MockContext).drawImage.mock.calls[0];
     expect(sx).toBeCloseTo(108);
     expect(sw).toBeCloseTo(35);
     expect(sh).toBeCloseTo(45);

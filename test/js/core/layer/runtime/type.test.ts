@@ -13,7 +13,7 @@ describe("runtime/type capability contract", () => {
         "label",
         "markerColor",
         "opacity",
-        "relocatable",
+        "isRelocatable",
         "size",
         "stroke",
         "visibility",
@@ -31,7 +31,7 @@ describe("runtime/type capability contract", () => {
       zoomRange: CAP_TIER.NONE,
       visibility: CAP_TIER.NATIVE,
       label: CAP_TIER.NONE,
-      relocatable: false,
+      isRelocatable: false,
       bounds: false,
     });
   });
@@ -51,7 +51,7 @@ describe("runtime/type capability contract", () => {
       expect(CLUSTER_CAPABILITIES[axis]).toBe(CAP_TIER.NONE);
     }
     expect(CLUSTER_CAPABILITIES.visibility).toBe(CAP_TIER.NATIVE);
-    expect(CLUSTER_CAPABILITIES.relocatable).toBe(false);
+    expect(CLUSTER_CAPABILITIES.isRelocatable).toBe(false);
     expect(CLUSTER_CAPABILITIES.bounds).toBe(false);
   });
 

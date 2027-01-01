@@ -104,6 +104,20 @@ const ADJECTIVE_NAMES = new Set([
   "busy",
   "idle",
   "quiet",
+  // Adjective leaks reviewed in the 2027-01-01 AST pass (renamed to
+  // isX / shouldX; the table keeps future bare uses RED).
+  "custom",
+  "draggable",
+  "final",
+  "immediate",
+  "inline",
+  "lossy",
+  "multiple",
+  "original",
+  "present",
+  "relocatable",
+  "same",
+  "silent",
   // Irregular past participles (no -ed/-ing suffix).
   "shown",
   "hidden",
@@ -136,6 +150,7 @@ const ADJECTIVE_NAMES = new Set([
   "inView",
   "onScreen",
   "outOfBounds",
+  "lightFace",
 ]);
 
 /** True when a non-compliant bool name is a bare adjective or participle —

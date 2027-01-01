@@ -276,7 +276,7 @@ describe("applyValueStroke", () => {
   });
 
   it("keeps the author's stroke flag for a leaf outside the value reach", () => {
-    // commitStyleDimMerged with lightFace=false re-derives the author's
+    // commitStyleDimMerged with shouldLightFace=false re-derives the author's
     // face: the stroke flag comes back, not a forced-on bit.
     installChroma(["#ff0000"]);
     const leaf = makeLeaf(

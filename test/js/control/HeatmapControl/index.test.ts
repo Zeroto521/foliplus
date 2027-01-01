@@ -59,7 +59,7 @@ class MockMap {
           const stub: CanvasStub = {
             id: "heatmap-canvas",
             element: document.createElement("canvas"),
-            ctx: null,
+            context: null,
             register: vi.fn(),
             unregister: vi.fn(),
             setVisible: vi.fn(),

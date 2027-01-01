@@ -44,7 +44,7 @@ fixtures => {
     name: "DisplayNone Canvas",
   });
   cvs.register();
-  const ctx = cvs.ctx;
+  const ctx = cvs.context;
   const cx = 0.4 * cvs.canvas.width;
   const cy = 0.4 * cvs.canvas.height;
   const sz = 0.2 * cvs.canvas.width;

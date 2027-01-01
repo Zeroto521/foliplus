@@ -177,10 +177,10 @@ const applyValueFillToLayer = (ui: LayerUI, layerId: string): void => {
 const applySolidFillToLayer = (
   ui: LayerUI,
   layerId: string,
-  original: boolean,
+  isOriginal: boolean,
 ): void => {
   const layerInfo = ui.c.layerRegistry.get(layerId);
-  const solid = !original;
+  const solid = !isOriginal;
   // SOLID owns exactly one color. When no FILL_COLOR intent exists the base
   // color is the layer's authored base — NOT each leaf's captured author bag,
   // which for a per-feature layer holds a different color per leaf (restoring
@@ -198,7 +198,7 @@ const applySolidFillToLayer = (
     (deriveSolidBase
       ? solidColorOf(ui, layerId, FACE.FILL, { excludeBasemap: true })
       : undefined);
-  const color = original ? undefined : solidColor;
+  const color = isOriginal ? undefined : solidColor;
   // An opacity override rides BOTH modes (#953): even in ORIGINAL the user's
   // transparency is a real face the map must paint (the color stays the
   // author's). The original-guard would silently drop an

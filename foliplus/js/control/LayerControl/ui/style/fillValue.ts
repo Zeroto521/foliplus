@@ -1,5 +1,5 @@
 // control/LayerControl/ui/style/fillValue — value-based fill: bins, colors and classification
-// Value-based fill rendering and its editable "按值着色 / Color by value" UI — the
+// Value-based fill rendering and its editable "Color by Value" UI — the
 // FILL declaration and the value mode's presentation share this file. The paint
 // engine (the shared by-value mode) lives in valuePaint.ts.
 import { INTENT, getIntent } from "../intent.js";

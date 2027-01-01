@@ -5,9 +5,9 @@ import { assertCompatible } from "#core/lifecycle/index.js";
 const expectedVersion = "2.0.0";
 const expectedSchema = "bbbbbbbbbbbb";
 
-const host = (version?: string, schema?: string, onError = vi.fn()) => ({
+const host = (version?: string, runtimeFingerprint?: string, onError = vi.fn()) => ({
   version,
-  schema,
+  runtimeFingerprint,
   onError,
 });
 
@@ -95,6 +95,25 @@ describe("assertCompatible", () => {
     expect(String(warn.mock.calls[0][0])).toContain(expectedSchema);
     expect(String(warn.mock.calls[0][0])).toContain("aaaaaaaaaaaa");
     expect(onError).toHaveBeenCalledWith("component", expect.any(Error));
+  });
+
+  it("reports a default-host mismatch through window.foliplus", () => {
+    const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    const onError = vi.fn();
+    vi.stubGlobal("foliplus", {
+      version: expectedVersion,
+      runtimeFingerprint: "aaaaaaaaaaaa",
+      onError,
+    });
+    try {
+      assertCompatible("DefaultHostMismatchControl", expectedVersion, expectedSchema);
+      assertCompatible("DefaultHostMismatchControl", expectedVersion, expectedSchema);
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(onError).toHaveBeenCalledTimes(1);
+    expect(String(warn.mock.calls[0][0])).toContain("aaaaaaaaaaaa");
   });
 
   it("reports a mismatching component name only once per page", () => {

@@ -313,8 +313,8 @@ class LayerUI implements LayerUISurface {
   saveFoldState() {
     return saveFoldState(this);
   }
-  setVisibleIntent(id: string, isVisible: boolean, persist: boolean = true) {
-    return setVisibleIntent(this, id, isVisible, persist);
+  setVisibleIntent(id: string, isVisible: boolean, shouldPersist: boolean = true) {
+    return setVisibleIntent(this, id, isVisible, shouldPersist);
   }
   saveState() {
     return saveState(this);

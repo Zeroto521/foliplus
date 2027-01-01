@@ -200,7 +200,7 @@ describe("HeatmapManager — export event subscriptions", () => {
     const destroySpy = vi.fn();
     m.overlay = {
       canvas: {},
-      ctx: null,
+      context: null,
       register: vi.fn(),
       unregister: vi.fn(),
       setVisible: vi.fn(),

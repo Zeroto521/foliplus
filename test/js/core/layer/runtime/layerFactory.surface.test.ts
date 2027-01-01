@@ -65,7 +65,7 @@ describe("LayerFactory", () => {
       expect(Object.keys(wrapperApi).sort()).toEqual(
         Object.keys({
           canvas: c.canvas,
-          ctx: c.ctx,
+          context: c.context,
           resize: c.resize,
           getSize: c.getSize,
           updatePosition: c.updatePosition,
@@ -109,7 +109,7 @@ describe("LayerFactory", () => {
       expect(c.canvas).toBeInstanceOf(HTMLCanvasElement);
       expect(c.canvas.classList).toContain("foliplus-canvas-layer");
       expect(c.canvas.classList).toContain("custom");
-      expect(c.ctx).not.toBeNull();
+      expect(c.context).not.toBeNull();
       expect(handle.dispose).toBeDefined();
       handle.register();
       expect(registerLayer).toHaveBeenCalledWith(

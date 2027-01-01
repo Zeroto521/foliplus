@@ -83,7 +83,7 @@ const syncZoomRangeRow = (
 
   const slider = sliderOfRow(row);
   if (slider) {
-    slider.setValue([min, max], { silent: true });
+    slider.setValue([min, max], { isSilent: true });
     slider.setMarks([
       { at: mapMin, tone: "limit" },
       { at: mapMax, tone: "limit" },

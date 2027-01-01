@@ -45,7 +45,7 @@ describe("presence commands", () => {
       {
         kind: COMMAND_TYPES.PRESENT,
         input: { id: "a", role: "overlay", folder: null },
-        opts: { persist: "auto", force: true },
+        options: { persistMode: "auto", force: true },
       },
       ports,
     );
@@ -70,7 +70,7 @@ describe("presence commands", () => {
       {
         kind: COMMAND_TYPES.PRESENT,
         input: { id: "a", role: "overlay", folder: "Ops", baseInsert: "bottom" },
-        opts: { persist: "auto", force: true },
+        options: { persistMode: "auto", force: true },
       },
       ports,
     );
@@ -96,7 +96,7 @@ describe("presence commands", () => {
       {
         kind: COMMAND_TYPES.PRESENT,
         input: { id: "a", role: "overlay", folder: null },
-        opts: { persist: "auto", force: true },
+        options: { persistMode: "auto", force: true },
       },
       ports,
     );
@@ -111,7 +111,7 @@ describe("presence commands", () => {
       {
         kind: COMMAND_TYPES.PRESENT,
         input: { id: "a", role: "overlay", folder: "Other" },
-        opts: { persist: "auto" },
+        options: { persistMode: "auto" },
       },
       ports,
     );
@@ -129,7 +129,7 @@ describe("presence commands", () => {
       {
         kind: COMMAND_TYPES.REQUEST_DELETE,
         input: { id: "a" },
-        opts: { persist: "auto" },
+        options: { persistMode: "auto" },
       },
       ports,
     );
@@ -141,7 +141,7 @@ describe("presence commands", () => {
     const current = layer();
     const { ports, calls } = portsFor(current);
     dispatchCommand(
-      { kind: COMMAND_TYPES.ABSENT, opts: { persist: false, force: true } },
+      { kind: COMMAND_TYPES.ABSENT, options: { persistMode: false, force: true } },
       ports,
     );
     expect(calls).toEqual([
@@ -153,7 +153,7 @@ describe("presence commands", () => {
     ]);
     const again = portsFor(current);
     dispatchCommand(
-      { kind: COMMAND_TYPES.ABSENT, opts: { persist: false } },
+      { kind: COMMAND_TYPES.ABSENT, options: { persistMode: false } },
       again.ports,
     );
     expect(again.calls).toEqual([]);
@@ -166,7 +166,7 @@ describe("presence commands", () => {
       {
         kind: COMMAND_TYPES.REQUEST_DELETE,
         input: { id: "missing" },
-        opts: { persist: "auto", force: true },
+        options: { persistMode: "auto", force: true },
       },
       ports,
     );
@@ -180,7 +180,7 @@ describe("presence commands", () => {
     const cmd: Command = {
       kind: COMMAND_TYPES.MOVE,
       doc: next,
-      opts: { persist: true },
+      options: { persistMode: true },
     };
     const outcome = dispatchCommand(cmd, ports);
     expect(outcome.ok).toBe(true);
@@ -195,7 +195,7 @@ describe("presence commands", () => {
       asDouble<Command>({
         kind: "legacy-unknown",
         doc: current,
-        opts: { persist: false, force: true },
+        options: { persistMode: false, force: true },
       }),
       ports,
     );
@@ -213,7 +213,7 @@ describe("presence commands", () => {
       {
         kind: COMMAND_TYPES.MOVE,
         doc: asDouble<OrderDoc>({ nodes: { bad: 1 } }),
-        opts: { persist: false },
+        options: { persistMode: false },
       },
       ports,
     );
@@ -230,7 +230,7 @@ describe("presence commands", () => {
     const outcome = dispatchCommand(
       asDouble<Command>({
         kind: COMMAND_TYPES.ABSENT,
-        opts: { persist: "bad", force: true },
+        options: { persistMode: "bad", force: true },
       }),
       ports,
     );

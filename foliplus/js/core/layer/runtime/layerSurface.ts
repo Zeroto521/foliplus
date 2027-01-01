@@ -67,7 +67,7 @@ const isChildBearing = (node: PinnableNode): boolean =>
 interface SurfaceDeclaration {
   layer: L.Layer | null;
   kind: LayerKind;
-  custom: boolean;
+  isCustom: boolean;
   paneName: string | null;
   hasCanvas: boolean;
   /** Whether the declaration names a color fill. Presence, not value: a color
@@ -247,7 +247,7 @@ class LayerSurface implements LayerSurfaceContract {
     this.surfaceDecl = {
       layer,
       kind: kindOf(opts),
-      custom: opts.custom !== undefined,
+      isCustom: opts.custom !== undefined,
       paneName: declared,
       hasCanvas: opts.hasCanvas === true,
       color: opts.color != null,
@@ -712,7 +712,7 @@ class LayerSurface implements LayerSurfaceContract {
     return (
       this.surfaceDecl.layer === opts.layer &&
       this.surfaceDecl.kind === kindOf(opts) &&
-      this.surfaceDecl.custom === (opts.custom !== undefined) &&
+      this.surfaceDecl.isCustom === (opts.custom !== undefined) &&
       this.surfaceDecl.paneName === this.normalizeDeclared(opts.paneName) &&
       this.surfaceDecl.hasCanvas === Boolean(opts.hasCanvas) &&
       this.surfaceDecl.color === (opts.color != null) &&
@@ -890,7 +890,7 @@ class LayerSurface implements LayerSurfaceContract {
     const hasContentPane = this.panes.some(pane => pane.name === contentPaneName);
     const paneCarrier = hasContentPane && probe.migratable !== "mixed";
     this.capabilities.opacity = paneCarrier ? CAP_TIER.PANE : CAP_TIER.NONE;
-    this.capabilities.relocatable = paneCarrier;
+    this.capabilities.isRelocatable = paneCarrier;
   }
 
   /** The four-question probe for the current tree, reused within one dirty
@@ -920,7 +920,7 @@ class LayerSurface implements LayerSurfaceContract {
       // reach, so the surface stops promising pane coverage (the UI hides
       // the write that would have lied) before logging the violation.
       this.capabilities.opacity = CAP_TIER.NONE;
-      this.capabilities.relocatable = false;
+      this.capabilities.isRelocatable = false;
       // Keep the original error as detail: its message may already carry a
       // logger prefix of its own, and embedding it in this prefix would print
       // `[LayerSurface] [carrier] ...` - two attributions for one failure.

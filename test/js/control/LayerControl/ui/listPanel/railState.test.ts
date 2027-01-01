@@ -37,7 +37,7 @@ const row = (key: string, overrides: Partial<RailRow> = {}): RailRow => {
     depth: 1,
     isLastSibling: true,
     isHidden: false,
-    draggable: true,
+    isDraggable: true,
     canFold: false,
     // Production fills this from the one derivation; a fixture that overrides it
     // is testing the consumer, not the derivation.
@@ -57,19 +57,19 @@ const applyEvents = (
   );
 
 const nestedRows: readonly RailRow[] = [
-  row("role:overlay", { kind: ROW_KIND.ROLE, draggable: false }),
+  row("role:overlay", { kind: ROW_KIND.ROLE, isDraggable: false }),
   row("group:g1", {
     kind: ROW_KIND.GROUP,
     depth: 1,
     isLastSibling: false,
-    draggable: true,
+    isDraggable: true,
     canFold: true,
   }),
   row("group:g2", {
     kind: ROW_KIND.GROUP,
     depth: 1,
     isLastSibling: true,
-    draggable: true,
+    isDraggable: true,
     canFold: true,
   }),
   row("layer:a", { parentKey: "group:g1", depth: 2, isLastSibling: true }),
@@ -238,7 +238,7 @@ describe("rail state reducer", () => {
   });
 
   it("ignores drag start for a row without drag capability", () => {
-    const rows = [row("read-only", { draggable: false })];
+    const rows = [row("read-only", { isDraggable: false })];
     const initial = createRailInteractionState();
     expect(
       reduceRailInteraction(rows, initial, {
@@ -1097,7 +1097,7 @@ describe("inside containment is derived from the kind descriptor", () => {
       depth: 1,
       isLastSibling: true,
       isHidden: false,
-      draggable: true,
+      isDraggable: true,
       canFold: false,
       canContain: [],
     };
@@ -1110,7 +1110,7 @@ describe("inside containment is derived from the kind descriptor", () => {
       depth: 1,
       isLastSibling: true,
       isHidden: false,
-      draggable: true,
+      isDraggable: true,
       canFold: false,
     };
     expect(missing.canContain).toEqual([]);

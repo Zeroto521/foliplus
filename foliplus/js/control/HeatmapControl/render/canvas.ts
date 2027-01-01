@@ -126,7 +126,7 @@ const redrawHeatmap = (m: HeatmapManager) => {
   } else {
     m.overlay.canvas.style.opacity = "";
   }
-  const ctx = m.overlay.ctx;
+  const ctx = m.overlay.context;
   if (!ctx) return;
   const container = m.map.getContainer();
   const dpr = window.devicePixelRatio || 1;

@@ -82,6 +82,31 @@ describe("readVocab — the dump's tags section consumption", () => {
       /tags\.foreignTags/,
     );
   });
+
+  it("RED: a shape leaf missing from the render tables is rejected loudly", () => {
+    // shapePrimitives and renders are two views of one vocabulary; a leaf
+    // named in one table only would let the shape renderer and the field
+    // renderer disagree about a tag. The dump's own tables always pass (they
+    // are derived from the same ShapeTag members), so this only fires on a
+    // hand-edited or half-merged dump.
+    const { bool: _omitted, ...renders } = TAG_SECTION.renders;
+    expect(() => readVocab({ tags: { ...TAG_SECTION, renders } })).toThrow(
+      /tags\.shapePrimitives\[bool\] has no matching entry/,
+    );
+  });
+
+  it("RED: a shape leaf whose render disagrees with renders is rejected loudly", () => {
+    expect(() =>
+      readVocab({
+        tags: {
+          ...TAG_SECTION,
+          shapePrimitives: { ...TAG_SECTION.shapePrimitives, bool: "Boolean" },
+        },
+      }),
+    ).toThrow(
+      /tags\.shapePrimitives\[bool\] renders to "Boolean" but the tag render table maps bool to "boolean"/,
+    );
+  });
 });
 
 describe("the emitter reads renders and imports from the dump, not a JS constant", () => {
@@ -118,9 +143,13 @@ describe("the emitter reads renders and imports from the dump, not a JS constant
   it(
     "RED: a changed render in the dump reaches the output instead of a JS constant",
     async () => {
+      // Both views of the tag change together: the dump's tables are checked
+      // against each other by readVocab, so a render that differs between
+      // shapePrimitives and renders is rejected as inconsistent.
       const tags = {
         ...TAG_SECTION,
         renders: { ...TAG_SECTION.renders, bool: "CustomBool" },
+        shapePrimitives: { ...TAG_SECTION.shapePrimitives, bool: "CustomBool" },
       };
       const text = await buildConfigSchema(dump(tags), TEST_FP, readVocab({ tags }));
       expect(text).toContain("flag: CustomBool;");

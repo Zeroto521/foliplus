@@ -10,7 +10,7 @@ const TEST_FP = "aaaaaaaaaaaa";
 
 describe("literal and note escaping", () => {
   it(
-    "JSON-escapes union literal values and closes a note's block comment safely",
+    "JSON-escapes union literal values and keeps a note's comment terminator out of the JSDoc",
     async () => {
       const hostile = {
         version: 1,
@@ -46,7 +46,11 @@ describe("literal and note escaping", () => {
       // backslash literal keeps its JSON escape.
       expect(text).toMatch(/mode\?: (?:'a"b'|"a\\"b") \| "c\\\\d";/);
       expect(text).toMatch(/type Mode = (?:'a"b'|"a\\"b") \| "c\\\\d";/);
-      expect(text).toContain("*\\/");
+      // A note containing a closing block-comment terminator falls back to a
+      // `//` line comment: the note text stays intact and the generated file
+      // carries no visible escape backslash.
+      expect(text).toContain(`// ${"x".repeat(60)} */ still the note`);
+      expect(text).not.toContain("*\\/");
     },
     SLOW,
   );

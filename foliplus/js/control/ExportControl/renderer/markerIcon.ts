@@ -44,7 +44,7 @@ const renderIconBackgrounds = (
   rc: RenderContext,
   markerRoots: HTMLElement[],
 ): void => {
-  const { ctx, rect, scale, contRect, cw, ch } = rc;
+  const { context: ctx, rect, scale, contRect, cw, ch } = rc;
   const painted = (rc.paintedBackgrounds ??= new WeakSet<HTMLElement>());
   for (const root of markerRoots) {
     if (root.matches(CONST.SEL.LABEL)) continue;
@@ -109,7 +109,7 @@ const renderFontAwesome = async (
   rc: RenderContext,
   markerRoots: HTMLElement[],
 ): Promise<void> => {
-  const { ctx, rect, scale, contRect, cw, ch } = rc;
+  const { context: ctx, rect, scale, contRect, cw, ch } = rc;
 
   for (const root of markerRoots) {
     const r = root.getBoundingClientRect();
@@ -180,7 +180,7 @@ const renderTextLabels = async (
   rc: RenderContext,
   markerRoots: HTMLElement[],
 ): Promise<void> => {
-  const { ctx, rect, scale, contRect, cw, ch } = rc;
+  const { context: ctx, rect, scale, contRect, cw, ch } = rc;
 
   for (const root of markerRoots) {
     const textEl = (root.querySelector(CONST.SEL.LABEL) ?? root) as HTMLElement;

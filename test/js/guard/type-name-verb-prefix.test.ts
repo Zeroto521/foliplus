@@ -78,16 +78,17 @@ const OPERATION_VERBS = [
 
 /** The suffixes an operation product type must carry: what the operation
  *  produced. A verb-prefixed name ending in one of these is a product; one
- *  ending in anything else is an action masquerading as a type. */
+ *  ending in anything else is an action masquerading as a type. The
+ *  abbreviated Opts/Ctx suffixes are no longer accepted: the abbreviation
+ *  decision spells those products Options/Context (guarded by
+ *  abbreviated-type-name). */
 const PRODUCT_SUFFIXES = [
-  "Opts",
   "Options",
   "Result",
   "Context",
   "Outcome",
   "Failure",
   "Ports",
-  "Ctx",
   "Pane",
   "Spec",
 ] as const;
@@ -188,10 +189,12 @@ describe("type name verb prefix", () => {
 
   it("RED: a verb-prefixed type without a product suffix is reported", () => {
     expect(verbPrefixProblems(["ApplyFancyWidget"])).toContain(
-      "ApplyFancyWidget: starts with operation verb 'Apply' but carries no product suffix (Opts/Options/Result/Context/Outcome/Failure/Ports/Ctx/Pane/Spec)",
+      "ApplyFancyWidget: starts with operation verb 'Apply' but carries no product suffix (Options/Result/Context/Outcome/Failure/Ports/Pane/Spec)",
     );
-    // A product suffix passes, and an allowlisted name passes.
-    expect(verbPrefixProblems(["ApplyFancyOpts"])).toEqual([]);
+    // A full product suffix passes, and an allowlisted name passes.
+    expect(verbPrefixProblems(["ApplyFancyOptions"])).toEqual([]);
+    // The abbreviated suffixes no longer count as products.
+    expect(verbPrefixProblems(["ApplyFancyOpts"])).toHaveLength(1);
     expect(verbPrefixProblems(["ApplyBox"])).toEqual([]);
     // A domain-noun-prefixed name (Fold/Open/...) is not an operation product.
     expect(verbPrefixProblems(["FoldStore", "OpenSurface", "Present"])).toEqual([]);

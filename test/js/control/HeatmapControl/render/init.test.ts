@@ -125,7 +125,7 @@ describe("initScan — single-layer auto-select on first scan only", () => {
           setVisible: vi.fn(),
           hooks: { before: [], after: [] },
           canvas,
-          ctx: canvas.getContext("2d"),
+          context: canvas.getContext("2d"),
         };
       }),
     };
@@ -413,7 +413,7 @@ describe("initOverlay — the author's folder declaration reaches createCanvas",
           setVisible: vi.fn(),
           hooks: { before: [], after: [] },
           canvas,
-          ctx: canvas.getContext("2d"),
+          context: canvas.getContext("2d"),
         };
       }),
     };

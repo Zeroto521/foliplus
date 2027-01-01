@@ -7,7 +7,7 @@
   // assertions below only make sense after register.
   const shape = {
     hasCanvas: !!cvs.canvas,
-    hasCtx: !!cvs.ctx,
+    hasContext: !!cvs.context,
     hasResize: typeof cvs.resize === "function",
     hasDispose: typeof cvs.dispose === "function",
     hasUpdatePosition: typeof cvs.updatePosition === "function",

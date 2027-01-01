@@ -477,11 +477,11 @@ const exportedNames = (src: string): string[] => {
   return [...blocks, ...inline];
 };
 
-type Seam = { dim: string; module: string; fn: string };
+type Seam = { dim: string; module: string; functionName: string };
 const readSeams = (): Seam[] =>
   DIMENSION_REGISTRY.flatMap(dim =>
     "read" in dim && dim.read.module !== null
-      ? [{ dim: dim.key, module: dim.read.module, fn: dim.read.fn }]
+      ? [{ dim: dim.key, module: dim.read.module, functionName: dim.read.functionName }]
       : [],
   );
 
@@ -491,7 +491,7 @@ const unclaimed = (modules: string[], seams: Seam[]): string[] =>
 
 /** Seams whose function is not an export of the module they name. */
 const unknownFns = (seams: Seam[], exportsOf: (module: string) => string[]): Seam[] =>
-  seams.filter(seam => !exportsOf(seam.module).includes(seam.fn));
+  seams.filter(seam => !exportsOf(seam.module).includes(seam.functionName));
 
 const exportsOfModule = (module: string): string[] =>
   exportedNames(readFileSync(resolve(ROOT, DIMENSION_DIR, `${module}.ts`), "utf8"));
@@ -501,7 +501,7 @@ const exportsOfModule = (module: string): string[] =>
  *  the descriptor calling through `coreLayer.<fn>(`; the guard below pins that
  *  form so a switch to a named or direct import turns red instead of quietly
  *  changing what the spy intercepts. */
-type SpyTarget = { ident: string; fn: string };
+type SpyTarget = { ident: string; functionName: string };
 
 const BARREL_SPEC = "#core/layer/index.js";
 const DESCRIPTOR_DIR = "foliplus/js/control/LayerControl/ui/style";
@@ -512,14 +512,14 @@ const spySourceProblems = (
   sources: ReadonlyMap<string, string>,
   seams: readonly Seam[],
 ): string[] => {
-  const seamByFn = new Map(seams.map(seam => [seam.fn, seam]));
+  const seamByFn = new Map(seams.map(seam => [seam.functionName, seam]));
   const problems: string[] = [];
   for (const target of targets) {
-    if (!seamByFn.has(target.fn)) continue;
+    if (!seamByFn.has(target.functionName)) continue;
     const actual = sources.get(target.ident);
     if (actual !== BARREL_SPEC) {
       problems.push(
-        `${target.fn}: spied through ${target.ident} (${actual ?? "no namespace import"}), expected ${BARREL_SPEC}`,
+        `${target.functionName}: spied through ${target.ident} (${actual ?? "no namespace import"}), expected ${BARREL_SPEC}`,
       );
     }
   }
@@ -671,7 +671,7 @@ describe("dimension read seam", () => {
     );
     const targets: SpyTarget[] = [
       ...suite.matchAll(/vi\.spyOn\((\w+),\s*"([A-Za-z]+)"\)/g),
-    ].map(match => ({ ident: match[1], fn: match[2] }));
+    ].map(match => ({ ident: match[1], functionName: match[2] }));
     const sources = new Map(
       [...suite.matchAll(/import \* as (\w+) from "([^"]+)"/g)].map(
         match => [match[1], match[2]] as const,
@@ -679,7 +679,7 @@ describe("dimension read seam", () => {
     );
     const seams = readSeams();
     const evidence = targets.filter(target =>
-      seams.some(seam => seam.fn === target.fn),
+      seams.some(seam => seam.functionName === target.functionName),
     );
     expect(
       evidence.length,
@@ -692,12 +692,12 @@ describe("dimension read seam", () => {
       ),
     );
     expect(descriptors.size).toBeGreaterThan(0);
-    const spiedFns = [...new Set(evidence.map(target => target.fn))];
+    const spiedFns = [...new Set(evidence.map(target => target.functionName))];
     expect(namespaceCallProblems(spiedFns, descriptors)).toEqual([]);
     // Teeth: a non-barrel spy and a named/direct seam call are both reported.
     expect(
       spySourceProblems(
-        [{ ident: "sizeSeam", fn: "sizeOf" }],
+        [{ ident: "sizeSeam", functionName: "sizeOf" }],
         new Map([["sizeSeam", "#core/layer/resolve/dimension/size.js"]]),
         seams,
       ),
@@ -724,10 +724,10 @@ describe("dimension read seam", () => {
     expect(unclaimed([...readModules(), "ghost"], seams)).toEqual(["ghost"]);
     expect(
       unknownFns(
-        [...seams, { dim: "ghost", module: "opacity", fn: "ghostOf" }],
+        [...seams, { dim: "ghost", module: "opacity", functionName: "ghostOf" }],
         exportsOfModule,
       ),
-    ).toEqual([{ dim: "ghost", module: "opacity", fn: "ghostOf" }]);
+    ).toEqual([{ dim: "ghost", module: "opacity", functionName: "ghostOf" }]);
   });
 
   it("exportedNames reads inline declarations and skips type-only blocks", () => {
@@ -777,7 +777,11 @@ describe("single source", () => {
 });
 
 describe("dimension read contract", () => {
-  type ReadRow = { module: string | null; fn?: string; reason?: string };
+  type ReadRow = {
+    module: string | null;
+    functionName?: string;
+    reason?: string;
+  };
   const rows = (): { dim: string; read: ReadRow | undefined }[] =>
     DIMENSION_REGISTRY.map(row => ({
       dim: row.key,
@@ -823,8 +827,8 @@ describe("dimension read contract", () => {
         if ((read.reason ?? "").trim().length < 20) {
           problems.push(`${dim}: null read without a reason`);
         }
-      } else if (SEAMS[dim] !== read.fn) {
-        problems.push(`${dim}: unexpected seam ${read.module}/${read.fn}`);
+      } else if (SEAMS[dim] !== read.functionName) {
+        problems.push(`${dim}: unexpected seam ${read.module}/${read.functionName}`);
       }
     }
     for (const dim of Object.keys(SEAMS)) {
@@ -927,7 +931,7 @@ describe("dimension read contract", () => {
     for (const { dim, read } of rows()) {
       if (read?.module === null || read?.module === undefined) continue;
       const source = readFileSync(resolve(dir, `${read.module}.ts`), "utf8");
-      const problems = writerProblems(source, read.fn!);
+      const problems = writerProblems(source, read.functionName!);
       if (KNOWN_IMPARITIES[dim]) {
         expect(problems, `stale exception ${dim}`).not.toEqual([]);
       } else {

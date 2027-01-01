@@ -550,7 +550,7 @@ function setupWithPoints(
   m.overlay = {
     ...m.overlay,
     canvas: realCanvas,
-    ctx: realCanvas.getContext("2d"),
+    context: realCanvas.getContext("2d"),
   };
   m.pointLayers = [{ id: layerId, name: "P", extent: [], count: points.length }];
 

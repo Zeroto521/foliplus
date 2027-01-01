@@ -21,7 +21,7 @@ interface FormatSpec {
   /** File extension (no dot). */
   ext: string;
   /** Lossy codec — the single compress pass happens at write time. */
-  lossy: boolean;
+  isLossy: boolean;
   /** Routed through `downloadGeoTiff` instead of a plain blob download. */
   geotiff: boolean;
 }
@@ -233,11 +233,11 @@ const TILE_CONCURRENCY: number = detectConcurrency();
 // ============================================================================
 
 const EXPORT_FORMAT_SPEC: Record<ExportImageFormat, FormatSpec> = {
-  png: { mime: "image/png", ext: "png", lossy: false, geotiff: false },
+  png: { mime: "image/png", ext: "png", isLossy: false, geotiff: false },
   // `ext` is the historical user-visible name — `jpeg`, not `jpg`.
-  jpeg: { mime: "image/jpeg", ext: "jpeg", lossy: true, geotiff: false },
-  webp: { mime: "image/webp", ext: "webp", lossy: true, geotiff: false },
-  geotiff: { mime: "image/tiff", ext: "tif", lossy: false, geotiff: true },
+  jpeg: { mime: "image/jpeg", ext: "jpeg", isLossy: true, geotiff: false },
+  webp: { mime: "image/webp", ext: "webp", isLossy: true, geotiff: false },
+  geotiff: { mime: "image/tiff", ext: "tif", isLossy: false, geotiff: true },
 };
 
 /** Lossless mime for intermediate `toDataURL()` snapshots inside the renderer.

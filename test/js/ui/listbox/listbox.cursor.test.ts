@@ -244,7 +244,7 @@ describe("listbox engine: bare shape and edge states", () => {
       title?: string;
     }[],
     opts: {
-      multiple?: boolean;
+      isMultiple?: boolean;
       selected?: readonly string[];
       triggerParent?: "attached" | "detached";
       dismiss?: {
@@ -278,7 +278,7 @@ describe("listbox engine: bare shape and edge states", () => {
       trigger,
       items: () => items,
       selected: () => opts.selected ?? [],
-      multiple: opts.multiple ?? false,
+      isMultiple: opts.isMultiple ?? false,
       shape: {
         rowTag: "button",
         dataKey: "data-value",
@@ -416,7 +416,7 @@ describe("listbox engine: bare shape and edge states", () => {
       trigger,
       items: () => items,
       selected: () => Array.from(selected),
-      multiple: true,
+      isMultiple: true,
       shape: {
         rowTag: "button",
         dataKey: "data-value",
@@ -572,7 +572,7 @@ describe("listbox engine: bare shape and edge states", () => {
       trigger,
       items: () => items,
       selected: () => Array.from(selected),
-      multiple: true,
+      isMultiple: true,
       shape: {
         rowTag: "button",
         dataKey: "data-value",

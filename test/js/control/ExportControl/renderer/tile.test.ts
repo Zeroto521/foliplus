@@ -418,7 +418,7 @@ describe("tilePositions", () => {
     const scale = overrides.scale ?? 2.2;
     const rect = overrides.rect ?? { left: 0, top: 0, width: 600, height: 1000 };
     return {
-      ctx: makeMockCtx(),
+      context: makeMockCtx(),
       rect,
       scale,
       contRect: {

@@ -53,7 +53,7 @@ describe("applyOrder", () => {
     const current = doc();
     const next = doc();
     const { p, calls } = ports(current);
-    const result = applyOrder(next, { persist: true }, p)!;
+    const result = applyOrder(next, { persistMode: true }, p)!;
     expect(result.doc).toBe(next);
     expect(calls).toEqual([
       "assign",
@@ -69,14 +69,14 @@ describe("applyOrder", () => {
   it("returns null and calls no port for a same-reference no-op", () => {
     const current = doc();
     const { p, calls } = ports(current);
-    expect(applyOrder(current, { persist: true }, p)).toBeNull();
+    expect(applyOrder(current, { persistMode: true }, p)).toBeNull();
     expect(calls).toEqual([]);
   });
 
   it("force runs all steps even on the same reference", () => {
     const current = doc();
     const { p, calls } = ports(current);
-    expect(applyOrder(current, { persist: true, force: true }, p)).not.toBeNull();
+    expect(applyOrder(current, { persistMode: true, force: true }, p)).not.toBeNull();
     expect(calls).toEqual([
       "assign",
       "version",
@@ -95,14 +95,14 @@ describe("applyOrder", () => {
     const current = doc();
     const equalCopy = doc();
     const { p, calls } = ports(current);
-    expect(applyOrder(equalCopy, { persist: true }, p)).not.toBeNull();
+    expect(applyOrder(equalCopy, { persistMode: true }, p)).not.toBeNull();
     expect(calls[0]).toBe("assign");
   });
 
   it("skips persist but still publishes when persist is false", () => {
     const current = doc();
     const { p, calls } = ports(current);
-    applyOrder(doc(), { persist: false }, p);
+    applyOrder(doc(), { persistMode: false }, p);
     expect(calls).toEqual([
       "assign",
       "version",
@@ -116,7 +116,7 @@ describe("applyOrder", () => {
   it("commits the same view whose folder view is exposed", () => {
     const current = doc();
     const { p, committed } = ports(current);
-    const result = applyOrder(doc(), { persist: false }, p)!;
+    const result = applyOrder(doc(), { persistMode: false }, p)!;
     expect(committed!()).toBe(result.view);
     expect(committed!()!.folderView).toBe(result.view.folderView);
   });
