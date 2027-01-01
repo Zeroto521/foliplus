@@ -17,9 +17,9 @@ class TestFullscreenHintBrowser:
     def test_show_hint_once_per_toggle(self, browser, tmp_path):
         """hint.set fires exactly once per fullscreen transition.
 
-        updateUI is driven by the `fullscreenchange` event, so the
+        updateUi is driven by the `fullscreenchange` event, so the
         requestFullscreen/exitFullscreen `.then()` callbacks must not call
-        updateUI again (which would double-fire the hint).
+        updateUi again (which would double-fire the hint).
         """
         with use_page(
             _make_page, browser, tmp_path, is_self_hidden=True, is_others_hidden=False

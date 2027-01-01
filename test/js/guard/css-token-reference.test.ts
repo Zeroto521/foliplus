@@ -45,6 +45,122 @@ const zIndexShapeProblems = (names: Iterable<string>): string[] =>
     .filter(name => !Z_INDEX_TOKEN_RE.test(name))
     .map(name => `--foliplus-${name} is not --foliplus-z-index-<domain>-<role>`);
 
+/** Remove CSS block comments so a comment example (`z-index: 1`) is not read
+ *  as a declaration. */
+const stripComments = (src: string): string => src.replace(/\/\*[\s\S]*?\*\//g, "");
+
+/** Normalised `z-index:` declaration values, one per declaration. The
+ *  declaration shape is `z-index: <value>` terminated by `;`, `{` or `}`;
+ *  the token declarations themselves (`--foliplus-z-index-*:`) are preceded by
+ *  `-`, so the leading boundary keeps them out. */
+const zIndexDeclarations = (src: string): string[] => {
+  const out: string[] = [];
+  for (const m of stripComments(src).matchAll(
+    /(?:^|[;{}\s])z-index\s*:\s*([^;{}]+)/g,
+  )) {
+    out.push(m[1].replace(/\s+/g, " ").trim());
+  }
+  return out;
+};
+
+/** A global z-index declaration must read one of the `--foliplus-z-index-*`
+ *  tokens, optionally inside `calc(... ± N)` and optionally `!important`. */
+const Z_INDEX_TOKEN_VALUE_RE =
+  /^(?:calc\(\s*)?var\(\s*--foliplus-z-index-[a-z0-9-]+\s*\)(?:\s*[+-]\s*\d+)?\s*\)?(?:\s*!important)?$/;
+
+/** The deliberate local stacking values (token.css "Local vs global"): a
+ *  small bare value inside one component's own subtree, never a global band.
+ *  Each entry is exact (`file|value` + occurrence count) and must still be
+ *  present — a stale entry fails like an unallowlisted value. */
+type ZIndexAllowEntry = {
+  readonly file: string;
+  readonly value: string;
+  readonly count: number;
+  readonly why: string;
+};
+
+const Z_INDEX_ALLOWLIST: readonly ZIndexAllowEntry[] = [
+  {
+    file: "foliplus/css/common/slider.css",
+    value: "2",
+    count: 1,
+    why: "slider upper thumb paints over the lower thumb inside the slider's own stacking context; a global token would leak widget ordering page-wide",
+  },
+  {
+    file: "foliplus/css/common/slider.css",
+    value: "3",
+    count: 1,
+    why: "slider dragging thumb always wins over both thumbs inside the slider's own stacking context; local by design, never a global band",
+  },
+  {
+    file: "foliplus/css/control/ExportControl.css",
+    value: "auto !important",
+    count: 1,
+    why: "resets Leaflet's z-index:1000 on the corner containers so export controls are not trapped in a stacking context below the crop mask",
+  },
+  {
+    file: "foliplus/css/control/ExportControl.css",
+    value: "-1",
+    count: 1,
+    why: "crop handle ::before shadow sits behind the handle glyph inside the handle's own stacking context, so it never competes with other controls",
+  },
+  {
+    file: "foliplus/css/control/LayerControl/row.css",
+    value: "1",
+    count: 2,
+    why: "row-local paint fixes: the role label divider and the focused-row glow edge must beat their immediate sibling surfaces, not unrelated controls",
+  },
+  {
+    file: "foliplus/css/control/LayerControl/style.css",
+    value: "-1",
+    count: 1,
+    why: "marker chassis behind the glyph inside the marker root's own stacking context (isolation keeps the negative value from escaping)",
+  },
+];
+
+/** z-index usage violations against the local-vs-global policy: every
+ *  declaration must read a `--foliplus-z-index-*` token or match an exact
+ *  counted allowlist entry, and every allowlist entry must still be present
+ *  with its exact count (stale entries and duplicate keys are violations). */
+const zIndexUsageProblems = (
+  files: readonly { file: string; text: string }[],
+  allowlist: readonly ZIndexAllowEntry[],
+): string[] => {
+  const out: string[] = [];
+  const allowedByKey = new Map<string, ZIndexAllowEntry>();
+  for (const entry of allowlist) {
+    const key = `${entry.file}|${entry.value}`;
+    if (allowedByKey.has(key)) out.push(`duplicate z-index allowlist entry ${key}`);
+    allowedByKey.set(key, entry);
+  }
+  const seen = new Map<string, number>();
+  for (const { file: rawFile, text } of files) {
+    const file = rawFile.replace(/\\/g, "/");
+    for (const value of zIndexDeclarations(text)) {
+      if (Z_INDEX_TOKEN_VALUE_RE.test(value)) continue;
+      const key = `${file}|${value}`;
+      const entry = allowedByKey.get(key);
+      if (!entry) {
+        out.push(
+          `${file}: z-index: ${value} is neither a --foliplus-z-index-* token nor an allowlisted local value`,
+        );
+        continue;
+      }
+      seen.set(key, (seen.get(key) ?? 0) + 1);
+    }
+  }
+  for (const entry of allowlist) {
+    const key = `${entry.file}|${entry.value}`;
+    const actual = seen.get(key) ?? 0;
+    if (actual !== entry.count) {
+      out.push(
+        `z-index allowlist entry ${key} is stale: expected ${entry.count}, found ${actual}`,
+      );
+    }
+  }
+  return out;
+};
+
 /** Every referenced token name. A `var(--foliplus-X, fallback)` is skipped:
  *  the inline fallback makes the reference safe even when X is undefined, so
  *  only bare references must resolve against token.css. */
@@ -233,5 +349,108 @@ describe("z-index tokens keep one vocabulary", () => {
       "--foliplus-z-export-base is not --foliplus-z-index-<domain>-<role>",
       "--foliplus-export-controls-z is not --foliplus-z-index-<domain>-<role>",
     ]);
+  });
+});
+
+describe("z-index declarations follow the local-vs-global policy", () => {
+  const paths = globSync({ cwd: ROOT, patterns: [CSS_PATTERN] }).sort();
+  const sources = paths.map(path => ({
+    file: relative(ROOT, resolve(ROOT, path)),
+    text: readFileSync(resolve(ROOT, path), "utf8"),
+  }));
+  const declarations = sources.flatMap(s => zIndexDeclarations(s.text));
+  const tokenRefs = declarations.filter(v => Z_INDEX_TOKEN_VALUE_RE.test(v));
+  const localValues = declarations.filter(v => !Z_INDEX_TOKEN_VALUE_RE.test(v));
+
+  it("scans the real stylesheet tree, not an empty walk", () => {
+    expect(paths.length).toBeGreaterThan(10);
+    expect(declarations.length).toBe(29);
+    expect(tokenRefs.length).toBe(22);
+    expect(localValues.length).toBe(7);
+  });
+
+  it("uses only a --foliplus-z-index-* token or an exact counted local allowlist entry", () => {
+    expect(zIndexUsageProblems(sources, Z_INDEX_ALLOWLIST)).toEqual([]);
+  });
+
+  it("allowlist entries are exact and non-stale", () => {
+    expect(Z_INDEX_ALLOWLIST.length).toBeGreaterThan(0);
+    for (const entry of Z_INDEX_ALLOWLIST) {
+      expect(entry.count).toBeGreaterThan(0);
+      expect(entry.why.length).toBeGreaterThan(20);
+      const actual = sources
+        .filter(s => s.file.replace(/\\/g, "/") === entry.file)
+        .flatMap(s => zIndexDeclarations(s.text))
+        .filter(v => v === entry.value).length;
+      expect(actual, `${entry.file}|${entry.value}`).toBe(entry.count);
+    }
+  });
+
+  it("RED: a bare global z-index value is rejected", () => {
+    const probe = [{ file: "foliplus/css/probe.css", text: ".x { z-index: 9990; }" }];
+    expect(zIndexUsageProblems(probe, Z_INDEX_ALLOWLIST)).toContain(
+      "foliplus/css/probe.css: z-index: 9990 is neither a --foliplus-z-index-* token nor an allowlisted local value",
+    );
+  });
+
+  it("RED: an unallowlisted local value or auto is rejected", () => {
+    const probe = [
+      {
+        file: "foliplus/css/probe.css",
+        text: ".x { z-index: 7; } .y { z-index: auto; }",
+      },
+    ];
+    const problems = zIndexUsageProblems(probe, Z_INDEX_ALLOWLIST);
+    expect(problems).toContain(
+      "foliplus/css/probe.css: z-index: 7 is neither a --foliplus-z-index-* token nor an allowlisted local value",
+    );
+    expect(problems).toContain(
+      "foliplus/css/probe.css: z-index: auto is neither a --foliplus-z-index-* token nor an allowlisted local value",
+    );
+  });
+
+  it("RED: a stale allowlist entry (count mismatch or file gone) is rejected", () => {
+    const probe = [
+      {
+        file: "foliplus/css/common/slider.css",
+        text: ".x { z-index: 3; } .y { z-index: 3; }",
+      },
+    ];
+    const problems = zIndexUsageProblems(probe, Z_INDEX_ALLOWLIST);
+    expect(problems).toContain(
+      "z-index allowlist entry foliplus/css/common/slider.css|2 is stale: expected 1, found 0",
+    );
+    expect(problems).toContain(
+      "z-index allowlist entry foliplus/css/common/slider.css|3 is stale: expected 1, found 2",
+    );
+  });
+
+  it("ignores z-index examples inside CSS comments", () => {
+    const probe = [
+      {
+        file: "foliplus/css/probe.css",
+        text: "/* z-index: 9990; */ .x { color: red; }",
+      },
+    ];
+    expect(zIndexDeclarations(probe[0].text)).toEqual([]);
+    expect(zIndexUsageProblems(probe, Z_INDEX_ALLOWLIST)).toContain(
+      "z-index allowlist entry foliplus/css/common/slider.css|2 is stale: expected 1, found 0",
+    );
+  });
+
+  it("accepts a global token inside calc and rejects a mixed bare value", () => {
+    const probe = [
+      {
+        file: "foliplus/css/probe.css",
+        text: ".a { z-index: calc(var(--foliplus-z-index-export-base) + 3); } .b { z-index: 9990 var(--foliplus-z-index-floating); }",
+      },
+    ];
+    expect(zIndexDeclarations(probe[0].text)).toEqual([
+      "calc(var(--foliplus-z-index-export-base) + 3)",
+      "9990 var(--foliplus-z-index-floating)",
+    ]);
+    expect(zIndexUsageProblems(probe, Z_INDEX_ALLOWLIST)).toContain(
+      "foliplus/css/probe.css: z-index: 9990 var(--foliplus-z-index-floating) is neither a --foliplus-z-index-* token nor an allowlisted local value",
+    );
   });
 });
