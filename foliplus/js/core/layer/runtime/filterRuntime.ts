@@ -34,7 +34,6 @@ import {
   FilterHostFailure,
   type FilterStore,
   createFilterStore,
-  memoryAdapter,
 } from "./filterStore.js";
 import { EVENTS, EVENT_ORIGIN, ensureEvents, publish } from "#core/event/index.js";
 import { perMap } from "#core/perMap.js";
@@ -120,7 +119,7 @@ const freezeFilterModel = (model: LayerFilterModel): LayerFilterModel =>
   });
 
 const createRuntime = (map: L.Map): FilterRuntime => {
-  const store: FilterStore = createFilterStore(map, memoryAdapter());
+  const store: FilterStore = createFilterStore(map);
   const events = ensureEvents(map);
   /** Layer ids whose filter state changed in the current dispatch, emitted
    *  once when the outermost dispatch unwinds. A host's apply can dispatch a
