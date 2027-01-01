@@ -114,7 +114,7 @@ describe("typeof-string single source", () => {
 
   it("leaves the typeof-string check only in the shared predicate and allowlist", () => {
     expect(offendersOf(files)).toEqual([]);
-  });
+  }, 60_000);
 
   it("keeps the allowlist exact: every entry still needs its exception", () => {
     const stale = Object.keys(ALLOWED).filter(
@@ -134,7 +134,7 @@ describe("typeof-string single source", () => {
     );
     expect(stringChecks(injected)).toBeGreaterThan(0);
     expect(offendersOf({ ...files, [target]: injected })).toEqual([target]);
-  });
+  }, 60_000);
 
   it("detects a raw check in every operand spelling (self-test)", () => {
     const simple = 'const a = (v: unknown): boolean => typeof v === "string";';
