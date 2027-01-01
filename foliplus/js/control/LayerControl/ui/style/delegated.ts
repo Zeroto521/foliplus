@@ -17,8 +17,8 @@ import { appendResetFooter } from "./frame.js";
 import { gatedRows } from "./registry.js";
 import type { LabelConfig } from "#core/layer/index.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
-import { isString } from "#core/value/index.js";
 import { dropdownSurface } from "#platform/fullscreen.js";
+import { isString } from "#platform/string.js";
 import {
   BORDER_WEIGHT,
   type LabelStyleValues,

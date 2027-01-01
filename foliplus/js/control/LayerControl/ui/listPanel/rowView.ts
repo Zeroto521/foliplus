@@ -25,9 +25,9 @@ import {
   countVisibleChildLayers,
   isGroupRow,
 } from "#core/layer/index.js";
-import { isString } from "#core/value/index.js";
 import { formatNumber } from "#platform/format.js";
 import * as Icons from "#platform/icon.js";
+import { isString } from "#platform/string.js";
 import * as CONST from "#control/LayerControl/const.js";
 import * as SVGs from "#control/LayerControl/icon.js";
 import * as Util from "#control/LayerControl/util.js";

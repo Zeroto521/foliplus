@@ -14,9 +14,9 @@ import { MODE_MAP } from "../mode/index.js";
 import type { ExportDataFormat } from "../type.js";
 import type { ControlEnv } from "#core/lifecycle/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
-import { isString } from "#core/value/index.js";
 import { download } from "#platform/download.js";
 import { formatCoord } from "#platform/format.js";
+import { isString } from "#platform/string.js";
 
 /**
  * Serialize measurements as a GeoJSON FeatureCollection string.

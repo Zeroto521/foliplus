@@ -13,8 +13,8 @@ import {
   type DomainHandle,
   persistenceKernelOf,
 } from "#core/persistence/index.js";
-import { isString } from "#core/value/index.js";
 import { isObjectLike } from "#platform/object.js";
+import { isString } from "#platform/string.js";
 import type { MapLike } from "#platform/type.js";
 
 /** The record's one domain name: the stored envelope field, so the physical

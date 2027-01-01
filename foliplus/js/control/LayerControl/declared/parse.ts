@@ -19,9 +19,10 @@ import { parseValueDeclaration } from "./fill.js";
 import { type RejectFn, readDeclaredKey } from "./key.js";
 import { trimDeclaredString } from "./trim.js";
 import { STYLE_MODE, type StyleMode, type ValueConfig } from "#core/layer/index.js";
-import { isFiniteNumber, isString } from "#core/value/index.js";
+import { isFiniteNumber } from "#core/value/index.js";
 import { isHexColor, normalizeHexColor } from "#platform/color.js";
 import { asObject, isObjectLike } from "#platform/object.js";
+import { isString } from "#platform/string.js";
 
 /** The recognised border declaration mode literals (public API, snake_case).
  *  The JS internal literals are "followFill" / "value" / "solid" / "original";
