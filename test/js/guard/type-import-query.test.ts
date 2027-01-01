@@ -2,7 +2,7 @@
 //
 // A type query (`import("mod").T`, `typeof import("mod")`) names a module's
 // member inline at the use site instead of the module top. The user directive
-// is "all imports across the repo are hoisted to the top": a module's dependency contract is the top
+// is "全仓所有 import 都提到顶部": a module's dependency contract is the top
 // of the file, and a type query hides a dependency in the middle of a type.
 // Convert to a top-level `import type { ... }` / `import type * as ...`.
 //

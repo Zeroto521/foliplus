@@ -34,7 +34,7 @@ class TestRowBrowser(LayerControlBrowserBase):
         for name in ["Alpha", "Beta", "Gamma", "Delta"]:
             # A leaf GeoJson point layer is a leaf (not a container), so the
             # container semantics now treat a FeatureGroup as a container
-            # (Style/Filter disabled, tri-state count); a single-feature GeoJson
+            # (Style/Filter disabled, 三态 count); a single-feature GeoJson
             # keeps this a plain point-feature overlay row.
             layer = folium.GeoJson(
                 json.dumps(load_geojson("LayerControl", "point_11934_2611")),

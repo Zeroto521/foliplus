@@ -228,7 +228,7 @@ describe("applyValueStroke", () => {
   });
 
   it("paints both leaves of a mixed-geometry layer and touches neither fillColor", () => {
-    // Suggestion 4: an L.GeoJSON with BOTH a Polyline and a Polygon — the value
+    // 建议4: an L.GeoJSON with BOTH a Polyline and a Polygon — the value
     // stroke writes color on both, and never touches fillColor on either
     // (face scoping: the stroke face owns color/weight/stroke only).
     installChroma(["#ff0000", "#00ff00"]);

@@ -361,7 +361,7 @@ class TestRowInteractionParityBrowser(LayerControlBrowserBase):
     joins the Row-cursor recipe by its own selector. Its fold chevron used to
     carry a private rule that turned accent on hover/focus and text-primary when
     folded — the inverse of a folder row's chevron, and the transient accent is
-    the "turning red" the user reported. The contract: rest / hover / keyboard focus /
+    the "变红" the user reported. The contract: rest / hover / keyboard focus /
     checked paint matches a layer row, and the chevron matches a folder row
     (accent only while folded, never on a transient hover or focus).
     """

@@ -104,14 +104,14 @@ describe("heatmap starting selection stays one-shot", () => {
   });
 
   it("detects a reopened guard (negative control)", () => {
-    // RED proof: the pre-fix reset line must be caught even when the rest of the
+    // 判死: the pre-fix reset line must be caught even when the rest of the
     // module looks clean.
     const code = `${maskComments(read(STATE))}\nm.state.hasScanned = false;\n`;
     expect(hasGuardReopen(code)).toBe(true);
   });
 
   it("detects a guard reopen outside the init reset (negative control)", () => {
-    // RED proof: a Reset path in core.ts that reopens the guard turns the
+    // 判死: a Reset path in core.ts that reopens the guard turns the
     // one-reopen count red, so the test above does not let one slip in.
     const coreSrc = `${maskComments(read(`${ROOT}/manager/core.ts`))}\n  reset() { this.state.hasScanned = false; }\n`;
     expect(coreSrc.match(/hasScanned\s*=\s*false/g) ?? []).toHaveLength(2);

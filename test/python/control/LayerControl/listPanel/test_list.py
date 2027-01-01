@@ -513,7 +513,7 @@ class TestLayerControlRendering:
 
         It used to flip accent on hover/focus and back to text-primary while
         folded — the inverse of a folder row, and a transient accent the user
-        reported as "turning red". The chevron colour is the row's persistent state
+        reported as "变红". The chevron colour is the row's persistent state
         only: accent while folded, text-primary otherwise, from the shared
         row-cell block.
         """

@@ -1,6 +1,6 @@
 // Select a by-value field from the fill drawer's field select, like a user
 // choosing a column. The option text carries the kind label (e.g.
-// "NAME_3 (Classification)"), so the caller passes the bare field name and this matches
+// "NAME_3 (分类)"), so the caller passes the bare field name and this matches
 // either the option value or the text prefix. Returns the committed value.
 arg => {
   const { field } = arg ?? {};

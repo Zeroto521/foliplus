@@ -97,7 +97,7 @@ class TestStyleBrowser(LayerControlBrowserBase):
         """A solid fill write on one layer never bleeds onto another layer.
 
         commitStyleDim / styleBag commit the fill by layer and surface in one
-        batch, so a “write string” (A's color landing on B) is exactly the bug this
+        batch, so a cross-layer write (A's color landing on B) is exactly the bug this
         guards. Two GeoJSON polygon layers are driven to distinct solid fills,
         then A is restyled and the OTHER pane's path fill/stroke must be
         byte-identical to its baseline — the hard “no cross-layer bleed”

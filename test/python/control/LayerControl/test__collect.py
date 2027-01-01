@@ -334,8 +334,8 @@ class TestFolderRootOnly:
 
     def test_nested_container_and_its_child_are_both_reported(self) -> None:
         # A container inside a container is still a container row; folding it
-        # into a folder is "folder-in-group" too, and its own children are
-        # "group-in-folder". Both are reported from the container walk.
+        # into a folder is "folder 套 group" too, and its own children are
+        # "group 套 folder". Both are reported from the container walk.
         outer = folium.FeatureGroup(name="outer")
         inner = folium.FeatureGroup(name="inner", foliplus={"folder": "Ops"})
         inner.add_to(outer)

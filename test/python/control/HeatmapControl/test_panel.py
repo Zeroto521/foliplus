@@ -164,7 +164,7 @@ class TestHeatmapControlPanelBrowser:
         truncated, in both panels.
 
         The row has one visible label for two selects, so it takes the primary
-        control's name (Method) — the same word the layer style
+        control's name (Method / 分类方法) — the same word the layer style
         panel shows. Each select keeps its own aria label (Method / Classes),
         and the shared 88px label column holds the word inside the
         280px panel. Range.getClientRects() is the line-box count: the element
@@ -209,7 +209,7 @@ class TestHeatmapControlPanelBrowser:
                 _METHOD_EN: [_METHOD_EN, "Classes"],
                 _METHOD_ZH: [_METHOD_ZH, "分级数"],
             }[label]
-            # The shared method label ("Classification Method") is
+            # The shared method label ("Classification Method" / 分类方法) is
             # the one label the 88px column cannot fit on one line (the wider
             # English word wraps to two). That is a product decision — the word
             # is shared with the layer style panel and was pinned by the user —

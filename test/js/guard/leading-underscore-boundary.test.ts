@@ -1,7 +1,7 @@
 // test/js/guard/leading-underscore-boundary — the `_` prefix is Python-only.
 //
-// The user rule (NV-13): "`_` underscore naming is only allowed in Python, not
-// in JS/TS". Every leading-underscore identifier in foliplus/js must be an
+// The user rule (NV-13): "`_` 下划线命名只允许出现在 python 里面，不允许出现在
+// js、ts 里面". Every leading-underscore identifier in foliplus/js must be an
 // external contract the JS side cannot rename — a Leaflet private member
 // (`this._map`, `layer._icon`), a build-injected constant (`__FOLIPLUS_VERSION__`
 // / `__FOLIPLUS_SCHEMA__`), or a folium/geopandas data key (`__folium_color`).

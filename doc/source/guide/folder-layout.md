@@ -17,19 +17,17 @@ m = folium.Map(location=[31.23, 121.47], zoom_start=10)
 # 1. Metadata: declare the folders once per role - display name + default
 #    folded state. A base folder and an overlay folder may share a name.
 folders = {
-    "base": [{"name": "Basemap", "folded": True}],
-    "overlay": [{"name": "Data", "folded": False}],
+    "base": [{"name": "底图", "folded": True}],
+    "overlay": [{"name": "数据", "folded": False}],
 }
 
 # 2. Membership: each layer names its own folder. These are the only
 #    declarations that put a row inside a folder. A raster basemap is a base
 #    layer (overlay=False); GeoJson data layers are overlays.
-basemap = folium.TileLayer("OpenStreetMap", name="Basemap", overlay=False)
-basemap.foliplus = {
-    "folder": "Basemap"
-}  # the attribute channel works on any folium layer
+basemap = folium.TileLayer("OpenStreetMap", name="底图", overlay=False)
+basemap.foliplus = {"folder": "底图"}  # the attribute channel works on any folium layer
 basemap.add_to(m)
-gpd.read_file("roads.geojson").explore(m=m, name="Roads", foliplus={"folder": "Data"})
+gpd.read_file("roads.geojson").explore(m=m, name="道路", foliplus={"folder": "数据"})
 
 LayerControl(folders=folders).add_to(m)
 m
@@ -48,16 +46,16 @@ name no layer claims warns once and has no visible effect.
 
 ## Folders are a flat namespace
 
-A folder name is a flat label, **not a path**. There is no `Parent/Child` syntax:
+A folder name is a flat label, **not a path**. There is no `父/子` syntax:
 a `/` in a declared name is an ordinary character, so
-`foliplus={"folder": "Parent/Child"}` is a folder literally named `Parent/Child`, not
+`foliplus={"folder": "父/子"}` is a folder literally named `父/子`, not
 a nested one. v1 knows no `parent` key — the `folders=` schema accepts
 `name` and `folded` only.
 
 Grouping is by name after the normalization fold (NFC → whitespace-fold →
 trim → lowercase, i.e. `toLowerCase()` / `.lower()` - deliberately not Unicode
-casefold): two layers naming `"Data"` land in one folder, and
-`"Data"` / `"DATA"` / `" Data "` are the same folder. The folder keeps
+casefold): two layers naming `"数据"` land in one folder, and
+`"数据"` / `"DATA"` / `" 数据 "` are the same folder. The folder keeps
 the first spelling it saw (trimmed) as its display name.
 
 The reason is deliberate: a folder is a panel **grouping row**, not a

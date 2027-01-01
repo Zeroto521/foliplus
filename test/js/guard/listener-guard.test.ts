@@ -348,7 +348,7 @@ describe("listener-guard: raw listeners must carry listener-exempt", () => {
   });
 
   it("property-assignment listener triggers the guard (self-test)", () => {
-    // RED proof: a .onclick = handler with no exemption must be a violation.
+    // 判死: a .onclick = handler with no exemption must be a violation.
     const snippet = [
       'const el = document.createElement("button");',
       "el.onclick = () => {};",

@@ -513,7 +513,7 @@ describe("buildFillRow", () => {
   // ─────────────────── SVG repaint gate ───────────────────
 
   it("applyFillToLayer updates the SVG fill attribute (repaint gate)", () => {
-    // User report: "the color change had no effect". This gate asserts that a color change
+    // User report: "改色后没生效". This gate asserts that a color change
 
     // actually reaches the rendered fill — not just options.fillColor, but
 

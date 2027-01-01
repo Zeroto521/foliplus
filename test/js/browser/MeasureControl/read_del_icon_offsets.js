@@ -48,13 +48,13 @@
     const ll = l.getLatLng();
     if (!ll) continue;
     const llKey = `${ll.lat.toFixed(6)},${ll.lng.toFixed(6)}`;
-    if (seenLL.has(llKey)) continue; // recursion revisits nested groups; dedupe
+    if (seenLL.has(llKey)) continue; // 递归会重复访问嵌套 group，去重
     seenLL.add(llKey);
     const wrap = l.getElement();
     const inner = wrap?.querySelector?.("[data-del-icon]") || wrap;
     if (!inner) continue;
     const rect = inner.getBoundingClientRect();
-    if (rect.width === 0 && rect.height === 0) continue; // invisible
+    if (rect.width === 0 && rect.height === 0) continue; // 不可见
     const anchor = map.latLngToContainerPoint(ll);
     result.modes[llKey] = {
       title: l.options.title || "x",

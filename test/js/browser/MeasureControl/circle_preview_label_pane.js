@@ -5,7 +5,7 @@
   // a node at a short radius is covered by whichever shape re-attaches last.
   // Distance and polygon already route their preview labels through
   // CONST.PANES.LABEL; the circle preview was the one omission, which is why
-  // "lines and areas do not have this problem".
+  // "线和面积没有这个问题".
   const mm = window.__measureManager;
   const map = window.__map;
   mm.setMode("circle");

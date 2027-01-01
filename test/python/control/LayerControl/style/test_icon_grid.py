@@ -259,7 +259,7 @@ class TestIconBrowser(LayerControlBrowserBase):
             )
             # Leaflet offsets the icon element from the anchor: a [12,41]
             # anchor on a 25x41 icon shifts the element -12px / -41px. The
-            # glyph must sit on the point, not below it (the pre-932 too-low bug).
+            # glyph must sit on the point, not below it (the pre-932 偏下 bug).
             assert written["derived"]["anchor"] == {
                 "left": "-12px",
                 "top": "-41px",

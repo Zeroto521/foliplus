@@ -207,7 +207,7 @@ A layer declares its folder up front, on the layer itself:
 import geopandas as gpd
 
 gdf = gpd.read_file("districts.geojson")
-gdf.explore(foliplus={"folder": "Basemap"})
+gdf.explore(foliplus={"folder": "底图"})
 ```
 
 Two layers declaring the same folder name in the same role are grouped into

@@ -174,7 +174,7 @@ describe("commitRowFrame", () => {
   });
 
   it("the manual-scan matcher catches every equivalent shape", () => {
-    // RED proof: each spelling of "walk the container by hand" must be recognised,
+    // 判死: each spelling of "walk the container by hand" must be recognised,
     // so a future variant cannot hide from the test above.
     for (const shape of [
       "for (const child of Array.from(container.children)) {}",

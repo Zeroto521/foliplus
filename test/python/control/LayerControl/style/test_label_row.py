@@ -28,7 +28,7 @@ class TestStyleBrowser(LayerControlBrowserBase):
         """The ramp row reads by its method in both panels, on one line.
 
         One visible label names two selects, so it takes the primary control's
-        name (Classification Method) — the word the heatmap panel shows too. The
+        name (Classification Method / 分类方法) — the word the heatmap panel shows too. The
         class count stays announced by the count select's own aria label, so a
         screen reader hears "Classification Method" and "Classes" once each. The label column
         is the shared 88px token inside the 280px panel; Range.getClientRects()
@@ -70,7 +70,7 @@ class TestStyleBrowser(LayerControlBrowserBase):
                 _method_en: [_method_en, "Classes"],
                 _method_zh: [_method_zh, "分级数"],
             }[label]
-            # The method label ("Classification Method") is the one
+            # The method label ("Classification Method" / 分类方法) is the one
             # label wider than the 88px shared column at the 12px label font
             # (DejaVu ~124px). It is allowed to wrap to two lines, but the
             # wrapped cell must stay inside the label column and must not
@@ -183,7 +183,7 @@ class TestStyleBrowser(LayerControlBrowserBase):
                 },
             )
             assert result["ok"], result
-            # The method label ("Classification Method") is the one
+            # The method label ("Classification Method" / 分类方法) is the one
             # string the 88px shared column cannot fit at the 12px label font
             # (DejaVu ~124px). It is deliberately exempt: the row allows it to
             # wrap to two lines (the overlap guard in

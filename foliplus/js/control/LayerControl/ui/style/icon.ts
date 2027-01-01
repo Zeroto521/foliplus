@@ -258,7 +258,7 @@ const declaredAuthorGlyphPrefix = (ui: LayerUI, layerId: string): string | null 
   return authorGlyphPrefixOnLayer(layer);
 };
 /** Build the icon row: a trigger showing the current glyph (or the author's
- *  original, labelled "Original") plus a grid picker popup. The popup is a
+ *  original, labelled 「原始」) plus a grid picker popup. The popup is a
  *  simple absolute-positioned grid anchored to the trigger; Esc / outside
  *  click / a glyph click close it. The grid is a 2D keyboard-accessible
  *  matrix (arrows + Enter), independent of the listbox engine's vertical

@@ -35,14 +35,13 @@ type TestStrategyEntry = {
 const TEST_STRATEGY_REGISTRY: readonly TestStrategyEntry[] = [
   {
     id: "view-golden",
-    requirement: "golden snapshots of View",
+    requirement: "View 的 golden 快照",
     ownerTests: ["core/layer/resolve/view.test.ts"],
     status: "covered",
   },
   {
     id: "command-properties",
-    requirement:
-      "property tests for Command (idempotent, no-op returns the same reference)",
+    requirement: "Command 的性质测试（幂等、no-op 返回同引用）",
     ownerTests: [
       "core/layer/command/apply.properties.test.ts",
       "core/layer/command/dispatch.rejections.test.ts",
@@ -51,19 +50,19 @@ const TEST_STRATEGY_REGISTRY: readonly TestStrategyEntry[] = [
   },
   {
     id: "effects-order",
-    requirement: "Effects order tests",
+    requirement: "Effects 顺序测试",
     ownerTests: ["core/layer/command/apply.test.ts"],
     status: "covered",
   },
   {
     id: "invariant-guards",
-    requirement: "invariant guards",
+    requirement: "不变量守卫",
     ownerTests: ["guard/invariant-registry.test.ts"],
     status: "covered",
   },
   {
     id: "parity",
-    requirement: "parity tests against the old behaviour",
+    requirement: "与旧行为的 parity 测试",
     ownerTests: [
       "control/LayerControl/controller.parity.test.ts",
       "guard/config-default-parity.test.ts",
@@ -74,7 +73,7 @@ const TEST_STRATEGY_REGISTRY: readonly TestStrategyEntry[] = [
   },
   {
     id: "extensions-isolation",
-    requirement: "extensions isolation tests",
+    requirement: "extensions 隔离测试",
     ownerTests: [],
     status: "missing",
     gapReason:
