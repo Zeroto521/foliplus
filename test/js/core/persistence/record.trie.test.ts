@@ -130,6 +130,20 @@ describe("persistence ownership index", () => {
     assertOwnershipConsistent(state);
   });
 
+  it("rejects an authority key that is not a JSON string array", () => {
+    const state = createState();
+    setAuthority(state, new Map([[1, new Set([JSON.stringify(["a"])])]]));
+    foldThroughConflictWalk(state);
+    // The index is current; corrupt only the authority key it is projected
+    // from, so the check reports the key instead of a fold mismatch.
+    state.ownerPaths.set(1, new Set(["not-json"]));
+    expect(() => assertOwnershipConsistent(state)).toThrow(/non-JSON path key/);
+    state.ownerPaths.set(1, new Set([JSON.stringify(7)]));
+    expect(() => assertOwnershipConsistent(state)).toThrow(/non-array path key/);
+    state.ownerPaths.set(1, new Set([JSON.stringify(["a", 7])]));
+    expect(() => assertOwnershipConsistent(state)).toThrow(/non-array path key/);
+  });
+
   it("folds a claimed tree through mergeDeclared and keeps it consistent", () => {
     const state = createState();
     const first = mergeDeclared(state, 1, undefined, { layers: { L0: 1, L1: 2 } }, [
@@ -202,6 +216,12 @@ describe("persistence ownership index", () => {
         name: "leaf owner cleared",
         apply: root => {
           root.children.get("b")!.owner = undefined;
+        },
+      },
+      {
+        name: "ancestor claims a path it does not own",
+        apply: root => {
+          root.children.get("a")!.owner = 1;
         },
       },
     ];
