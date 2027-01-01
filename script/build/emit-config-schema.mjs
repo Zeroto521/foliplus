@@ -677,13 +677,6 @@ const main = async opts => {
   return 0;
 };
 
-export {
-  buildConfigSchema,
-  collectNamedTypes,
-  main,
-  readVocab,
-  renderShape,
-  runMain,
-};
+export { buildConfigSchema, collectNamedTypes, main, readVocab, renderShape, runMain };
 
 runCli(runMain, import.meta.url);
