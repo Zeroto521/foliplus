@@ -713,4 +713,75 @@ describe("ensureTileSnap", () => {
     expect(container.childElementCount).toBe(0);
     expect(container.classList.contains("foliplus-tile-snap")).toBe(false);
   });
+
+  it("installs nothing when the map cannot bind or unbind events", () => {
+    // The snap binds map listeners (moveend, layeradd, unload, ...), so a map
+    // stub missing `on` or `off` is not a snap host: nothing may be installed.
+    const container = document.createElement("div");
+    const eachLayer = vi.fn();
+    const on = vi.fn();
+    const off = vi.fn();
+    const missingOn = {
+      getContainer: () => container,
+      eachLayer,
+      off,
+    } as unknown as L.Map;
+    const missingOff = {
+      getContainer: () => container,
+      eachLayer,
+      on,
+    } as unknown as L.Map;
+    const missingContainer = { eachLayer, on, off } as unknown as L.Map;
+    ensureTileSnap(missingOn);
+    ensureTileSnap(missingOff);
+    ensureTileSnap(missingContainer);
+
+    expect(eachLayer).not.toHaveBeenCalled();
+    expect(on).not.toHaveBeenCalled();
+    expect(off).not.toHaveBeenCalled();
+    expect(container.classList.contains("foliplus-tile-snap")).toBe(false);
+    expect(container.childElementCount).toBe(0);
+  });
+
+  it("installs on a map stub with container, layer set and event binding", () => {
+    const container = document.createElement("div");
+    const eachLayer = vi.fn();
+    const on = vi.fn();
+    const off = vi.fn();
+    ensureTileSnap({
+      getContainer: () => container,
+      eachLayer,
+      on,
+      off,
+    } as unknown as L.Map);
+
+    expect(container.classList.contains("foliplus-tile-snap")).toBe(true);
+    expect(on).toHaveBeenCalledWith("moveend", expect.any(Function));
+    expect(on).toHaveBeenCalledWith("unload", expect.any(Function));
+    expect(eachLayer).toHaveBeenCalledTimes(1);
+    expect(off).not.toHaveBeenCalled();
+  });
+
+  it("ignores a custom tile layer outside the Leaflet GridLayer family", () => {
+    setRatio(2.2);
+    const { map, settle } = makeMap([makeTile(10.3, 20.7)]);
+    ensureTileSnap(map);
+    // A duck-typed non-GridLayer object is ignored even though it has tile-like
+    // methods; every Leaflet layer has on/off, so duck-typing would over-match.
+    const custom = {
+      on: vi.fn(),
+      off: vi.fn(),
+      createTile: () => document.createElement("img"),
+      getTileSize: () => ({ x: 256, y: 256 }),
+    };
+    settle("layeradd", { layer: custom });
+    expect(custom.on).not.toHaveBeenCalled();
+
+    // A GridLayer subclass (including Leaflet's TileLayer in a real browser)
+    // is still watched.
+    const CustomGridLayer = class extends window.L.GridLayer {};
+    const subclass = new CustomGridLayer();
+    settle("layeradd", { layer: subclass });
+    expect(subclass.on).toHaveBeenCalledWith("load tileload", expect.any(Function));
+  });
 });

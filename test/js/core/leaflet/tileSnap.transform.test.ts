@@ -168,6 +168,56 @@ describe("ensureTileSnap: own transforms", () => {
     }
   });
 
+  it("snaps an own-scaled tile's visible box at an integer effective scale", () => {
+    setRatio(2);
+    // Own scale 1.5 x ratio 2 = effective scale 3 (integer), but the 33% 33%
+    // origin puts the native visible edges between device pixels. The integer
+    // effective scale must not skip the grow/clip path for own-scaled tiles.
+    const { map, elements, settle } = makeMap([
+      makeTile(10.3, 20.7, { own: 1.5, origin: "33% 33%" }),
+      makeTile(10.3 + 384, 20.7, { own: 1.5, origin: "33% 33%" }),
+    ]);
+    ensureTileSnap(map);
+    settle();
+
+    const a = screenRect(elements[0]);
+    const b = screenRect(elements[1]);
+    for (const v of [a.left, a.top, a.right, a.bottom, b.left, b.right]) {
+      expect(Math.abs(v * 2 - Math.round(v * 2))).toBeLessThan(1e-3);
+    }
+    expect(a.left).toBeCloseTo(Math.round(-31.94 * 2) / 2, 3);
+    expect(a.right).toBeCloseTo(Math.round(352.06 * 2) / 2, 3);
+    expect(a.width).toBeCloseTo(384, 0);
+    expect(b.left - a.right).toBeCloseTo(0, 3);
+  });
+
+  it("reads every resized tile's grown box before writing any margin", () => {
+    setRatio(2.2);
+    const { map, elements, settle } = makeMap([
+      makeTile(10, 20, { own: 2 }),
+      makeTile(10, 20, { own: 2 }),
+    ]);
+    const first = elements[0];
+    let observedDuringSecondRead: string | null = null;
+    let reads = 0;
+    Object.defineProperty(elements[1], "getBoundingClientRect", {
+      configurable: true,
+      value: () => {
+        reads += 1;
+        // Pass 1 reads each tile once; pass 3 reads each resized tile again.
+        // At that second read no margin may have been written yet.
+        if (reads === 2) observedDuringSecondRead = first.style.marginLeft;
+        return screenRect(elements[1]);
+      },
+    });
+    ensureTileSnap(map);
+    settle();
+
+    expect(observedDuringSecondRead).toBe("");
+    expect(first.style.marginLeft).not.toBe("");
+    expect(elements[1].style.marginLeft).not.toBe("");
+  });
+
   it("leaves a zero-scale matrix3d tile transform at native geometry", () => {
     setRatio(2.2);
     const { map, elements, settle } = makeMap([makeTile(10, 20)]);
@@ -256,5 +306,57 @@ describe("ensureTileSnap: own transforms", () => {
     expect(elements[0].style.marginLeft).toBe("");
     expect(elements[0].style.marginTop).toBe("");
     expect(elements[0].style.clipPath).toBe("");
+  });
+
+  it("leaves rotateX and rotateY matrix3d transforms at native geometry", () => {
+    setRatio(2.2);
+    // Computed matrices of rotateX(45deg) and rotateY(45deg): the perspective
+    // row is zero, but the z row/column is not the identity, so these are 3D
+    // transforms, not diagonal 2D scales. The old parser read m[0], m[1], m[4],
+    // m[5] and resized/clipped them; they must stay untouched.
+    const rotateX =
+      "matrix3d(1, 0, 0, 0, 0, 0.70710678, 0.70710678, 0, 0, -0.70710678, 0.70710678, 0, 10, 20, 0, 1)";
+    const rotateY =
+      "matrix3d(0.70710678, 0, -0.70710678, 0, 0, 1, 0, 0, 0.70710678, 0, 0.70710678, 0, 10, 20, 0, 1)";
+    const { map, elements, settle } = makeMap([makeTile(10, 20), makeTile(10, 20)]);
+    elements[0].style.transform = rotateX;
+    elements[1].style.transform = rotateY;
+    // jsdom normalizes the numbers when the inline style is set.
+    const storedX = elements[0].style.transform;
+    const storedY = elements[1].style.transform;
+    ensureTileSnap(map);
+    settle();
+
+    expect(elements[0].style.transform).toBe(storedX);
+    expect(elements[1].style.transform).toBe(storedY);
+    for (const el of elements) {
+      expect(el.style.marginLeft).toBe("");
+      expect(el.style.marginTop).toBe("");
+      expect(el.style.clipPath).toBe("");
+      expect(el.style.width).toBe("256px");
+    }
+  });
+
+  it("keeps a rotation appended to a snapped tile's transform", () => {
+    setRatio(2.2);
+    const { map, elements, settle } = makeMap([makeTile(10.3, 20.7)]);
+    ensureTileSnap(map);
+    settle();
+    expect(elements[0].style.transform).toMatch(/^translate3d\(/);
+
+    // An external rotation appended to the snap's own translation keeps the
+    // translation unchanged. Comparing only the translation would restore the
+    // stale native transform and drop the rotation; the whole inline string
+    // is compared instead, so the rotation is adopted as the native transform
+    // and left alone (it is not a 2D scale).
+    elements[0].style.transform += " rotate(45deg)";
+    const rotated = elements[0].style.transform;
+    settle();
+
+    expect(elements[0].style.transform).toBe(rotated);
+    expect(elements[0].style.marginLeft).toBe("");
+    expect(elements[0].style.marginTop).toBe("");
+    expect(elements[0].style.clipPath).toBe("");
+    expect(elements[0].style.width).toBe("256px");
   });
 });
