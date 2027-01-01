@@ -42,14 +42,24 @@ const SNAP_EVENTS = ["moveend", "zoomend", "viewreset", "resize"] as const;
  *  so maps without the snap keep Leaflet's own default. */
 const SNAP_CLASS = "foliplus-tile-snap";
 
-/** Extra inset (device px) on every clip edge. A composited clip rectangle is
- *  snapped outward to the device grid (floor on the leading edge, ceil on the
+/** Base extra inset (device px) on every clip edge. A composited clip rectangle
+ *  is snapped outward to the device grid (floor on the leading edge, ceil on the
  *  trailing one), so a clip edge sitting exactly on a device pixel can round one
- *  pixel past it and overlap the neighbour. Pulling every edge a quarter pixel
- *  inside keeps the outward rounding on the snapped box boundary; the value is
- *  above the layout quantization error (~0.05 device px) and far below one
- *  pixel. */
-const CLIP_EPSILON = 0.25;
+ *  pixel past it and overlap the neighbour. Pulling every edge slightly inside
+ *  keeps the outward rounding on the snapped box boundary.
+ *
+ *  An <img> clip mask is rasterized on the image's own pixel grid, so the inset
+ *  also has to stay below the distance from the snapped edge to the next source
+ *  pixel boundary; 0.1 device px is inside that margin for every scale the
+ *  browser guard exercises (the tightest is 1.1x, whose bound is ~0.15). It is
+ *  above the 1/64 CSS px layout quantization of the box at the tested scales;
+ *  `layoutSlack` adds one layout unit of the tile's device scale on top. */
+const CLIP_EPSILON = 0.1;
+
+/** One 1/64 CSS px layout unit of a tile's device scale, in device px. The box
+ *  translate/width and the clip inset are both stored as LayoutUnits, so the
+ *  clip edge can sit up to this much nearer the box than the ideal value. */
+const layoutSlack = (scale: number): number => scale / 64;
 
 type NativeSize = { width: string; height: string };
 
@@ -263,8 +273,10 @@ const snapTiles = (map: L.Map): void => {
     const deltaY = (top - rect.top - coverY) / box.ancestorScaleY;
     tile.style.width = `${(right - left + 2 * coverX) / box.fullScaleX}px`;
     tile.style.height = `${(bottom - top + 2 * coverY) / box.fullScaleY}px`;
-    const insetX = (coverX + CLIP_EPSILON / ratio) / box.fullScaleX;
-    const insetY = (coverY + CLIP_EPSILON / ratio) / box.fullScaleY;
+    const epsX = CLIP_EPSILON + layoutSlack(box.fullScaleX * ratio);
+    const epsY = CLIP_EPSILON + layoutSlack(box.fullScaleY * ratio);
+    const insetX = (coverX + epsX / ratio) / box.fullScaleX;
+    const insetY = (coverY + epsY / ratio) / box.fullScaleY;
     tile.style.clipPath = `inset(${insetY}px ${insetX}px ${insetY}px ${insetX}px)`;
     if (box.isPureTranslate) {
       const translate = transformTranslate(tile);

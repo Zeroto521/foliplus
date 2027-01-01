@@ -251,6 +251,25 @@ describe("ensureTileSnap", () => {
     expect(applied(elements[0]).clipPath).not.toBe("");
   });
 
+  it("pulls the clip edge just inside the snapped box so outward rounding lands on it", () => {
+    setRatio(2.2);
+    const { map, elements, settle } = makeMap([makeTile(10.3, 20.7)]);
+
+    ensureTileSnap(map);
+    settle();
+
+    // The effective scale is 2.2, so each edge is covered by ceil(2.2) / 2.2
+    // CSS px. The clip edge sits one base epsilon plus one layout unit of the
+    // tile's device scale inside the grown box, so the compositor's outward
+    // rounding (floor on the leading edge, ceil on the trailing one) lands on
+    // the snapped device-pixel box instead of one pixel past it.
+    const cover = Math.ceil(2.2) / 2.2;
+    const epsilon = 0.1 + 2.2 / 64;
+    const inset = parseInset(elements[0].style.clipPath);
+    expect(inset.left).toBeCloseTo(cover + epsilon / 2.2, 3);
+    expect(inset.top).toBeCloseTo(cover + epsilon / 2.2, 3);
+  });
+
   it("leaves neighbouring tiles exactly adjacent, with no overlap", () => {
     setRatio(2.2);
     const { map, elements, settle } = makeMap([
