@@ -25,7 +25,7 @@
 // Colors are kept verbatim — an explore layer's `missing_kwds` can put a CSS
 // keyword such as `lightgrey` among hex stops, and rewriting it to a hex we
 // guessed would paint something the author did not declare.
-import type { AuthorFill } from "./fillAuthor.js";
+import type { LayerData } from "#foliplus/config-schema.js";
 import { parseColorAlpha } from "#platform/color.js";
 
 /** How many stops the bar keeps at most. A control-width bar cannot resolve
@@ -34,8 +34,11 @@ import { parseColorAlpha } from "#platform/color.js";
 const MAX_STOPS = 12;
 
 /** The slice of an author scale the bar's shape depends on. Derived from the
- *  generated author record instead of restating its shape by hand. */
-type OriginalScale = AuthorFill["scale"];
+ *  generated author record instead of restating its shape by hand; that record
+ *  is the one that carries the discovery-order `isOrdered` flag. */
+type OriginalScale = NonNullable<
+  NonNullable<LayerData[number]["fillAuthor"]>["scale"]
+> | null;
 
 type Rgb = [number, number, number];
 
