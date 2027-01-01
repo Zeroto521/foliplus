@@ -12,7 +12,7 @@
  *
  * Two shapes, by what the caller has to say:
  *
- *   - `readTextOr`/`readJsonOrNull` collapse every failure to `null` — right when
+ *   - `readTextOrNull`/`readJsonOrNull` collapse every failure to `null` — right when
  *     one branch covers all of them ("baseline file … is missing or
  *     unreadable" reads the same whether the file is absent or not JSON).
  *   - `readJson` keeps the reason, because a missing dump and a malformed dump
@@ -27,7 +27,7 @@ import { readFileSync } from "node:fs";
  * @param {(file: string, encoding: string) => string} [read] injectable for tests
  * @returns {string | null}
  */
-const readTextOr = (file, read = readFileSync) => {
+const readTextOrNull = (file, read = readFileSync) => {
   try {
     return read(file, "utf8");
   } catch {
@@ -43,7 +43,7 @@ const readTextOr = (file, read = readFileSync) => {
  * @returns {unknown}
  */
 const readJsonOrNull = (file, read = readFileSync) => {
-  const text = readTextOr(file, read);
+  const text = readTextOrNull(file, read);
   if (text === null) return null;
   try {
     return JSON.parse(text);
@@ -84,7 +84,7 @@ const parseJsonText = (text, label) => {
  *   is folded into a generic message and no stack escapes.
  */
 const readJson = (file, read = readFileSync) => {
-  const text = readTextOr(file, read);
+  const text = readTextOrNull(file, read);
   return text === null ? { error: `cannot read ${file}` } : parseJsonText(text, file);
 };
 
@@ -136,5 +136,5 @@ export {
   readJson,
   readJsonOrNull,
   readStdinJson,
-  readTextOr,
+  readTextOrNull,
 };

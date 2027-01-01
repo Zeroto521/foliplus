@@ -14,7 +14,7 @@ import {
   readJson,
   readJsonOrNull,
   readStdinJson,
-  readTextOr,
+  readTextOrNull,
 } from "#script/build/read-input.mjs";
 
 let dir = "";
@@ -33,18 +33,18 @@ afterEach(() => {
   dir = "";
 });
 
-describe("readTextOr", () => {
+describe("readTextOrNull", () => {
   it("returns the file text unchanged", () => {
     const path = file("a.txt", "line 1\r\nline 2\n");
-    expect(readTextOr(path)).toBe("line 1\r\nline 2\n");
+    expect(readTextOrNull(path)).toBe("line 1\r\nline 2\n");
   });
 
   it("returns null for a missing file", () => {
-    expect(readTextOr(join(scratch(), "gone.txt"))).toBeNull();
+    expect(readTextOrNull(join(scratch(), "gone.txt"))).toBeNull();
   });
 
   it("returns null for a directory", () => {
-    expect(readTextOr(scratch())).toBeNull();
+    expect(readTextOrNull(scratch())).toBeNull();
   });
 
   it("returns null when the read throws for any reason", () => {
@@ -53,7 +53,7 @@ describe("readTextOr", () => {
     const denied = () => {
       throw Object.assign(new Error("permission denied"), { code: "EACCES" });
     };
-    expect(readTextOr("ignored", denied)).toBeNull();
+    expect(readTextOrNull("ignored", denied)).toBeNull();
   });
 });
 

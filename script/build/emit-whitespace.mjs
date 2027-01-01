@@ -17,7 +17,7 @@
  */
 import { help, isEntry, parseArgs } from "../args.mjs";
 import { repoRoot } from "./build-path.mjs";
-import { readTextOr } from "./read-input.mjs";
+import { readTextOrNull } from "./read-input.mjs";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
@@ -108,7 +108,7 @@ const main = (overrides = {}) => {
     env.error(raw.errors.join("\n"));
     return 1;
   }
-  const sourceText = readTextOr(resolve(env.root, SOURCE), env.read);
+  const sourceText = readTextOrNull(resolve(env.root, SOURCE), env.read);
   if (sourceText === null) {
     env.error(`${SOURCE} is missing or unreadable under ${env.root}`);
     return 1;
@@ -127,7 +127,7 @@ const main = (overrides = {}) => {
   const rendered = renderWhitespaceTable(codepoints);
   const target = resolve(env.root, TARGET);
   if (raw.check) {
-    const committed = readTextOr(target, env.read);
+    const committed = readTextOrNull(target, env.read);
     if (committed === null) {
       env.error(
         `${TARGET} is missing or unreadable - run: node script/build/emit-whitespace.mjs`,

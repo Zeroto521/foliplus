@@ -19,7 +19,7 @@
  * is set (see that module); adding one would change emitted JS.
  */
 import { pathAliases, resolveJsRoot } from "./build-path.mjs";
-import { readTextOr } from "./read-input.mjs";
+import { readTextOrNull } from "./read-input.mjs";
 import { extractSchemaFingerprint } from "./schema-fingerprint.mjs";
 import { createSourceTransformPlugin } from "./source-transform-plugin.mjs";
 import { resolveVersion } from "./version.mjs";
@@ -68,7 +68,7 @@ const esbuildCfgFor = ({ dev, root }) => {
   // spawn Python — the value is read from the generated TS with the same
   // extractor --verify uses.
   const schemaFingerprint = extractSchemaFingerprint(
-    readTextOr(resolve(srcDir, "config-schema.ts")) ?? "",
+    readTextOrNull(resolve(srcDir, "config-schema.ts")) ?? "",
   );
   if (schemaFingerprint === null) {
     throw new Error(

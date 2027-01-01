@@ -46,8 +46,8 @@
  */
 import { help, parseArgs, runCli } from "../args.mjs";
 import { repoRoot } from "./build-path.mjs";
-import { PrettierOptions } from "./prettier-config.mjs";
-import { isPlainObject, readJson, readStdinJson, readTextOr } from "./read-input.mjs";
+import { PRETTIER_OPTIONS } from "./prettier-config.mjs";
+import { isPlainObject, readJson, readStdinJson, readTextOrNull } from "./read-input.mjs";
 import { extractSchemaFingerprint } from "./schema-fingerprint.mjs";
 import { createHash } from "node:crypto";
 import { writeFileSync } from "node:fs";
@@ -718,7 +718,7 @@ const renderSchemaIr = (ir, vocab) => {
 const buildConfigSchema = async (schema, fingerprint, vocab) => {
   const ir = buildSchemaIr(schema, fingerprint, vocab);
   return format(renderSchemaIr(ir, vocab), {
-    ...PrettierOptions,
+    ...PRETTIER_OPTIONS,
     parser: "typescript",
   });
 };
@@ -792,7 +792,7 @@ const main = async opts => {
   // Windows checkouts while prettier emits LF, so a raw byte compare failed
   // locally and passed in CI.
   if (opts.verify) {
-    const committed = readTextOr(opts.out);
+    const committed = readTextOrNull(opts.out);
     if (committed === null) {
       console.error(`cannot read ${opts.out} for --verify. Regenerate it with:`);
       console.error(
@@ -849,7 +849,7 @@ const main = async opts => {
 };
 
 export {
-  PrettierOptions,
+  PRETTIER_OPTIONS,
   buildConfigSchema,
   buildSchemaIr,
   collectNamedTypes,

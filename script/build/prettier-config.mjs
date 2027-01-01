@@ -17,9 +17,9 @@ import { repoRoot } from "./build-path.mjs";
 import { resolve } from "node:path";
 import { resolveConfig } from "prettier";
 
-const PrettierOptions =
+const PRETTIER_OPTIONS =
   (await resolveConfig(resolve(repoRoot(import.meta.url), "package.json"), {
     editorconfig: false,
   })) ?? {};
 
-export { PrettierOptions };
+export { PRETTIER_OPTIONS };

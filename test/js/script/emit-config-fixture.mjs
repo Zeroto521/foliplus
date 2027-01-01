@@ -28,7 +28,7 @@ import { dirname, resolve } from "path";
 import { format } from "prettier";
 import { fileURLToPath, pathToFileURL } from "url";
 import { help, parseArgs } from "#script/args.mjs";
-import { PrettierOptions } from "#script/build/prettier-config.mjs";
+import { PRETTIER_OPTIONS } from "#script/build/prettier-config.mjs";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(__dirname, "..", "..", "..");
@@ -147,7 +147,7 @@ const buildConfigFixture = async schema => {
     "",
   );
 
-  return format(lines.join("\n"), { ...PrettierOptions, parser: "typescript" });
+  return format(lines.join("\n"), { ...PRETTIER_OPTIONS, parser: "typescript" });
 };
 
 // ── CLI entry ──────────────────────────────────────────────────────────────
@@ -200,7 +200,7 @@ const main = async (o = opts) => {
   writeFileSync(o.out, text, "utf-8");
 };
 
-export { PrettierOptions, buildConfigFixture, formatValue, main, resolveSchemaJson };
+export { PRETTIER_OPTIONS, buildConfigFixture, formatValue, main, resolveSchemaJson };
 
 if (process.argv[1] && pathToFileURL(process.argv[1]).href === import.meta.url) {
   await main();
