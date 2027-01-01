@@ -298,8 +298,9 @@ class ListCursor {
   }
 
   destroy(): void {
-    for (const { target, type, handler } of this.bound)
+    for (const { target, type, handler } of this.bound) {
       target.removeEventListener(type, handler);
+    }
     this.bound = [];
     this.clear();
   }
