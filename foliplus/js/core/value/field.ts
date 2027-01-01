@@ -12,6 +12,7 @@ import { walkLeaf } from "../layer/runtime/walkLeaf.js";
 import { isFiniteNumber } from "./finite.js";
 import { isNonEmptyString } from "./string.js";
 import { VALUE_KIND, type ValueKind } from "./valueKind.js";
+import { isObjectLike } from "#platform/object.js";
 
 /** A leaf-like object: the feature bag Leaflet's GeoJSON layers carry. */
 type FeatureCarrier = { feature?: { properties?: Record<string, unknown> } };
@@ -154,7 +155,7 @@ const inferredKindCache = new WeakMap<object, Map<string, InferredFieldKind>>();
  *  @param field the property name to read under `feature.properties`.
  */
 const inferFieldKind = (layer: unknown, field: string): InferredFieldKind => {
-  if (layer === null || typeof layer !== "object") return "empty";
+  if (!isObjectLike(layer)) return "empty";
   const byField = inferredKindCache.get(layer as object);
   if (byField?.has(field)) return byField.get(field)!;
   let kind: InferredFieldKind | undefined;

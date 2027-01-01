@@ -20,7 +20,7 @@
 // legal inside an expression tree.
 import { isNonBlankString, isString } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
-import { asObject } from "#platform/object.js";
+import { asObject, isObjectLike } from "#platform/object.js";
 import { isSafeKey } from "#platform/protoSafe.js";
 
 const log = createLogger("foliplus");
@@ -217,7 +217,7 @@ const parsePath = (
 const readPath = (response: unknown, segments: readonly Segment[]): unknown => {
   let value: unknown = response;
   for (const segment of segments) {
-    if (value === null || typeof value !== "object") return undefined;
+    if (!isObjectLike(value)) return undefined;
     if (typeof segment === "number") {
       if (!Array.isArray(value) || segment >= value.length) return undefined;
       value = value[segment];
@@ -274,7 +274,7 @@ const compileExpr = (
   if (typeof expr === "function") {
     fail(at, "functions are not expressions", providerId);
   }
-  if (typeof expr !== "object") {
+  if (!isObjectLike(expr)) {
     fail(at, "unsupported expression value", providerId);
   }
   if (Array.isArray(expr)) {

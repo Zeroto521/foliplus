@@ -14,6 +14,7 @@ import {
   persistenceKernelOf,
 } from "#core/persistence/index.js";
 import { isString } from "#core/value/index.js";
+import { isObjectLike } from "#platform/object.js";
 import type { MapLike } from "#platform/type.js";
 
 /** The record's one domain name: the stored envelope field, so the physical
@@ -73,8 +74,7 @@ const parseHistoryRows = (raw: unknown): SearchHistoryEntry[] | undefined => {
   // too — reading `row.type` on them would throw.
   const rows = (raw as StoredHistoryEntry[]).filter(
     (row): row is SearchHistoryEntry =>
-      row != null &&
-      typeof row === "object" &&
+      isObjectLike(row) &&
       isString(row.query) &&
       (row.type === MODE.COORD || row.type === MODE.ADDR) &&
       isString(row.coordDisplay) &&

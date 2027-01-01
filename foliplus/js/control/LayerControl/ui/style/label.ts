@@ -12,6 +12,7 @@ import { invalidateFilterLeafSet } from "#core/layer/index.js";
 import { isString } from "#core/value/index.js";
 import { normalizeHexColor } from "#platform/color.js";
 import { NUMBER_FORMAT } from "#platform/format.js";
+import { isObjectLike } from "#platform/object.js";
 import { PANEL_CLASS, clampLabelSize } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LabelConfig } from "#control/LayerControl/type.js";
@@ -131,7 +132,7 @@ const coerceLabelFields = (raw: unknown): LabelConfig => {
   // continue, so a truthy raw here is always a LabelConfig.
   // unreachable: the `{}` fallback below cannot fire.
   /* v8 ignore next */
-  const config = (raw && typeof raw === "object" ? raw : {}) as Partial<LabelConfig>;
+  const config = (isObjectLike(raw) ? raw : {}) as Partial<LabelConfig>;
   return {
     isShown: !!config.isShown,
     field: isString(config.field) ? config.field : "",

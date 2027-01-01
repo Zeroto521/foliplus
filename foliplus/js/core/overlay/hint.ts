@@ -20,6 +20,7 @@ import { type FinalizeStep, finalize } from "#platform/finalize.js";
 import { fullscreenSurface, onFullscreenSurfaceChange } from "#platform/fullscreen.js";
 import { ICON_LOADING } from "#platform/icon.js";
 import { createLogger } from "#platform/log.js";
+import { isObjectLike } from "#platform/object.js";
 import { createTimers } from "#platform/timer.js";
 import type { Timers } from "#platform/type.js";
 
@@ -376,7 +377,7 @@ const validatedHintApi = (mgr: HintManager): HintApi => ({
       return;
     }
     if (opts !== undefined) {
-      if (typeof opts !== "object" || opts === null) {
+      if (!isObjectLike(opts)) {
         log.warn("hint.set ignored: opts must be an object");
         return;
       }

@@ -61,7 +61,7 @@ import {
   isValueKind,
 } from "#core/value/index.js";
 import { isHexColor, normalizeHexColor } from "#platform/color.js";
-import { asObject } from "#platform/object.js";
+import { asObject, isObjectLike } from "#platform/object.js";
 
 /** A validated fill declaration for one layer.
  *
@@ -378,7 +378,7 @@ const parseFillDeclaration = (
  *    the layer object, which is stable once linked).
  */
 const readDeclaredFill = (layer: unknown, layerId?: string): DeclaredFillRead => {
-  if (layer === null || typeof layer !== "object") return EMPTY;
+  if (!isObjectLike(layer)) return EMPTY;
   return readDeclaredKey(layer, layerId, DECLARED_KEY.FILL, parseFillDeclaration);
 };
 

@@ -3,6 +3,7 @@
 import type { SuggestItem } from "./type.js";
 import { isString } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
+import { isObjectLike } from "#platform/object.js";
 
 const log = createLogger("geocode");
 
@@ -97,13 +98,12 @@ const toItems = (value: unknown): SuggestItem[] => {
   if (!Array.isArray(value)) return [];
   return value.filter(
     (v): v is SuggestItem =>
-      v != null &&
-      typeof v === "object" &&
+      isObjectLike(v) &&
       Object.hasOwn(v, "lng") &&
       Object.hasOwn(v, "lat") &&
       Object.hasOwn(v, "displayName") &&
-      !Number.isNaN(parseFloat(v.lng as string)) &&
-      !Number.isNaN(parseFloat(v.lat as string)),
+      !Number.isNaN(parseFloat((v as { lng?: unknown }).lng as string)) &&
+      !Number.isNaN(parseFloat((v as { lat?: unknown }).lat as string)),
   );
 };
 

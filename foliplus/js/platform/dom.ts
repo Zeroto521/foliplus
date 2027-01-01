@@ -8,6 +8,7 @@
 import { DOM_CLASS, type DomClass } from "./domClassName.js";
 import { formatCoord } from "./format.js";
 import * as SVGs from "./icon.js";
+import { isObjectLike } from "./object.js";
 
 // ── DOM constants ───────────────────────────────────────────────
 const DOM_BOOL_PROPS = new Set([
@@ -85,7 +86,7 @@ const dom = {
         if (val == null) continue;
         if (key === "class") el.className = String(val);
         else if (key === "style") {
-          if (typeof val === "object" && val !== null && !("appendChild" in val)) {
+          if (isObjectLike(val) && !("appendChild" in val)) {
             const styleObj: Record<string, string> = val as Record<string, string>;
             Object.assign(el.style, styleObj);
           } else el.style.cssText = String(val);
@@ -103,7 +104,7 @@ const dom = {
     for (const child of children) {
       if (child == null) continue;
       if (
-        typeof child === "object" &&
+        isObjectLike(child) &&
         Object.hasOwn(child, "html") &&
         (child as { html: string }).html
       ) {

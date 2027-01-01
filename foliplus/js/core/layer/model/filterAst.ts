@@ -6,6 +6,7 @@
 // keeping the shape in the model means a data document never depends on a
 // parser, and the dependency runs resolve -> model.
 import type { LayerFilter } from "./type.js";
+import { isObjectLike } from "#platform/object.js";
 
 /** The three leaf/dimension kinds persisted in filters and offered to panels.
  *  Only this table spells the strings; consumers use the named constants. */
@@ -59,7 +60,7 @@ function deepFreezeFilter(filter: LayerFilter | undefined): LayerFilter | undefi
   if (deeplyFrozenFilters.has(filter)) return filter;
   const seen = new WeakSet<object>();
   const visit = (value: unknown): void => {
-    if (value === null || typeof value !== "object" || seen.has(value)) return;
+    if (!isObjectLike(value) || seen.has(value)) return;
     seen.add(value);
     if (Array.isArray(value)) {
       for (const item of value) visit(item);

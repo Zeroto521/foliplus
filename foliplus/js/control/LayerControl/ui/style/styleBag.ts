@@ -28,6 +28,7 @@ import {
 } from "#core/layer/index.js";
 import { isString } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
+import { isObjectLike } from "#platform/object.js";
 import { throttleRaf } from "#platform/throttle.js";
 
 /** The author's full vector style bag. Every field is always populated on
@@ -126,9 +127,7 @@ const authorStyleBase = new WeakMap<StyleCarrier, StyleBag>();
 /** Whether the node owns a real `setStyle`. Accepts `unknown` so probes and
  *  pin can share one guard without a prior type assertion. */
 const isStyleSetter = (node: unknown): node is StyleSetter =>
-  node != null &&
-  typeof (node as StyleCarrier).setStyle === "function" &&
-  typeof node === "object";
+  isObjectLike(node) && typeof (node as StyleCarrier).setStyle === "function";
 
 /** Visit every leaf that exposes a runtime `setStyle`. Groups (LayerGroup,
  *  folium GeoJson) expose `setStyle` too, but they are walked down instead:

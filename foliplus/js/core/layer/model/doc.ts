@@ -22,6 +22,7 @@ import { rankAfter, rankStart } from "./order.js";
 import type { OrderDoc, OrderKind, OrderNode } from "./type.js";
 import { isNonEmptyString, isString } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
+import { isObjectLike } from "#platform/object.js";
 
 /** Module diagnostics prefix for every message this module logs. */
 const log = createLogger("OrderDoc");
@@ -140,7 +141,7 @@ const keyKindOf = (key: string): OrderKind | null => kindOfKey(key);
 
 /** True when `value` is a syntactically valid node. */
 const isOrderNode = (value: unknown): value is OrderNode => {
-  if (typeof value !== "object" || value === null) return false;
+  if (!isObjectLike(value)) return false;
   const record = value as Record<string, unknown>;
   if (!isString(record.kind) || !ORDER_KINDS.includes(record.kind as OrderKind)) {
     return false;
@@ -191,9 +192,9 @@ const orderDepth = (doc: OrderDoc, key: string): number => {
 /** Strict structural predicate. False on kind/parent/cycle/depth violations; the
  *  caller drops the document wholesale and rebuilds the default. */
 const isOrderDoc = (value: unknown): value is OrderDoc => {
-  if (typeof value !== "object" || value === null) return false;
+  if (!isObjectLike(value)) return false;
   const v = value as Record<string, unknown>;
-  if (typeof v.nodes !== "object" || v.nodes === null) return false;
+  if (!isObjectLike(v.nodes)) return false;
   const nodes = v.nodes as Record<string, unknown>;
   const keys = Object.keys(nodes);
   if (keys.length === 0) return true;
@@ -279,15 +280,10 @@ const sanitizeOrderDoc = (value: unknown): OrderDoc | null => {
   // arrangement survives. isOrderDoc itself stays strict for direct callers.
   const raw = value as { nodes?: Record<string, unknown> } | null;
   let normalized = value;
-  if (
-    raw !== null &&
-    typeof raw === "object" &&
-    raw.nodes &&
-    typeof raw.nodes === "object"
-  ) {
+  if (isObjectLike(raw) && isObjectLike(raw.nodes)) {
     const nodes: Record<string, unknown> = { ...raw.nodes };
     for (const [key, node] of Object.entries(nodes)) {
-      if (node === null || typeof node !== "object") continue;
+      if (!isObjectLike(node)) continue;
       const repaired = cleanOrderNode(node as Record<string, unknown>);
       if (
         repaired.assignment !== undefined &&

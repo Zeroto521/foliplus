@@ -9,6 +9,7 @@ import { providerFromConfig } from "./providerConfig.js";
 import type { CustomProvider, GeocodeProvider } from "./type.js";
 import { isNonEmptyString, isString } from "#core/value/index.js";
 import { createLogger } from "#platform/log.js";
+import { isObjectLike } from "#platform/object.js";
 
 const log = createLogger("geocode");
 
@@ -47,7 +48,7 @@ const applyConfig = (
       typeof config.throttle_ms === "number" ? config.throttle_ms : next.throttleMs,
     headers: {
       ...next.headers,
-      ...(config.headers && typeof config.headers === "object"
+      ...(isObjectLike(config.headers)
         ? (config.headers as Record<string, string>)
         : {}),
     },
@@ -84,7 +85,7 @@ const resolveProvider = (
       ? applyConfig(BUILTIN_PROVIDERS[provider], factory, config)
       : BUILTIN_PROVIDERS[provider];
   }
-  if (provider && typeof provider === "object") return providerFromConfig(provider);
+  if (isObjectLike(provider)) return providerFromConfig(provider);
   return BUILTIN_PROVIDERS[PROVIDER_KIND.NOMINATIM];
 };
 
@@ -103,7 +104,7 @@ const warnedInvalidIds = new Set<string>();
  *  object must not turn the fallback path into a second failure. */
 const providerSpecLabel = (spec: unknown): string => {
   if (isString(spec)) return spec;
-  if (spec && typeof spec === "object") {
+  if (isObjectLike(spec)) {
     try {
       const id = (spec as { id?: unknown }).id;
       if (isNonEmptyString(id)) return id;
@@ -121,7 +122,7 @@ const providerSpecLabel = (spec: unknown): string => {
  *  to the logger as an argument, so the original object is never flattened
  *  into the message. */
 const warnInvalidProvider = (spec: unknown, error: unknown): void => {
-  if (spec !== null && typeof spec === "object") {
+  if (isObjectLike(spec)) {
     if (warnedInvalidSpecs.has(spec)) return;
     warnedInvalidSpecs.add(spec);
   } else {

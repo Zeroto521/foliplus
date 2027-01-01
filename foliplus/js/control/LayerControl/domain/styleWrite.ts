@@ -20,7 +20,7 @@ import {
   commitStyle,
   labelPatch,
 } from "#core/layer/index.js";
-import { asObject } from "#platform/object.js";
+import { asObject, isObjectLike } from "#platform/object.js";
 
 interface StyleWriteDeps {
   uiOf: () => LayerUI | null;
@@ -41,7 +41,7 @@ const createStyleWritePart = (deps: StyleWriteDeps) => {
   return {
     commit(id: string, patch: LayerStylePatch, origin: EventOrigin): boolean {
       const layerInfo = registryOf().get(id);
-      if (!layerInfo || !patch || typeof patch !== "object") return false;
+      if (!layerInfo || !isObjectLike(patch)) return false;
       const domains: StylePatchDomain[] = [];
       for (const key of Object.keys(patch)) {
         if (!isStylePatchDomain(key)) return false;

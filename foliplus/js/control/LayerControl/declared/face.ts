@@ -33,7 +33,7 @@ import { type RejectFn, readDeclaredKey } from "./key.js";
 import { trimDeclaredString } from "./trim.js";
 import { isString } from "#core/value/index.js";
 import { isHexColor, normalizeHexColor } from "#platform/color.js";
-import { asObject } from "#platform/object.js";
+import { asObject, isObjectLike } from "#platform/object.js";
 
 /** The declared icon face after normalisation (canonical camelCase keys, only
  *  the sub-keys the author actually declared). */
@@ -261,7 +261,7 @@ const readDeclaredIcon = (
   layerId?: string,
   warn?: (message: string) => void,
 ): { declared?: DeclaredIconFace; invalid: string[] } =>
-  typeof layer === "object" && layer !== null
+  isObjectLike(layer)
     ? readDeclaredKey<DeclaredIconFace, string>(
         layer,
         layerId,
@@ -278,7 +278,7 @@ const readDeclaredMarker = (
   layerId?: string,
   warn?: (message: string) => void,
 ): { declared?: DeclaredMarkerFace; invalid: string[] } =>
-  typeof layer === "object" && layer !== null
+  isObjectLike(layer)
     ? readDeclaredKey<DeclaredMarkerFace, string>(
         layer,
         layerId,

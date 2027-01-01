@@ -21,7 +21,7 @@ import { trimDeclaredString } from "./trim.js";
 import { STYLE_MODE, type StyleMode, type ValueConfig } from "#core/layer/index.js";
 import { isFiniteNumber, isString } from "#core/value/index.js";
 import { isHexColor, normalizeHexColor } from "#platform/color.js";
-import { asObject } from "#platform/object.js";
+import { asObject, isObjectLike } from "#platform/object.js";
 
 /** The recognised border declaration mode literals (public API, snake_case).
  *  The JS internal literals are "followFill" / "value" / "solid" / "original";
@@ -261,7 +261,7 @@ const SCALAR_PARSES = {
  *    the layer object, which is stable once linked).
  */
 const readDeclaredBorder = (layer: unknown, layerId?: string): DeclaredBorderRead => {
-  if (layer === null || typeof layer !== "object") return EMPTY;
+  if (!isObjectLike(layer)) return EMPTY;
   return readDeclaredKey(layer, layerId, DECLARED_KEY.BORDER, SCALAR_PARSES.border);
 };
 
@@ -277,7 +277,7 @@ const readDeclaredOpacity = (
   layerId?: string,
   warn?: (message: string) => void,
 ): { declared?: number; invalid: string[] } =>
-  typeof layer === "object" && layer !== null
+  isObjectLike(layer)
     ? readDeclaredKey<number, string>(
         layer,
         layerId,

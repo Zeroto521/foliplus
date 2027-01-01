@@ -23,6 +23,7 @@ import { walkLeaf } from "../runtime/walkLeaf.js";
 import { markerColorHexOf, resolveChassisPaint } from "#core/leaflet/index.js";
 import { isFiniteNumber } from "#core/value/index.js";
 import { paintColorOf } from "#platform/color.js";
+import { isObjectLike } from "#platform/object.js";
 
 /** One leaf's paint. `border` is the stroke color; a marker has no stroke. */
 interface LeafPaint {
@@ -73,9 +74,7 @@ interface PaintReadOptions {
  *  throws: a query must not abort the walk. */
 const optionsOf = (leaf: unknown): Record<string, unknown> => {
   const options = safeRead(() => (leaf as { options?: unknown }).options);
-  return options !== null && typeof options === "object"
-    ? (options as Record<string, unknown>)
-    : {};
+  return isObjectLike(options) ? (options as Record<string, unknown>) : {};
 };
 
 /** A 0..1 opacity, clamped, falling back when the leaf declares no usable one. */

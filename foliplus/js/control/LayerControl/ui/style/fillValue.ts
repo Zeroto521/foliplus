@@ -46,6 +46,7 @@ import {
 import { dom } from "#platform/dom.js";
 import { dropdownSurface } from "#platform/fullscreen.js";
 import { createLogger } from "#platform/log.js";
+import { isObjectLike } from "#platform/object.js";
 import {
   bindLiveNumber,
   buildClassesRow,
@@ -305,7 +306,7 @@ const declaredFillRecord = (ui: LayerUI, layerId: string) => {
  *  record is re-read once per content change so a late field can be typed. */
 const revalidateDeclaredFill = (ui: LayerUI, layerId: string): void => {
   const layer = ui.c.layerRegistry.get(layerId)?.layer ?? ui.c.findLayer(layerId);
-  if (layer === null || typeof layer !== "object") return;
+  if (!isObjectLike(layer)) return;
   forgetInferredKind(layer);
   forgetDeclaredKey(layer, DECLARED_KEY.FILL);
 };
