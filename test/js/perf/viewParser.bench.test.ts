@@ -22,6 +22,7 @@
 import { buildOrderFixture } from "./fixture.js";
 import { describe, expect, it } from "vitest";
 import { resolveOrderView } from "#core/layer/index.js";
+import { BUDGETS } from "#script/budget.mjs";
 
 const FOLDERS = 80;
 const LAYERS_PER_FOLDER = 10;
@@ -40,7 +41,7 @@ const SAMPLE_ROUNDS = 7;
  *  caught by the deterministic read-count guard in
  *  test/js/core/layer/resolve/tree.reads.test.ts, not by this wall clock.
  *  Update when the fixture or the resolve pipeline changes. */
-const RESOLVE_2000_MEDIAN_CEILING_MS = 5000;
+const RESOLVE_2000_MEDIAN_CEILING_MS = BUDGETS.perf.viewResolve2000MedianMs;
 
 const NODE_TOTAL =
   FOLDERS * (1 + LAYERS_PER_FOLDER) +

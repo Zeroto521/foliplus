@@ -5,12 +5,14 @@ organised by _function_, not by language.
 
 ## Layout
 
-| Path       | Purpose                                                                                                                                                                |
-| ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `args.mjs` | Zero-dependency CLI argument parser shared by `build/`, `check/` and `tool/`. Stays at the root by convention — a single shared util does not need a `lib/` directory. |
-| `build/`   | JS bundle pipeline (esbuild config, PostCSS, registry scanner, dist-mode marker, glyph table, version resolver).                                                       |
-| `check/`   | Static guards. Each file is one rule; the suffix tells you the language.                                                                                               |
-| `tool/`    | Developer scaffolding (`new-control.mjs`).                                                                                                                             |
+| Path           | Purpose                                                                                                                                                                |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `args.mjs`     | Zero-dependency CLI argument parser shared by `build/`, `check/` and `tool/`. Stays at the root by convention — a single shared util does not need a `lib/` directory. |
+| `budget.json` | Single source for every structural and performance budget number (bundle, test-size, module-size, perf). Gates read their thresholds from it.                          |
+| `budget.mjs`  | Loader that exports the frozen `budget.json` table to the Node gates.                                                                                                 |
+| `build/`       | JS bundle pipeline (esbuild config, PostCSS, registry scanner, dist-mode marker, glyph table, version resolver).                                                       |
+| `check/`       | Static guards. Each file is one rule; the suffix tells you the language.                                                                                               |
+| `tool/`        | Developer scaffolding (`new-control.mjs`).                                                                                                                             |
 
 ## Language ownership
 
@@ -90,16 +92,19 @@ violation and a 1:1 mirror test under `test/js/script/check/` (enforced by the
 
 ## Size and coverage gates
 
-The thresholds live in the owning script (or in `codecov.yaml`); this table is
-the index, not a second definition.
+The budget numbers live in `script/budget.json` (the single table read by the
+gates through `budget.mjs`; the Python gate reads the JSON directly). The
+codecov thresholds live in `codecov.yaml`. This table is the index, not a
+second definition.
 
-| Gate            | Rule                                                                                                                                         | Owner                         | Runs where                                        |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------- | ------------------------------------------------- |
-| Bundle delta    | a bundle fails only when its growth is **both** more than 10% **and** more than 128 B (brotli); either bar alone does not gate               | `build/bundle-size-check.mjs` | `bundle.yaml` on PR/merge group, `--enforce` step |
-| Bundle fuse     | an absolute brotli cap per artifact; an artifact with no cap entry fails as unknown                                                          | `build/bundle-fuse.mjs`       | `bundle.yaml`                                     |
-| Test size       | every `.test.ts` is at most 1200 lines and every support file at most 600; an oversized file needs a burn-down entry and a stale entry fails | `check/test-size.mjs`         | pre-commit hook + the `lint` chain                |
-| Codecov patch   | at least 95% of added executable lines; the local mirror reads the target from `codecov.yaml` so the two cannot disagree                     | `check/patch-coverage.mjs`    | Codecov App in CI; the mirror is local-only       |
-| Codecov project | target 95% with a 2pp threshold                                                                                                              | `check/project-coverage.mjs`  | Codecov App in CI; the mirror is local-only       |
+| Gate            | Rule                                                                                                                                                                             | Owner                                  | Runs where                                        |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------- | ------------------------------------------------- |
+| Bundle delta    | a bundle fails only when its growth crosses **both** `bundle.growthPct` and `bundle.minGrowthBytes` (brotli); either bar alone does not gate                                     | `build/bundle-size-check.mjs`          | `bundle.yaml` on PR/merge group, `--enforce` step |
+| Bundle fuse     | an absolute brotli cap per artifact; an artifact with no cap entry fails as unknown                                                                                              | `build/bundle-fuse.mjs`                | `bundle.yaml`                                     |
+| Test size       | every `.test.ts` is at most `testSize.testLines` lines and every support file at most `testSize.supportLines`; an oversized file needs a burn-down entry and a stale entry fails | `check/test-size.mjs`                  | pre-commit hook + the `lint` chain                |
+| Perf budgets    | the wall-clock caps read from `perf.*` in `script/budget.json`                                                                                                                  | `test/js/perf/*` + `aggregate.test.ts` | vitest `js` job                                   |
+| Codecov patch   | at least 95% of added executable lines; the local mirror reads the target from `codecov.yaml` so the two cannot disagree                                                         | `check/patch-coverage.mjs`             | Codecov App in CI; the mirror is local-only       |
+| Codecov project | target 95% with a 2pp threshold                                                                                                                                                  | `check/project-coverage.mjs`           | Codecov App in CI; the mirror is local-only       |
 
 ## Manual-only tools
 

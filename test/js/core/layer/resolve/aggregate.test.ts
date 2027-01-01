@@ -8,6 +8,7 @@ import {
   buildRoleAggregates,
   refreshAggregates,
 } from "#core/layer/index.js";
+import { BUDGETS } from "#script/budget.mjs";
 
 const info = (id: string): LayerRecord =>
   ({ id, opacity: 1, role: "overlay" }) as LayerRecord;
@@ -116,7 +117,7 @@ describe("refreshAggregates", () => {
    *  isolated; regression budget - an accidental per-row re-scan (O(n^2))
    *  would blow it by orders of magnitude. Update when the fixture size or the
    *  aggregate algorithm changes. */
-  const AGGREGATE_10K_BUDGET_MS = 25;
+  const AGGREGATE_10K_BUDGET_MS = BUDGETS.perf.aggregate10kMs;
 
   it("keeps the 10k-entry role table inside the resolve budget", () => {
     const entries = Array.from({ length: 10_000 }, (_, i) => ({

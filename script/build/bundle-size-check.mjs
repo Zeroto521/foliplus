@@ -34,6 +34,7 @@
  * When GITHUB_STEP_SUMMARY is set, also writes a Markdown summary.
  */
 import { help, runCli } from "../args.mjs";
+import { BUDGETS } from "../budget.mjs";
 import {
   EXIT_FUSE,
   EXIT_NO_BASELINE,
@@ -59,7 +60,7 @@ import { dirname, resolve } from "node:path";
 // script/build/bundle-size-lib.mjs so CI can read one exit-code table across the two
 // gates; see that file for what each number means.
 
-const DEFAULT_THRESHOLD = 10;
+const DEFAULT_THRESHOLD = BUDGETS.bundle.growthPct;
 const LOW_MARGIN_PCT = 5;
 
 // Absolute floor on the growth that can gate a bundle, in brotli bytes.
@@ -84,7 +85,7 @@ const LOW_MARGIN_PCT = 5;
 // Where the bar is inert: above 1,280 B, 10% growth already means more than
 // 128 B, so those bundles are judged exactly as before. That is 8 of the 18
 // bundles and 93% of the total brotli weight.
-const MIN_GROWTH_BYTES = 128;
+const MIN_GROWTH_BYTES = BUDGETS.bundle.minGrowthBytes;
 
 // Build tooling that rewrites the emitted bytes. `esbuild` owns the minifier
 // and the bundle structure; `svgo` rewrites the inline SVG inside JS sources;

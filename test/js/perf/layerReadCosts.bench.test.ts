@@ -22,13 +22,14 @@ import {
 import { describe, expect, it } from "vitest";
 import type { LayerRecord } from "#core/layer/index.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
+import { BUDGETS } from "#script/budget.mjs";
 
 /** 10k cached id reads: the uncached lower bound is ~1.45 s. */
-const EXPECT_10K_READS_MS = 50;
+const EXPECT_10K_READS_MS = BUDGETS.perf.layerReads10kMs;
 /** One 10k export round: the O(n^2) lower bound is ~1.29 s. */
-const EXPECT_FACTS_10K_MS = 100;
+const EXPECT_FACTS_10K_MS = BUDGETS.perf.facts10kMs;
 /** A cached read is ~1 at both sizes; O(n^2) reads ~4. */
-const EXPECT_RATIO = 3;
+const EXPECT_RATIO = BUDGETS.perf.factsRatioMax;
 
 const time = (run: () => void): number => {
   const start = performance.now();
