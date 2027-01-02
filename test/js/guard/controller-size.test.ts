@@ -141,8 +141,8 @@ describe("controller line ratchet", () => {
     ]);
     // A source without a trailing newline measures the same as wc -l: the last
     // line counts once and the newline terminator is not a line of its own.
-    expect(budgetViolations("x\n".repeat(BUDGET - 1) + "x", BUDGET)).toEqual([]);
-    expect(budgetViolations("x\n".repeat(BUDGET) + "x", BUDGET)).toEqual([
+    expect(budgetViolations(`${"x\n".repeat(BUDGET - 1)}x`, BUDGET)).toEqual([]);
+    expect(budgetViolations(`${"x\n".repeat(BUDGET)}x`, BUDGET)).toEqual([
       `controller grew to ${BUDGET + 1} lines, over the ${BUDGET} ratchet`,
     ]);
   });
