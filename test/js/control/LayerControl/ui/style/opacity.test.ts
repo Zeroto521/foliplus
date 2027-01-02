@@ -4,12 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DIM } from "#core/layer/index.js";
 import { sliderOf } from "#ui/index.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { setIntent } from "#control/LayerControl/ui/intent.js";
 
 describe("opacityToPct clamp boundary (via OPACITY_DIMENSION.row)", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   beforeEach(() => {
     ({ manager, ui } = initFixture());

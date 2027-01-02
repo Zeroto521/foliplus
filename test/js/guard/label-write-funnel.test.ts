@@ -19,7 +19,7 @@ import { describe, expect, it } from "vitest";
 import { EVENT_ORIGIN } from "#core/event/index.js";
 import type { LayerRegistry } from "#core/layer/index.js";
 import { createLabelWritePart } from "#control/LayerControl/domain/labelWrite.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 
 const JS_ROOT = join(process.cwd(), "foliplus", "js");
 const SKIP = new Set(["node_modules", "dist", "coverage", ".agents"]);
@@ -134,7 +134,7 @@ describe("label write funnel", () => {
   it("a delegated write that refuses the patch commits nothing", () => {
     const applied: unknown[] = [];
     const part = createLabelWritePart({
-      uiOf: () => asDouble<LayerUI>({ events: { publish: () => {} } }),
+      uiOf: () => asDouble<LayerUi>({ events: { publish: () => {} } }),
       registryOf: () =>
         asDouble<LayerRegistry>({
           get: () => ({

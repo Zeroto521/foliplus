@@ -8,7 +8,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LayerRecord } from "#core/layer/index.js";
 import { createLogger } from "#platform/log.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   authorZoomRowRange,
@@ -26,7 +26,7 @@ const makeUI = (
     maxZoom?: number;
     zoom?: number;
   } = {},
-): LayerUI => {
+): LayerUi => {
   const { minZoom = 0, maxZoom = 18, zoom = 10 } = opts;
   return makeDerivedUI({
     c: {

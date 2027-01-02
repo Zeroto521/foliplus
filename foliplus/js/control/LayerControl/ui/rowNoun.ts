@@ -1,6 +1,6 @@
 // control/LayerControl/ui/rowNoun — the row noun vocabulary and its one substitution
 // LayerControl UI — the row noun vocabulary and the one {noun} substitution.
-import type { LayerUI } from "./surface.js";
+import type { LayerUi } from "./surface.js";
 
 /** What a row's sentences call the thing they act on.
  *
@@ -40,11 +40,11 @@ const nounKey = (noun: RowNoun): string => `noun_${noun}`;
  *  article differs can move the placeholder freely. A sentence without the
  *  placeholder is returned as-is.
  *
- *  @param {LayerUI} ui - Layer UI (owns the translator).
+ *  @param {LayerUi} ui - Layer UI (owns the translator).
  *  @param {string} key - Locale key carrying the sentence.
  *  @param {RowNoun} noun - Which thing the sentence is about.
  *  @returns {string} The resolved sentence. */
-const withNoun = (ui: LayerUI, key: string, noun: RowNoun): string =>
+const withNoun = (ui: LayerUi, key: string, noun: RowNoun): string =>
   ui.translate(key).replace("{noun}", ui.translate(nounKey(noun)));
 
 export { ROW_NOUN, withNoun };

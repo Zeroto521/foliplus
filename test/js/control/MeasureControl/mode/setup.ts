@@ -176,9 +176,9 @@ export function makeManagerMock(): MeasureManager {
     removeItemLeaves: vi.fn(),
     refreshItemVisibility: vi.fn(),
     forgetItemLayers: vi.fn(),
-    registerFinalized: vi.fn((cleanup: () => void, id?: string) => {
+    registerFinalized: vi.fn((dispose: () => void, id?: string) => {
       const key = id ?? "";
-      editHandles.set(key, { ...editHandles.get(key), dispose: cleanup });
+      editHandles.set(key, { ...editHandles.get(key), dispose });
       return () => editHandles.delete(key);
     }),
     clearAll: vi.fn(() => {

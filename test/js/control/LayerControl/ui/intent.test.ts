@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { LIVE, getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 
-const ui = (): LayerUI => ({ intentStore: new LayerIntentStore() }) as LayerUI;
+const ui = (): LayerUi => ({ intentStore: new LayerIntentStore() }) as LayerUi;
 
 describe("LayerIntent helpers", () => {
   it("setIntent writes one dimension and getIntent reads it back", () => {

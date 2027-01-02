@@ -10,10 +10,10 @@
 // The pane is created lazily on first show so a color that never gets
 // checked does not allocate a canvas or a pane in the DOM.
 import * as CONST from "../const.js";
-import type { LayerUI } from "./surface.js";
+import type { LayerUi } from "./surface.js";
 import type { ColorHandle } from "#core/layer/index.js";
 
-const getColorSurface = (ui: LayerUI): ColorHandle => {
+const getColorSurface = (ui: LayerUi): ColorHandle => {
   if (!ui.colorSurface) {
     const surface = ui.c.createColor({
       id: CONST.SOLID_BASEMAP_ID,
@@ -30,7 +30,7 @@ const getColorSurface = (ui: LayerUI): ColorHandle => {
   return ui.colorSurface;
 };
 
-const showSolidBasemap = (ui: LayerUI, color: string) => {
+const showSolidBasemap = (ui: LayerUi, color: string) => {
   ui.currentColor = color;
   const surface = getColorSurface(ui);
   surface.setColor(color);
@@ -40,7 +40,7 @@ const showSolidBasemap = (ui: LayerUI, color: string) => {
   ui.c.enforceOrder();
 };
 
-const hideSolidBasemap = (ui: LayerUI) => {
+const hideSolidBasemap = (ui: LayerUi) => {
   // The surface is created lazily on first show. An init-time hide
   // (the author default is unchecked) runs before any show, so the
   // surface does not exist yet — nothing to hide, and the pane is not
@@ -54,7 +54,7 @@ const hideSolidBasemap = (ui: LayerUI) => {
  *  flush. Called only from LayerController.deleteLayer — the uncheck path
  *  uses `hideSolidBasemap` instead, which keeps the surface allocated so
  *  a re-check is cheap. */
-const resetSolidBasemap = (ui: LayerUI) => {
+const resetSolidBasemap = (ui: LayerUi) => {
   ui.colorSurface = null;
   ui.currentColor = CONST.COLOR.DEFAULT;
   ui.setAuthorVisible(CONST.SOLID_BASEMAP_ID, false);

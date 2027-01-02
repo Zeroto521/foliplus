@@ -24,7 +24,7 @@ describe("bindMapSync", () => {
       onUpdate: vi.fn(),
       onShow: vi.fn(),
     };
-    const cleanup = bindMapSync(opts);
+    const dispose = bindMapSync(opts);
 
     expect(map.on).toHaveBeenCalledTimes(3);
     map._handlers.zoom();
@@ -34,7 +34,7 @@ describe("bindMapSync", () => {
     expect(opts.onUpdate).toHaveBeenCalled();
     expect(opts.onShow).toHaveBeenCalled();
 
-    cleanup();
+    dispose();
     expect(map.off).toHaveBeenCalledTimes(3);
   });
 
@@ -42,22 +42,22 @@ describe("bindMapSync", () => {
     vi.useFakeTimers();
     const map = makeMap();
     const onMove = vi.fn();
-    const cleanup = bindMapSync({ map, onMove });
+    const dispose = bindMapSync({ map, onMove });
 
     map._handlers.move();
     map._handlers.move();
     vi.advanceTimersByTime(16);
     expect(onMove).toHaveBeenCalledTimes(1);
 
-    cleanup();
+    dispose();
     vi.useRealTimers();
   });
 
   it("skips binding when events/fn missing", () => {
     const map = makeMap();
     const opts = { map, hideEvents: ["zoom"] };
-    const cleanup = bindMapSync(opts);
+    const dispose = bindMapSync(opts);
     expect(map.on).not.toHaveBeenCalled();
-    cleanup();
+    dispose();
   });
 });

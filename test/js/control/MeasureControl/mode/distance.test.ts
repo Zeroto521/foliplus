@@ -14,11 +14,11 @@ const { attachDistanceUiMock } = vi.hoisted(() => ({
       capturedDistanceOpts = opts;
       // Simulate the real attachDistanceUi, which self-registers its dispose via
       // registerFinalized (delete and clearAll both run it).
-      const cleanup = () => {};
+      const dispose = () => {};
       (
         mgr as { registerFinalized?: (c: () => void, id?: string) => void }
-      ).registerFinalized?.(cleanup, opts?.id);
-      return cleanup;
+      ).registerFinalized?.(dispose, opts?.id);
+      return dispose;
     },
   ),
 }));

@@ -15,7 +15,7 @@ import { makeMarker, makeMarkerGroup } from "./icon.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { INTENT, getIntent } from "#control/LayerControl/ui/intent.js";
 import { applyIconToLayer } from "#control/LayerControl/ui/style/icon.js";
 import {
@@ -79,7 +79,7 @@ const flushIconColor = (id: string) => flushStyleDimApply(FACE.ICON_COLOR, id);
 
 describe("ICON_COLOR_DIMENSION.gate", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   beforeEach(() => {
     ({ manager, ui } = fixtureWithMarkers([
@@ -174,7 +174,7 @@ describe("ICON_COLOR_DIMENSION.gate", () => {
 
 describe("buildIconColorRow", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   beforeEach(() => {
     ({ manager, ui } = fixtureWithMarkers([
@@ -322,7 +322,7 @@ describe("buildIconColorRow", () => {
 
 describe("applyIconColorToLayer / commitIconColor / resetLayerIconColor", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
   let school: any;
   let authorIcon: any;
 
@@ -616,7 +616,7 @@ describe("iconColor dimension — surface integration", () => {
 });
 describe("iconColor dimension descriptor", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
   let school: any;
   beforeEach(() => {
     school = makeMarker({ type: "school" }, makeAuthorIcon({ iconColor: "blue" }));

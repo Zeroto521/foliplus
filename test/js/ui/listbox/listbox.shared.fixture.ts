@@ -13,9 +13,9 @@ export const stubOverlay = () => ({
   rank: 1,
 });
 
-export const cleanup: (() => void)[] = [];
+export const dispose: (() => void)[] = [];
 export const drainCleanup = (): void => {
-  while (cleanup.length > 0) cleanup.pop()?.();
+  while (dispose.length > 0) dispose.pop()?.();
   document.body.innerHTML = "";
 };
 
@@ -29,7 +29,7 @@ export const mockOverlay = () => {
   };
   const registry = ensureOverlayRegistry(map);
   activeRegistry = registry;
-  cleanup.push(() => {
+  dispose.push(() => {
     activeRegistry = null;
     registry.destroy();
   });

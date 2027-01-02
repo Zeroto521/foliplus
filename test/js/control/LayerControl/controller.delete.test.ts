@@ -16,7 +16,7 @@ import { type LayerRecord, layerDocKeyOf } from "#core/layer/index.js";
 import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import { LayerUI } from "#control/LayerControl/ui/index.js";
+import { LayerUi } from "#control/LayerControl/ui/index.js";
 import { getIntent } from "#control/LayerControl/ui/intent.js";
 import {
   deletePersistedLayerState,
@@ -37,16 +37,16 @@ describe("LayerController", () => {
     vi.restoreAllMocks();
   });
 
-  it("attachUI skips a null entry in pending registrations", () => {
-    // attachUI drains pendingRegistrations in a loop and guards each shift()
+  it("attachUi skips a null entry in pending registrations", () => {
+    // attachUi drains pendingRegistrations in a loop and guards each shift()
     // result; a null entry must be skipped rather than reaching
     // insertLateRow. A null cannot arise from registerLayer, so this is
     // defensive — and it must stay that way.
-    const ui = new LayerUI(manager, TEST_ENV);
-    // negative: attachUI skips null pendingRegistrations entry (defensive drain branch unreachable from registerLayer)
+    const ui = new LayerUi(manager, TEST_ENV);
+    // negative: attachUi skips null pendingRegistrations entry (defensive drain branch unreachable from registerLayer)
     manager.pendingRegistrations.push(asInvalidInput<LayerRecord>(null));
     manager.ui = ui;
-    expect(() => ui.attachUI(document.createElement("div"))).not.toThrow();
+    expect(() => ui.attachUi(document.createElement("div"))).not.toThrow();
   });
 
   it("unregisterLayer leaves every persisted role alone", () => {
@@ -157,7 +157,7 @@ describe("LayerController", () => {
   });
 
   it("deleteLayer completes when the panel never attached", () => {
-    // A layer can be deleted before attachUI has created the UI, so the teardown
+    // A layer can be deleted before attachUi has created the UI, so the teardown
     // must not assume one exists — nothing was ever persisted to erase.
     manager.map.hasLayer.mockReturnValue(false);
 

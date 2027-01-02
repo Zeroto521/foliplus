@@ -14,7 +14,7 @@ import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { StyleMode, ValueConfig } from "#core/layer/index.js";
 import { DEFAULT_SCHEMES, METHOD } from "#core/value/index.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { resolveModeByValue } from "#control/LayerControl/ui/style/fillValue.js";
 import { pinStyleOnHighlight } from "#control/LayerControl/ui/style/pin.js";
 import { applyValueStroke } from "#control/LayerControl/ui/style/strokeValue.js";
@@ -86,8 +86,8 @@ const makeLayer = (...leaves: ReturnType<typeof makeLeaf>[]) => ({
   leaves,
 });
 
-/** Create a minimal mock LayerUI for applyValueStroke. */
-const makeUI = (layer: unknown): LayerUI =>
+/** Create a minimal mock LayerUi for applyValueStroke. */
+const makeUI = (layer: unknown): LayerUi =>
   makeDerivedUI({
     c: {
       layerRegistry: new Map([["overlay1", { id: "overlay1", layer }]]),

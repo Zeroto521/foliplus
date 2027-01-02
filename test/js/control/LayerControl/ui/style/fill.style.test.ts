@@ -14,7 +14,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LayerCapabilities, LayerSurface } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import { FILL_DIMENSION } from "#control/LayerControl/ui/style/fill.js";
 import { valueForUi } from "#control/LayerControl/ui/style/fillValue.js";
@@ -38,7 +38,7 @@ import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBa
 describe("FILL_DIMENSION.valueSource — provenance", () => {
   let manager: LayerController;
 
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   const overlayLayer = {
     options: {},
@@ -241,7 +241,7 @@ describe("fill solid derivation invariants", () => {
 });
 
 describe("category field fill — string-only layer", () => {
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   let layer: ReturnType<typeof makePerFeatureLayer>;
 

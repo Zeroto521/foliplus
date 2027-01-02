@@ -5,7 +5,7 @@ import type { Timers } from "#platform/type.js";
 import type { SchemePicker } from "#ui/index.js";
 
 /** Shape of the HeatmapControl instance as consumed by UI functions. */
-interface HeatmapControlUI {
+interface HeatmapControlUi {
   /** The control's timer owner; the settle pass is named here so teardown can
    *  drop it instead of re-entering scan(). */
   timers: Timers;
@@ -45,4 +45,4 @@ interface HeatmapControlUI {
   schemeSelectHidden: HTMLSelectElement;
 }
 
-export type { HeatmapControlUI };
+export type { HeatmapControlUi };

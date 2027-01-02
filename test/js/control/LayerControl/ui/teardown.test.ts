@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import type { OpenSurface } from "#control/LayerControl/ui/overlayPanel/openSurface.js";
 import { closeOverlays } from "#control/LayerControl/ui/teardown.js";
 
@@ -68,7 +68,7 @@ const NAME: Record<Surface, string> = {
 };
 
 /** Each entry point, in terms of the `ui` instance the user drives. */
-const OPEN: Record<Surface, (ui: LayerUI, item: HTMLElement) => void> = {
+const OPEN: Record<Surface, (ui: LayerUi, item: HTMLElement) => void> = {
   attrs: (ui, item) => ui.openAttrsPanel(item),
   style: ui => ui.openStylePanel("overlay1"),
   filter: (ui, item) => ui.openFilterPanel(item),
@@ -78,7 +78,7 @@ const OPEN: Record<Surface, (ui: LayerUI, item: HTMLElement) => void> = {
 };
 
 /** The DOM / state trace each surface leaves behind when it is up. */
-const IS_UP: Record<Surface, (ui: LayerUI) => boolean> = {
+const IS_UP: Record<Surface, (ui: LayerUi) => boolean> = {
   attrs: ui =>
     attachedPanel(ui).querySelectorAll(`.${CONST.CLASSES.ATTRS_PANEL}`).length > 0,
   style: ui => ui.overlayPanel.stylePanelLayerId !== null,
@@ -88,9 +88,9 @@ const IS_UP: Record<Surface, (ui: LayerUI) => boolean> = {
   focus: ui => ui.isFocusing(),
 };
 
-describe("LayerUI overlay mutual exclusion", () => {
+describe("LayerUi overlay mutual exclusion", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
   let map: any;
 
   beforeEach(() => {

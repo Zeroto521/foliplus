@@ -7,7 +7,7 @@ import { DIM, flushLayerDoc } from "#core/layer/index.js";
 import { PANEL_CLASS } from "#ui/className/panel.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { getIntent } from "#control/LayerControl/ui/intent.js";
 import { DELEGATED_DIM_ORDER } from "#control/LayerControl/ui/style/delegated.js";
 import { closeStylePanel } from "#control/LayerControl/ui/style/index.js";
@@ -98,7 +98,7 @@ const flushSize = (id: string) => flushStyleDimApply(FACE.SIZE, id);
 
 describe("SIZE_DIMENSION.gate", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   beforeEach(() => {
     ({ manager, ui } = fixtureWithRadiusLayer());
@@ -171,7 +171,7 @@ describe("SIZE_DIMENSION.gate", () => {
 });
 describe("SIZE_DIMENSION.row", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
   let layer: any;
 
   beforeEach(() => {
@@ -261,7 +261,7 @@ describe("SIZE_DIMENSION.row", () => {
 });
 describe("SIZE_DIMENSION.write", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
   let layer: any;
 
   beforeEach(() => {
@@ -345,7 +345,7 @@ describe("SIZE_DIMENSION.write", () => {
 });
 describe("applySizeToLayer", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
   let layer: any;
 
   beforeEach(() => {
@@ -390,7 +390,7 @@ describe("applySizeToLayer", () => {
 });
 describe("resetLayerSize", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
   let layer: any;
 
   beforeEach(() => {
@@ -467,7 +467,7 @@ describe("resetLayerSize", () => {
 });
 describe("SIZE_DIMENSION.bind", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
   let layer: any;
 
   beforeEach(() => {
@@ -562,7 +562,7 @@ describe("SIZE_DIMENSION.bind", () => {
 });
 describe("panel integration", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   // All .foliplus-form-row elements, not just the editable ones: the ORIGINAL
   // monochrome fill readout is a readonly form-row (no input), but it is still
@@ -647,7 +647,7 @@ describe("panel integration", () => {
 });
 describe("SIZE_DIMENSION", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
   let layer: any;
 
   beforeEach(() => {
@@ -771,7 +771,7 @@ describe("SIZE_DIMENSION", () => {
 });
 describe("size walk coalescing", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
   let layer: any;
 
   beforeEach(() => {
@@ -826,7 +826,7 @@ describe("size walk coalescing", () => {
 });
 describe("content-change replay", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   const groupWith = (children: any[]) => ({
     options: {},

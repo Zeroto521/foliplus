@@ -18,7 +18,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 
 const REPO_ROOT = process.cwd();
 
@@ -26,7 +26,7 @@ const REPO_ROOT = process.cwd();
 // them. Every non-barrier call site is listed with the reason it is legal:
 //   - a full rebuild / row-move / batch-toggle path that re-derives the SAME
 //     derived state the barrier also covers, OR
-//   - the LayerUI method body that delegates to the module function (the
+//   - the LayerUi method body that delegates to the module function (the
 //     barrier's own entry point), OR
 //   - the event subscriber that consumes the notification the barrier itself
 //     publishes (the downstream half of the same round trip).
@@ -55,21 +55,21 @@ const ALLOWED_CALL_SITES: ReadonlyArray<{
     call: "return repaintRowContent(this, layers);",
     count: 1,
     reason:
-      "the LayerUI method body delegates to the module function (the barrier's entry point)",
+      "the LayerUi method body delegates to the module function (the barrier's entry point)",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/index.ts",
     call: "return refreshTreeConnectors(this);",
     count: 1,
     reason:
-      "the LayerUI method body delegates to the module function (the barrier's entry point)",
+      "the LayerUi method body delegates to the module function (the barrier's entry point)",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/index.ts",
     call: "return syncToggleAll(this, role);",
     count: 1,
     reason:
-      "the LayerUI method body delegates to the module function (the barrier's entry point)",
+      "the LayerUi method body delegates to the module function (the barrier's entry point)",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/lifecycle.ts",
@@ -259,7 +259,7 @@ describe("derived-state barrier", () => {
 
 describe("ui derived-state mechanism — the barrier re-derives every dimension", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   beforeEach(() => {
     ({ manager, ui } = initFixture());

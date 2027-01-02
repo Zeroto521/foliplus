@@ -26,7 +26,7 @@ import { LayerPersistence } from "./persistence/index.js";
 import { createPersistenceOrderDoc } from "./persistence/orderDoc.js";
 import { createPersistenceSavedOrder } from "./persistence/savedOrder.js";
 import type { VisibilityCommitBatch } from "./ui/apply.js";
-import type { LayerUI } from "./ui/index.js";
+import type { LayerUi } from "./ui/index.js";
 import { createPanelHost } from "./ui/lifecycle.js";
 import { isFilterCapable } from "./ui/overlayPanel/filter.js";
 import { revealLayer } from "./ui/reveal.js";
@@ -290,7 +290,7 @@ class LayerController implements LayerApi {
   private capabilitySnapshot = new Map<string, string>();
 
   declare factory: LayerFactory;
-  declare ui: LayerUI | null;
+  declare ui: LayerUi | null;
   declare debouncedEnforce: Debounced;
   persistence: LayerPersistence;
   controlState: ControlStatePersistence;
@@ -332,7 +332,7 @@ class LayerController implements LayerApi {
    *  capability projection moved. The index and maps it reads stay here. */
   private attribution!: ReturnType<typeof createAttributionPart>;
   /** Per-layer intent store — domain-owned, exposed on
-   *  LayerUI as a read-only getter. Read via `this.intentStore` internally
+   *  LayerUi as a read-only getter. Read via `this.intentStore` internally
    *  (register gate, deleteLayer) and via `ui.intentStore` externally. */
   declare intentStore: LayerIntentStore;
   /** The generic data-layer filter's committed filter per layer id. This
@@ -724,7 +724,7 @@ class LayerController implements LayerApi {
     this.filterHost = createFilterHost({
       layerApiOf: () => (this.layerApi ??= narrowLayerApi(this)),
       events: this.events,
-      getUI: () => this.ui ?? undefined,
+      getUi: () => this.ui ?? undefined,
       getLayer: id => this.layerRegistry.get(id)?.layer ?? undefined,
       getFeatures: id => this.ensureFilterFeatures(id),
       cache: this.filterCache,
@@ -2047,7 +2047,7 @@ class LayerController implements LayerApi {
     this.domain.syncAttribution();
   }
 
-  attachUI(containerDiv: HTMLElement) {
+  attachUi(containerDiv: HTMLElement) {
     this.panelHost.attach(containerDiv);
   }
 

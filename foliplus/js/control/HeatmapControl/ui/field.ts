@@ -1,12 +1,12 @@
 // control/HeatmapControl/ui/field — layer dropdown, field selector and their rebuild helpers.
 import * as CONST from "../const.js";
 import { persist } from "./runtime.js";
-import type { HeatmapControlUI } from "./type.js";
+import type { HeatmapControlUi } from "./type.js";
 import { EVENTS, EVENT_ORIGIN, publish } from "#core/event/index.js";
 import { dom } from "#platform/dom.js";
 import { PANEL_CLASS, dropdownOf, writeSelectValue } from "#ui/index.js";
 
-const buildLayerListItems = (ctrl: HeatmapControlUI, sel: HTMLSelectElement) => {
+const buildLayerListItems = (ctrl: HeatmapControlUi, sel: HTMLSelectElement) => {
   ctrl.mgr.scanMapLayers();
   // The source list is the scanned layers that actually yield consumable
   // points (m.pointLayers, each with its consumable-point count). It is not
@@ -136,14 +136,14 @@ const buildLayerListItems = (ctrl: HeatmapControlUI, sel: HTMLSelectElement) => 
   }
 };
 
-const rebuildLayerDropdown = (ctrl: HeatmapControlUI) => {
+const rebuildLayerDropdown = (ctrl: HeatmapControlUi) => {
   if (ctrl.layerSelect) buildLayerListItems(ctrl, ctrl.layerSelect);
 };
 
 /** Express whether value aggregations are currently usable. Disabling only the
  *  options is not enough — the selected value must also move to COUNT, or the
  *  browser reselects COUNT for display while `mgr.agg` keeps the old value. */
-const setValueAggregationsEnabled = (ctrl: HeatmapControlUI, isEnabled: boolean) => {
+const setValueAggregationsEnabled = (ctrl: HeatmapControlUi, isEnabled: boolean) => {
   for (const opt of ctrl.aggSelect.options) {
     opt.disabled = !isEnabled && opt.value !== CONST.AGG.COUNT;
   }
@@ -156,7 +156,7 @@ const setValueAggregationsEnabled = (ctrl: HeatmapControlUI, isEnabled: boolean)
   );
 };
 
-const updateFieldSelector = (ctrl: HeatmapControlUI) => {
+const updateFieldSelector = (ctrl: HeatmapControlUi) => {
   if (!ctrl.fieldWrap || !ctrl.fieldSelect) return;
 
   const selected = ctrl.mgr.pointLayers.filter(
@@ -228,7 +228,7 @@ const updateFieldSelector = (ctrl: HeatmapControlUI) => {
  *  onchange live for the control's lifetime, while the field list changes on
  *  every scan. */
 const rebuildFieldOptions = (
-  ctrl: HeatmapControlUI,
+  ctrl: HeatmapControlUi,
   fields: readonly string[],
   value: string,
 ) => {

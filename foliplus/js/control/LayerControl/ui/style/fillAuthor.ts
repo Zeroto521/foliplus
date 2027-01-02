@@ -8,13 +8,13 @@
 // readouts the facade, the original mode and the value mode all read — they are
 // split into this file to break the facade <-> mode import cycle (each mode and
 // the facade import this instead of each other).
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import { type LayerRecord, ROLE, type ValueConfig } from "#core/layer/index.js";
 import { METHOD } from "#core/value/index.js";
 
 type AuthorFill = NonNullable<LayerRecord["fillAuthor"]>;
 
-const authorFill = (ui: LayerUI, layerId: string): AuthorFill | null =>
+const authorFill = (ui: LayerUi, layerId: string): AuthorFill | null =>
   ui.c.layerRegistry.get(layerId)?.fillAuthor ?? null;
 
 /** Does the layer paint its own fill per feature?
@@ -26,7 +26,7 @@ const authorFill = (ui: LayerUI, layerId: string): AuthorFill | null =>
  *  (per-feature author colors are recognised for geopandas explore layers
  *  only). This is what offers the "Original colors" mode at all; whether the
  *  layer is currently shown in it is {@link displayFillMode}'s question. */
-const isPerFeatureFill = (ui: LayerUI, layerId: string): boolean =>
+const isPerFeatureFill = (ui: LayerUi, layerId: string): boolean =>
   authorFill(ui, layerId)?.perFeature === true;
 
 /** Whether the layer is a solid-color basemap: a base layer whose fill is the
@@ -50,7 +50,7 @@ const isColorBasemap = (layerInfo: LayerRecord | undefined): boolean => {
  *  calls rather than `_("foliplus.classification_" + method)`: the
  *  locale-usage scanner only sees literal keys, and a template-built key
  *  would let a renamed locale entry pass silently. */
-const methodLabel = (ui: LayerUI, method: ValueConfig["method"]): string => {
+const methodLabel = (ui: LayerUi, method: ValueConfig["method"]): string => {
   switch (method) {
     case METHOD.JENKS:
       return ui._("foliplus.classification_jenks");

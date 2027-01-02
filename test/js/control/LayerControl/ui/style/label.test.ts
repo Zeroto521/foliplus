@@ -10,14 +10,14 @@ import { BASE_LAYER } from "./border.fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { openSurface } from "#control/LayerControl/ui/overlayPanel/openSurface.js";
 import { closeStylePanel } from "#control/LayerControl/ui/style/index.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
 
 describe("content-change label replay", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   // The group closes over the array, so a leaf pushed after the fixture was
   // built is still walked — that late leaf is the replay's whole subject.

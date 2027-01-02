@@ -15,7 +15,7 @@ import { getLayerAlpha, setLayerAlpha } from "#core/layer/index.js";
 import * as CONST from "#control/HeatmapControl/const.js";
 import type { HeatmapManager } from "#control/HeatmapControl/manager/index.js";
 import type { HexFeature } from "#control/HeatmapControl/type.js";
-import type { HeatmapControlUI } from "#control/HeatmapControl/ui/index.js";
+import type { HeatmapControlUi } from "#control/HeatmapControl/ui/index.js";
 
 const featuresFixture = (): NonNullable<HeatmapManager["cache"]["features"]> => [
   {
@@ -65,7 +65,7 @@ describe("HeatmapManager — caching & lifecycle", () => {
     const close = vi.fn();
     m.ui = {
       ...makeCtrl(m, makeConfig()),
-      schemePicker: asInvalidInput<HeatmapControlUI["schemePicker"]>({ close }),
+      schemePicker: asInvalidInput<HeatmapControlUi["schemePicker"]>({ close }),
     };
     m.clearHeatmapCanvas();
     expect(close).toHaveBeenCalledTimes(1);

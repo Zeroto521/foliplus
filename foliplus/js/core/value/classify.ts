@@ -57,7 +57,7 @@ const isClassifyMethod = (value: unknown): value is ClassifyMethod =>
 /** The two methods that read the `simple-statistics` CDN global. `equal` and
  *  `heads` are pure arithmetic, so a page that never loaded the script can
  *  still classify. */
-const needsSimpleStatistics = (method: ClassifyMethod): boolean =>
+const hasSimpleStatisticsDependency = (method: ClassifyMethod): boolean =>
   method === METHOD.JENKS || method === METHOD.QUANTILE;
 
 /** Thrown when one of those methods runs on a page that never loaded
@@ -110,7 +110,7 @@ const computeBreaks = (
   // The dependency check comes after the one-value shortcut: a single value
   // needs no classifier at all, so an unloaded CDN script must not throw for
   // it.
-  if (needsSimpleStatistics(method) && !hasSimpleStatistics()) {
+  if (hasSimpleStatisticsDependency(method) && !hasSimpleStatistics()) {
     throw new ClassifierDependencyError(
       log.msg(`simple-statistics is not loaded; the ${method} method needs it`),
     );

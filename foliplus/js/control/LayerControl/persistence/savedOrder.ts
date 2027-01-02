@@ -6,7 +6,7 @@
 // same values a direct field read would have.
 import type { createFilterHost } from "../domain/filterHost.js";
 import type { VisibilityCommitBatch } from "../ui/apply.js";
-import type { LayerUI } from "../ui/index.js";
+import type { LayerUi } from "../ui/index.js";
 import {
   COMMAND_TYPES,
   type Command,
@@ -17,7 +17,7 @@ import {
 interface PersistenceSavedOrderDeps {
   docOf: () => OrderDoc;
   apply: (cmd: Command) => void;
-  uiOf: () => LayerUI | null;
+  uiOf: () => LayerUi | null;
   filterHostOf: () => ReturnType<typeof createFilterHost>;
   registryOf: () => LayerRegistry;
 }

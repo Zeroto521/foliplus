@@ -3,7 +3,7 @@
 // is live, lift the focused layer above its peers, and undo both on dismiss.
 import { basePaints } from "../listPanel/visibility.js";
 import { projectLayer } from "../projection.js";
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import {
   type LayerRecord,
   PANE_ROLE,
@@ -29,7 +29,7 @@ import * as CONST from "#control/LayerControl/const.js";
  * `bringFocusedLayerToFront` marks the focused pane with
  * `.foliplus-focus-pane` so it stays visible.
  */
-const hideOtherLayers = (ui: LayerUI): void => {
+const hideOtherLayers = (ui: LayerUi): void => {
   ui.c.map.getContainer().classList.add(CONST.CLASSES.FOCUS_ACTIVE);
 
   // Mark the active basemap (topmost base layer that is effectiveShown)
@@ -88,7 +88,7 @@ const hideOtherLayers = (ui: LayerUI): void => {
  * dense layer (e.g. thousands of CircleMarkers) stays cheap. Restored on
  * cancel via focusedPaneRestores.
  */
-const bringFocusedLayerToFront = (ui: LayerUI, layerInfo: LayerRecord): void => {
+const bringFocusedLayerToFront = (ui: LayerUi, layerInfo: LayerRecord): void => {
   const restores: FinalizeStep[] = [];
   const focusedZ = focusLayerZ();
   const lift = (name: string, el: HTMLElement, z = focusedZ): void => {
@@ -207,7 +207,7 @@ const bringFocusedLayerToFront = (ui: LayerUI, layerInfo: LayerRecord): void => 
 };
 
 /** Remove the container class that hides every non-focused layer. */
-const restoreHiddenLayers = (ui: LayerUI): void => {
+const restoreHiddenLayers = (ui: LayerUi): void => {
   ui.c.map.getContainer().classList.remove(CONST.CLASSES.FOCUS_ACTIVE);
 };
 

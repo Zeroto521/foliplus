@@ -4,7 +4,7 @@
 // rebuild path (list.ts) and the keyboard handler (keyboard.ts) delegate here
 // so they don't need to import each other.
 import { owningRow } from "../context.js";
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import { ROW_KIND, type RowKind } from "./railVocabulary.js";
 import { type LayerRole, isFolderKind } from "#core/layer/index.js";
 import { ListCursor } from "#ui/index.js";
@@ -14,7 +14,7 @@ import { readFolderFold, readRoleFold } from "#control/LayerControl/fold/index.j
 /** Ensure the shared ListCursor and re-apply ARIA / roving tabindex.
  *  setIndex, not adopt: callers that already painted FOCUSED (keyboard /
  *  restoreCursor) must keep it; only the pointer path adopts (strips). */
-const syncListCursor = (ui: LayerUI): void => {
+const syncListCursor = (ui: LayerUi): void => {
   // initTypesAndVisibility is on a timer and can fire after the panel is
   // torn down (unit tests, control remove) — do not touch a detached root.
   if (!ui.uiContainer?.isConnected) return;
@@ -101,7 +101,7 @@ const rowByRef = (items: HTMLElement[], ref: NonNullRef): number =>
     return matcher(el, ref);
   });
 
-const cursorRef = (ui: LayerUI): CursorRef => {
+const cursorRef = (ui: LayerUi): CursorRef => {
   if (ui.listPanel.activeIdx === null) return null;
   const el = getNavigableItems(ui)[ui.listPanel.activeIdx];
   return el ? refOf(el) : null;
@@ -114,7 +114,7 @@ const cursorRef = (ui: LayerUI): CursorRef => {
  *  single source. The role header itself stays visible (it is the way back to
  *  its members), and a folder header's own fold state never hides the header.
  */
-const foldedAwayOf = (ui: LayerUI, el: HTMLElement): boolean => {
+const foldedAwayOf = (ui: LayerUi, el: HTMLElement): boolean => {
   const role = (el.getAttribute(CONST.DATA.LAYER_TYPE) ??
     el.getAttribute(CONST.DATA.ROLE)) as LayerRole | null;
   if (!role) return false;
@@ -143,7 +143,7 @@ const foldedAwayOf = (ui: LayerUI, el: HTMLElement): boolean => {
  *  have nowhere to go but back onto a fresh element. The incremental
  *  counterpart is {@link reconcileCursorByIdentity}. */
 
-const restoreCursor = (ui: LayerUI, ref: CursorRef): void => {
+const restoreCursor = (ui: LayerUi, ref: CursorRef): void => {
   if (ref === null) {
     ui.listPanel.activeIdx = null;
     return;
@@ -175,7 +175,7 @@ const restoreCursor = (ui: LayerUI, ref: CursorRef): void => {
  *  onto the row the identity resolves to. A row that left the panel clears
  *  the cursor and hands the tab stop to the first visible row — the roving
  *  contract ("exactly one row stop") never lapses. */
-const reconcileCursorByIdentity = (ui: LayerUI, ref: CursorRef): void => {
+const reconcileCursorByIdentity = (ui: LayerUi, ref: CursorRef): void => {
   if (!ui.uiContainer?.isConnected) return;
   if (ref === null) {
     // No identity to re-home: a stale `activeIdx` must not survive, or the
@@ -207,7 +207,7 @@ const reconcileCursorByIdentity = (ui: LayerUI, ref: CursorRef): void => {
  *  arrow-key navigation and Tab order could disagree about which rows exist.
  *  Rows are selected by class rather than `[tabindex]` because the inline
  *  rename input is also `tabindex=0` and is not a navigable row. */
-const getNavigableItems = (ui: LayerUI): HTMLElement[] => {
+const getNavigableItems = (ui: LayerUi): HTMLElement[] => {
   const container = ui.uiContainer;
   if (!container) return [];
   return Array.from(
@@ -223,7 +223,7 @@ const getNavigableItems = (ui: LayerUI): HTMLElement[] => {
  *  on them. */
 
 const findVisibleNeighbor = (
-  ui: LayerUI,
+  ui: LayerUi,
   items: HTMLElement[],
   index: number,
   step: 1 | -1,
@@ -236,14 +236,14 @@ const findVisibleNeighbor = (
 
 /** Get the currently focused layer item element. */
 
-const getActiveLayerItem = (ui: LayerUI): HTMLElement | null => {
+const getActiveLayerItem = (ui: LayerUi): HTMLElement | null => {
   if (ui.listPanel.activeIdx === null) return null;
   return getNavigableItems(ui)[ui.listPanel.activeIdx] ?? null;
 };
 
 /** Set the active item index and apply focus styling. */
 
-const setActiveItem = (ui: LayerUI, index: number): void => {
+const setActiveItem = (ui: LayerUi, index: number): void => {
   clearActiveItem(ui);
   const items = getNavigableItems(ui);
   if (index < 0 || index >= items.length) {
@@ -263,7 +263,7 @@ const setActiveItem = (ui: LayerUI, index: number): void => {
  *  the item list they already hold rather than re-querying for indexOf. */
 
 const moveActiveMarker = (
-  ui: LayerUI,
+  ui: LayerUi,
   item: HTMLElement | null,
   items: HTMLElement[],
 ): void => {
@@ -281,7 +281,7 @@ const moveActiveMarker = (
  *  Scans the DOM instead of following activeIdx: a re-render rebuilds the
  *  item elements, leaving the marker on an old, now-detached node. */
 
-const blurActiveItem = (ui: LayerUI): void => {
+const blurActiveItem = (ui: LayerUi): void => {
   ui.uiContainer
     ?.querySelector(`.${CONST.CLASSES.FOCUSED}`)
     ?.classList.remove(CONST.CLASSES.FOCUSED);
@@ -289,7 +289,7 @@ const blurActiveItem = (ui: LayerUI): void => {
 
 /** Clear the active item state. */
 
-const clearActiveItem = (ui: LayerUI): void => {
+const clearActiveItem = (ui: LayerUi): void => {
   blurActiveItem(ui);
   // Focus can outlive the ledger: a row (or an in-row control) that keeps DOM
   // focus would be re-read by resolveActiveIdx() and resurrect the cursor the
@@ -305,7 +305,7 @@ const clearActiveItem = (ui: LayerUI): void => {
 /** Index of the keyboard cursor from DOM focus, or the previous index.
  *  One ledger: focus on a row (or a child control) *is* the cursor. */
 
-const resolveActiveIdx = (ui: LayerUI, items: HTMLElement[]): number | null => {
+const resolveActiveIdx = (ui: LayerUi, items: HTMLElement[]): number | null => {
   const row = owningRow(document.activeElement);
   if (row) {
     const index = items.indexOf(row);
@@ -320,7 +320,7 @@ const resolveActiveIdx = (ui: LayerUI, items: HTMLElement[]): number | null => {
 /** Align the cursor marker with whichever row resolveActiveIdx() names.
  *  Keep the existing cursor when resolve cannot name a new row. */
 
-const syncActiveItem = (ui: LayerUI): void => {
+const syncActiveItem = (ui: LayerUi): void => {
   const items = getNavigableItems(ui);
   const index = resolveActiveIdx(ui, items);
   if (index === null) return;
@@ -332,7 +332,7 @@ const syncActiveItem = (ui: LayerUI): void => {
  *  so DOM focus is left where it is; only a cursor the fold just hid re-homes
  *  to that role's toggle-all row, exactly as the rebuild-grade
  *  {@link restoreCursor} does. */
-const reconcileCursorAfterFold = (ui: LayerUI, ref: CursorRef): void => {
+const reconcileCursorAfterFold = (ui: LayerUi, ref: CursorRef): void => {
   if (!ui.uiContainer?.isConnected) return;
   const items = getNavigableItems(ui);
   const index = ref === null ? -1 : rowByRef(items, ref);

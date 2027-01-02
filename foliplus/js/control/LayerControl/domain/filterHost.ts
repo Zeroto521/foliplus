@@ -5,7 +5,7 @@
 // single injected owner from the controller: the public LayerApi filter slot, the hidden
 // index, the leaf element cache, the frame batch and the two per-id caches.
 // No second cache, no second write point, no chrome vocabulary in core.
-import type { LayerUI } from "../ui/index.js";
+import type { LayerUi } from "../ui/index.js";
 import type { FilterCache } from "./filterCache.js";
 import type { EventBus } from "#core/event/index.js";
 import {
@@ -49,7 +49,7 @@ type FilterHostState = {
 type FilterHostPorts = {
   readonly events: EventBus;
   /** The UI is attached after construction; never captured as a stale value. */
-  readonly getUI: () => LayerUI | undefined;
+  readonly getUi: () => LayerUi | undefined;
   readonly getLayer: (id: string) => L.Layer | undefined;
   readonly getFeatures: (id: string) => LayerFilterFeatures | null;
   /** The per-layer derived snapshot cache and its content revision. */
@@ -207,7 +207,7 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
   ): void => {
     // Before attach there is no snapshot and no builder: the constructor's
     // declared-filter replay is intentionally a no-op until layeradd.
-    if (!deps.getUI()) {
+    if (!deps.getUi()) {
       clearClass(id);
       return;
     }
@@ -308,7 +308,7 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
           source: FILTER_SOURCE.GENERIC,
         }).ok
       ) {
-        deps.getUI()?.bumpPanelVersion();
+        deps.getUi()?.bumpPanelVersion();
       }
     } else {
       const result = api.dispatch({
@@ -318,7 +318,7 @@ const createFilterHost = (deps: FilterHostDeps): FilterHost => {
         value: filter,
       });
       if (result.ok && result.isChanged === true) {
-        deps.getUI()?.bumpPanelVersion();
+        deps.getUi()?.bumpPanelVersion();
       }
     }
   };

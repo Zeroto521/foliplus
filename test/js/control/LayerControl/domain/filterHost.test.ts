@@ -43,7 +43,7 @@ const makeDeps = (opts?: {
   // revision so the probe-cache expectations keep their meaning.
   const cache = new FilterCache();
   for (let i = 0; i < 7; i++) cache.invalidate("a");
-  const getUI = () =>
+  const getUi = () =>
     opts?.withUI === false
       ? undefined
       : {
@@ -52,7 +52,7 @@ const makeDeps = (opts?: {
   const deps = asDouble<HostDeps>({
     layerApiOf: () => api,
     events: {} as HostDeps["events"],
-    getUI,
+    getUi,
     getLayer: () => featureLeaf,
     getFeatures: () => (opts?.noFeatures ? null : features),
     cache,
@@ -178,7 +178,7 @@ describe("createFilterHost — explicit deps, one funnel", () => {
   it("bumps the panel only when a reset succeeds or a write really changed", () => {
     const { deps, api } = makeDeps();
     const bump = vi.fn();
-    (deps as { getUI: () => { bumpPanelVersion: () => void } }).getUI = () => ({
+    (deps as { getUi: () => { bumpPanelVersion: () => void } }).getUi = () => ({
       bumpPanelVersion: bump,
     });
     const host = createFilterHost(deps);

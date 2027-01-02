@@ -3,7 +3,7 @@
 // FILL declaration and the value mode's presentation share this file. The paint
 // engine (the shared by-value mode) lives in valuePaint.ts.
 import { INTENT, getIntent } from "../intent.js";
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import { resolveIntent } from "./dimensionRegistry.js";
 import { authorFill, methodLabel } from "./fillAuthor.js";
 import {
@@ -37,9 +37,9 @@ import {
   METHOD_ORDER,
   VALUE_KIND,
   categoricalPropertiesKeys,
-  forgetInferredKind,
   getColorScale,
   inferFieldKind,
+  invalidateInferredKind,
   isCategoryKind,
   numericPropertiesKeys,
   resolveField,
@@ -80,7 +80,7 @@ const resolveModeByValue = (
 ): StyleMode => mode ?? (value !== undefined ? STYLE_MODE.VALUE : STYLE_MODE.SOLID);
 
 const resolveFillMode = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   value: ValueConfig | undefined,
 ): StyleMode => resolveModeByValue(getIntent(ui, layerId, INTENT.FILL_MODE), value);
@@ -107,7 +107,7 @@ const FILL_FACE_DECL: ValueFaceDecl = {
  *  declaration above tells it what the fill face is. The two optional
  *  readers are the fill face's own (they default to the declaration's). */
 const applyValueFill = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   value: ValueConfig,
   /** Resolve a stored config's field against the layer's current fields. The
@@ -180,7 +180,7 @@ const fillPickerHolder = createPickerHolder();
 /** Destroy the panel's scheme picker, if any. Idempotent; also called when a
  *  mode switch rebuilds the value detail so a stale picker cannot answer the
  *  next click. */
-const disposeFillRow = (ui: LayerUI): void => {
+const disposeFillRow = (ui: LayerUi): void => {
   fillPickerHolder.dispose(ui);
 };
 
@@ -189,7 +189,7 @@ const disposeFillRow = (ui: LayerUI): void => {
  *  invalidated with the layer's features); a tree walk is the fallback for a
  *  layer whose cache has not been populated yet. Order is first-seen, so the
  *  default option is stable across opens. */
-const numericFields = (ui: LayerUI, layerId: string): string[] => {
+const numericFields = (ui: LayerUi, layerId: string): string[] => {
   const cached = layerFields(ui, layerId)
     .filter(field => field.isNumeric)
     .map(field => field.name);
@@ -206,7 +206,7 @@ const numericFields = (ui: LayerUI, layerId: string): string[] => {
  *  source as the numeric mode — the label panel field cache first, a
  *  tree walk as the fallback — so a layer whose cache has not been
  *  populated yet still sees its categorical columns. */
-const categoryFields = (ui: LayerUI, layerId: string): string[] => {
+const categoryFields = (ui: LayerUi, layerId: string): string[] => {
   const cached = layerFields(ui, layerId)
     .filter(field => !field.isNumeric)
     .map(field => field.name);
@@ -220,14 +220,14 @@ const categoryFields = (ui: LayerUI, layerId: string): string[] => {
  *  is the single entry condition both the fill row and the border row use, so
  *  a string-only layer (GADM NAME_3, say) gains the by-value entry without
  *  either panel inventing a second field list. */
-const hasValueField = (ui: LayerUI, layerId: string): boolean =>
+const hasValueField = (ui: LayerUi, layerId: string): boolean =>
   numericFields(ui, layerId).length > 0 || categoryFields(ui, layerId).length > 0;
 
 /** The union field list the value mode offers: numeric fields first (the
  *  classify/range machine), then categorical fields (the category machine).
  *  Both kinds share one picker; the seeded config's kind decides which
  *  machine drives. */
-const valueFields = (ui: LayerUI, layerId: string): string[] => [
+const valueFields = (ui: LayerUi, layerId: string): string[] => [
   ...numericFields(ui, layerId),
   ...categoryFields(ui, layerId),
 ];
@@ -242,7 +242,7 @@ const valueFields = (ui: LayerUI, layerId: string): string[] => [
  *  is part of the record, so a same-named column in the other set must not
  *  be re-pointed at. */
 const resolvedValue = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   value: ValueConfig | undefined,
 ): ValueConfig | undefined =>
@@ -296,7 +296,7 @@ const warnDeclaredFillInference = (
  *  late-binding fallback). No intent gate lives here: each sub-dimension
  *  helper below applies its own, so a user who owns only the color still
  *  sees the declared mode. */
-const declaredFillRecord = (ui: LayerUI, layerId: string) => {
+const declaredFillRecord = (ui: LayerUi, layerId: string) => {
   const layerInfo = ui.c.layerRegistry.get(layerId);
   return readDeclaredFill(layerInfo?.layer ?? ui.c.findLayer(layerId), layerId)
     .declared;
@@ -306,10 +306,10 @@ const declaredFillRecord = (ui: LayerUI, layerId: string) => {
  *  that may have been poisoned by an empty inference before features arrived.
  *  A usable first inference stays declaration-lifetime, but the declared
  *  record is re-read once per content change so a late field can be typed. */
-const revalidateDeclaredFill = (ui: LayerUI, layerId: string): void => {
+const revalidateDeclaredFill = (ui: LayerUi, layerId: string): void => {
   const layer = ui.c.layerRegistry.get(layerId)?.layer ?? ui.c.findLayer(layerId);
   if (!isObjectLike(layer)) return;
-  forgetInferredKind(layer);
+  invalidateInferredKind(layer);
   forgetDeclaredKey(layer, DECLARED_KEY.FILL);
 };
 
@@ -318,7 +318,7 @@ const revalidateDeclaredFill = (ui: LayerUI, layerId: string): void => {
  *  Used by the attach replay / reset / content-change gates, which need "is
  *  there a declaration at all", not "which sub-dimension is still the
  *  author's". */
-const declaredFill = (ui: LayerUI, layerId: string) => declaredFillRecord(ui, layerId);
+const declaredFill = (ui: LayerUi, layerId: string) => declaredFillRecord(ui, layerId);
 
 /** The declared mode in force, unless the user owns the mode intent.
  *
@@ -328,7 +328,7 @@ const declaredFill = (ui: LayerUI, layerId: string) => declaredFillRecord(ui, la
  *  authored original instead of claiming a mode it cannot paint. A
  *  solid/original declaration has no such data dependency and surfaces as
  *  declared. */
-const declaredFillMode = (ui: LayerUI, layerId: string): StyleMode | undefined => {
+const declaredFillMode = (ui: LayerUi, layerId: string): StyleMode | undefined => {
   if (getIntent(ui, layerId, INTENT.FILL_MODE) !== undefined) return undefined;
   const declared = declaredFillRecord(ui, layerId)?.mode;
   if (declared === undefined) return undefined;
@@ -340,21 +340,21 @@ const declaredFillMode = (ui: LayerUI, layerId: string): StyleMode | undefined =
 
 /** The declared solid color (a lowercased CSS hex), unless the user owns the
  *  color intent. A read-time default the solid row and the paint both read. */
-const declaredFillColor = (ui: LayerUI, layerId: string): string | undefined =>
+const declaredFillColor = (ui: LayerUi, layerId: string): string | undefined =>
   getIntent(ui, layerId, INTENT.FILL_COLOR) !== undefined
     ? undefined
     : declaredFillRecord(ui, layerId)?.color;
 
 /** The declared fill opacity (0-1), unless the user owns the opacity intent.
  *  It rides every mode, which is why it is read on its own axis. */
-const declaredFillOpacity = (ui: LayerUI, layerId: string): number | undefined =>
+const declaredFillOpacity = (ui: LayerUi, layerId: string): number | undefined =>
   getIntent(ui, layerId, INTENT.FILL_OPACITY) !== undefined
     ? undefined
     : declaredFillRecord(ui, layerId)?.opacity;
 
 /** Whether the layer declares any fill — the cheap form for gates that run
  *  before an apply allocates its scheduler box (no field resolution). */
-const hasDeclaredFill = (ui: LayerUI, layerId: string): boolean =>
+const hasDeclaredFill = (ui: LayerUi, layerId: string): boolean =>
   declaredFillRecord(ui, layerId) !== undefined;
 
 /** The author's declared value fill in force on this layer, or undefined.
@@ -371,7 +371,7 @@ const hasDeclaredFill = (ui: LayerUI, layerId: string): boolean =>
  *  the author's override and is never re-inferred; an absent kind is inferred
  *  from the layer's own values, because a declaration is a read-time default
  *  and the data is the truth about which mode the values can drive. */
-const declaredValue = (ui: LayerUI, layerId: string): ValueConfig | undefined => {
+const declaredValue = (ui: LayerUi, layerId: string): ValueConfig | undefined => {
   if (getIntent(ui, layerId, INTENT.FILL_VALUE) !== undefined) return undefined;
   if (getIntent(ui, layerId, INTENT.FILL_MODE) !== undefined) return undefined;
   const declared = declaredFillRecord(ui, layerId);
@@ -415,7 +415,7 @@ const declaredValue = (ui: LayerUI, layerId: string): ValueConfig | undefined =>
 
 /** The value config the fill paints and reports when the user has not chosen:
  *  the stored intent, else the author's declared value fill. */
-const effectiveFillValue = (ui: LayerUI, layerId: string): ValueConfig | undefined =>
+const effectiveFillValue = (ui: LayerUi, layerId: string): ValueConfig | undefined =>
   resolveIntent(ui, layerId, INTENT.FILL_VALUE);
 
 /** The value config a first switch to the by-value mode starts from. The field
@@ -437,7 +437,7 @@ const defaultValueConfig = (
  *  column when it is a numeric field of this layer, else the first numeric
  *  field. The scale names the column the author actually drew, which is the
  *  one a user is most likely to keep classifying. */
-const seedField = (ui: LayerUI, layerId: string, fields: readonly string[]): string => {
+const seedField = (ui: LayerUi, layerId: string, fields: readonly string[]): string => {
   const column = authorFill(ui, layerId)?.scale?.column;
   return column !== undefined && fields.includes(column) ? column : fields[0];
 };
@@ -446,7 +446,7 @@ const seedField = (ui: LayerUI, layerId: string, fields: readonly string[]): str
  *  stepped class count when the panel's vocabulary can carry it (2..9), else
  *  the shared default. A continuous scale has no class count to honour, so it
  *  starts at the default six — never at the author's color count. */
-const seedClasses = (ui: LayerUI, layerId: string): number => {
+const seedClasses = (ui: LayerUi, layerId: string): number => {
   const scale = authorFill(ui, layerId)?.scale;
   if (scale?.kind !== FILL_SCALE_KIND.STEPPED) return CLASS_COUNT.DEFAULT;
   const levels = scale.levels ?? 0;
@@ -461,7 +461,7 @@ const seedClasses = (ui: LayerUI, layerId: string): number => {
  *  field through the shared `resolveField` rule — the same rule the paint side
  *  uses, so the row and the map cannot disagree about which column is in use. */
 const valueForUi = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   fields: readonly string[],
 ): ValueConfig => {
@@ -494,7 +494,7 @@ const valueForUi = (
  *  the by-value mode and none is stored yet. Solid and original keep whatever
  *  value config the other mode holds, and original owns no fill value at all —
  *  a mode alone — so a switch back to either mode restores its own state. */
-const writeFillMode = (ui: LayerUI, layerId: string, mode: StyleMode): boolean => {
+const writeFillMode = (ui: LayerUi, layerId: string, mode: StyleMode): boolean => {
   if (mode !== STYLE_MODE.VALUE) {
     writeDimension(DIM.FILL, ui, layerId, { mode });
     return true;
@@ -512,7 +512,7 @@ const writeFillMode = (ui: LayerUI, layerId: string, mode: StyleMode): boolean =
  *  per-leaf repaint through the dimension write. Returns the config that was
  *  written so the caller can keep the controls in sync. */
 const writeFillValue = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   patch: Partial<ValueConfig>,
 ): ValueConfig => {
@@ -576,7 +576,7 @@ const valueSchemeForUi = (value: ValueConfig): string =>
  *  (method order + 2..9 class counts passed from #core/value). The scheme
  *  trigger shows the color strip only, matching the heatmap trigger. */
 const buildValueDetail = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   fields: readonly string[],
   value: ValueConfig,
@@ -687,7 +687,7 @@ const convergeClassesRow = (select: HTMLSelectElement, classes: number): void =>
  *  its false mode (the markup is a private contract) and would just read as an
  *  uncovered branch. The picker is created first so the class-count commit can
  *  update it directly (its strip has one block per class). */
-const bindValueDetail = (ui: LayerUI, layerId: string, detail: HTMLElement): void => {
+const bindValueDetail = (ui: LayerUi, layerId: string, detail: HTMLElement): void => {
   const trigger = detail.querySelector(
     `.${CONST.CLASSES.STYLE_FILL_SCHEME_TRIGGER}`,
   ) as HTMLElement;
@@ -779,7 +779,7 @@ const bindValueDetail = (ui: LayerUI, layerId: string, detail: HTMLElement): voi
 /** The author-side default per fill intent key: the one table the FILL
  *  descriptor's fallback slot reads. A key without a row has no declaration. */
 const DECLARED_FILL: Partial<
-  Record<string, (ui: LayerUI, layerId: string) => unknown>
+  Record<string, (ui: LayerUi, layerId: string) => unknown>
 > = {
   [INTENT.FILL_COLOR]: declaredFillColor,
   [INTENT.FILL_OPACITY]: declaredFillOpacity,

@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { createLogger } from "#platform/log.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 
-/** LayerUI receives the entry-narrowed config through its env. */
-type LayerUIEnv = ConstructorParameters<typeof LayerUI>[1];
+/** LayerUi receives the entry-narrowed config through its env. */
+type LayerUiEnv = ConstructorParameters<typeof LayerUi>[1];
 
 describe("LayerControl config narrowing", () => {
   it("rejects a flat config missing required author fields", () => {
-    const wide: LayerUIEnv = {
+    const wide: LayerUiEnv = {
       config: {
         name: "LayerControl",
         isLabelCollisionAvoided: true,

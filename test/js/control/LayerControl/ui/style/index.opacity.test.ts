@@ -7,14 +7,14 @@ import { ensureModes } from "#core/lifecycle/index.js";
 import { SLIDER_CLASS, sliderOf } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import { resetLayerOpacity } from "#control/LayerControl/ui/style/opacity.js";
 
-describe("LayerUI style panel", () => {
+describe("LayerUi style panel", () => {
   let manager: LayerController;
 
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   let map: any;
 

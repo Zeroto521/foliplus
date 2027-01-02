@@ -8,7 +8,7 @@ import {
 } from "../apply.js";
 import { paintsNow } from "../paintAdapter.js";
 import { saveState, setVisibleIntent } from "../state.js";
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import { applyRowView, buildRowCell, countTooltip, writeRoleCount } from "./rowView.js";
 import {
   type LayerRecord,
@@ -29,7 +29,7 @@ import * as CONST from "#control/LayerControl/const.js";
  *  mean "complete the selection" on one row and "clear it" on the other. */
 const toggleTarget = (on: number): boolean => on === 0;
 
-const getLayerItems = (ui: LayerUI, role: string): Element[] => {
+const getLayerItems = (ui: LayerUi, role: string): Element[] => {
   const container = ui.uiContainer;
   if (!container) return [];
   const inGroup =
@@ -46,7 +46,7 @@ const getLayerItems = (ui: LayerUI, role: string): Element[] => {
  *  and the focus pane must ask the same question of the same observation; the
  *  factor gather lives in paintAdapter/visibilityQueryOf, so this name is
  *  kept only as the local read point for those three callers. */
-const basePaints = (ui: LayerUI, layerInfo: LayerRecord): boolean =>
+const basePaints = (ui: LayerUi, layerInfo: LayerRecord): boolean =>
   paintsNow(ui, layerInfo);
 
 /** A′ no-basemap hatch: paint on the map container and swap the role label
@@ -60,13 +60,13 @@ const basePaints = (ui: LayerUI, layerInfo: LayerRecord): boolean =>
  *  off the map, or dragged to opacity 0). `intentVisibleOf` alone would name
  *  such a layer visible and keep the hatch off a container that is really
  *  empty. */
-const syncNoBasemap = (ui: LayerUI): void => {
+const syncNoBasemap = (ui: LayerUi): void => {
   const anyBaseVisible = ui.c.layers.some(
     li => li.role === ROLE.BASE && basePaints(ui, li),
   );
   ui.c.map.getContainer().classList.toggle(CONST.CLASSES.NO_BASE_MAP, !anyBaseVisible);
   // The label lives on the panel, which may not be attached yet when the
-  // projection sweep calls this (attachUI wires the container first, but
+  // projection sweep calls this (attachUi wires the container first, but
   // thin stubs and teardown states have none) — the hatch is the contract,
   // the label is a cosmetic companion.
   const label = ui.uiContainer?.querySelector(
@@ -79,7 +79,7 @@ const syncNoBasemap = (ui: LayerUI): void => {
   }
 };
 
-const toggleAll = (ui: LayerUI, role: string, newState: boolean) => {
+const toggleAll = (ui: LayerUi, role: string, newState: boolean) => {
   const items = getLayerItems(ui, role);
   const moved = new Map<string, VisibilityCommit>();
   items.forEach((item: Element) => {
@@ -134,7 +134,7 @@ const toggleAll = (ui: LayerUI, role: string, newState: boolean) => {
  *  delivery, so a layer a subscriber unregistered — or re-registered under the
  *  same id — inside an earlier delivery here is not announced on behalf of
  *  the entry that now holds that id. */
-const announceMoved = (ui: LayerUI, moved: Map<string, VisibilityCommit>): void => {
+const announceMoved = (ui: LayerUi, moved: Map<string, VisibilityCommit>): void => {
   const announced: VisibilityCommit[] = [];
   for (const layerInfo of ui.c.layers) {
     const commit = moved.get(layerInfo.id);
@@ -149,7 +149,7 @@ const announceMoved = (ui: LayerUI, moved: Map<string, VisibilityCommit>): void 
  *  from anywhere (its own checkbox, the folder checkbox, the role checkbox, a
  *  host `setVisible`) leaves both group rows agreeing with the members. */
 const syncFolderRows = (
-  ui: LayerUI,
+  ui: LayerUi,
   role: string,
   aggregates?: RoleAggregates,
 ): void => {
@@ -183,7 +183,7 @@ const syncFolderRows = (
  *  aggregate is one compact registry loop; a cached copy of it would be a
  *  second source that can drift, and it would not save the loop anyway — the
  *  folder rows need the same table. */
-const syncToggleAll = (ui: LayerUI, role: string) => {
+const syncToggleAll = (ui: LayerUi, role: string) => {
   const row = ui.uiContainer?.querySelector(
     `${CONST.SEL.TOGGLE_ALL}[${CONST.DATA.ROLE}="${role}"]`,
   );
@@ -196,7 +196,7 @@ const syncToggleAll = (ui: LayerUI, role: string) => {
 };
 
 const writeToggleAllCheckbox = (
-  ui: LayerUI,
+  ui: LayerUi,
   allCb: HTMLInputElement,
   role: string,
   aggregates: RoleAggregates,
@@ -240,7 +240,7 @@ const writeToggleAllCheckbox = (
  * The panel checkbox has always driven this transition, and that was the only
  * path — there was no way to hide a layer by id from outside the DOM. This
  * takes the same transition on either source (a change event or
- * {@link LayerUI.setVisibleIntent}): map membership, the canvas-only callback, the
+ * {@link LayerUi.setVisibleIntent}): map membership, the canvas-only callback, the
  * `visible` flag, the row's checkbox + tooltip + active class, the persisted
  * hidden intent, the role toggle-all, and the debounced z-order enforcement.
  *
@@ -261,7 +261,7 @@ const writeToggleAllCheckbox = (
  *
  * @returns true if the layer id resolved to a registry entry.
  */
-const applyVisibility = (ui: LayerUI, id: string, isVisible: boolean): boolean => {
+const applyVisibility = (ui: LayerUi, id: string, isVisible: boolean): boolean => {
   const layerInfo = ui.c.layerRegistry.get(id);
   if (!layerInfo) return false;
   const item = ui.uiContainer?.querySelector(
@@ -322,7 +322,7 @@ const applyVisibility = (ui: LayerUI, id: string, isVisible: boolean): boolean =
 /** RoleAggregates is owned by the resolved View. The resolve module fills the
  *  table (refreshAggregates) at every panelVersion bump; this reader touches no
  *  cache and computes nothing. */
-const roleAggregates = (ui: LayerUI, role: string): RoleAggregates =>
+const roleAggregates = (ui: LayerUi, role: string): RoleAggregates =>
   ui.c?.orderView?.()?.aggregates?.get(role) ?? emptyAggregates();
 
 /** Set every live member of one folder visible/hidden. The same incremental
@@ -332,7 +332,7 @@ const roleAggregates = (ui: LayerUI, role: string): RoleAggregates =>
  *  gesture is anchored to and repaint every row of the role for a change that
  *  touched one folder. */
 const setFolderVisible = (
-  ui: LayerUI,
+  ui: LayerUi,
   role: string,
   folderKey: string,
   isVisible: boolean,
@@ -361,7 +361,7 @@ const setFolderVisible = (
   announceMoved(ui, moved);
 };
 
-const handleChange = (ui: LayerUI, event: Event) => {
+const handleChange = (ui: LayerUi, event: Event) => {
   const target = event.target as HTMLInputElement;
   if (target.tagName.toLowerCase() !== "input" || target.type !== "checkbox") return;
   // A folder row's checkbox is a group toggle for every member: the folder

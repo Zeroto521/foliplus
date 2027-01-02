@@ -4,7 +4,7 @@ import { initFixture, installLeafletGlobals } from "../fixture.js";
 import { installChroma, makePerFeatureLayer, makeRampedLayer } from "./fill.fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/LayerControl/const.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import { FILL_DIMENSION } from "#control/LayerControl/ui/style/fill.js";
 
@@ -62,7 +62,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
   describe("reconnection — the layer is removed, then added again", () => {
     /** The fill row's own readout: panel values, not manager internals. */
 
-    const readFillRow = (ui: LayerUI, id: string) => {
+    const readFillRow = (ui: LayerUi, id: string) => {
       const row = FILL_DIMENSION.row!(ui, id);
 
       const value = (selector: string) =>

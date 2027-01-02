@@ -12,7 +12,7 @@ import {
 import { describe, expect, it, vi } from "vitest";
 import { ORDER_KIND } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import {
   handleDragOver,
   handleDragStart,
@@ -37,7 +37,7 @@ describe("entry-order gap drop", () => {
   };
 
   /** A drop outside every row resolves the position from the rows' boxes. */
-  const dropInGap = (ui: LayerUI, clientY: number): void => {
+  const dropInGap = (ui: LayerUi, clientY: number): void => {
     const shell = document.createElement("div");
     attachedPanel(ui).appendChild(shell);
     handleDrop(ui, dragEvent(shell, {}, clientY));

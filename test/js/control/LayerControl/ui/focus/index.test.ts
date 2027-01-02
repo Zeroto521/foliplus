@@ -15,7 +15,7 @@ import { ensureModes } from "#core/lifecycle/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import { dismissFocus } from "#control/LayerControl/ui/focus/index.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import { projectLayer } from "#control/LayerControl/ui/projection.js";
 
@@ -71,19 +71,19 @@ vi.mock("#core/lifecycle/mode.js", () => ({
   ModeManager: modeMocks.ModeManager,
 }));
 
-describe("LayerUI focusLayer — interaction lock", () => {
+describe("LayerUi focusLayer — interaction lock", () => {
   // Shorthands for the live mock spies. These are the SAME function objects
   // the code under test (focusLayer / dismissFocus) calls.
   const setModeSpy = vi.mocked(modeMocks._setMode);
   const getModeSpy = vi.mocked(modeMocks._getMode);
   const guardBlockedSpy = vi.mocked(modeMocks.guardBlocked);
 
-  let ui: LayerUI;
+  let ui: LayerUi;
   let map: any;
 
   beforeEach(() => {
     // initFixture() toggles fake timers internally to flush the deferred
-    // attachUI work, so it must run first: installing fake timers after it
+    // attachUi work, so it must run first: installing fake timers after it
     // would be undone by the fixture's useRealTimers() and runAllTimers()
     // below would hit the real clock.
     vi.clearAllMocks();
@@ -226,10 +226,10 @@ describe("LayerUI focusLayer — interaction lock", () => {
   });
 });
 
-describe("LayerUI focus", () => {
+describe("LayerUi focus", () => {
   let manager: LayerController;
 
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   let map: any;
 
@@ -250,7 +250,7 @@ describe("LayerUI focus", () => {
     ui.listPanel.foldedRoles = {};
     ui.intentStore.seedValues("isVisible", {});
     // Folded-role state is persisted to localStorage, so a fold from one test
-    // would be re-read by the next test's LayerUI constructor and present as
+    // would be re-read by the next test's LayerUi constructor and present as
     // already-folded.
     window.localStorage.removeItem(CONST.STORAGE.KEY);
   });
@@ -996,7 +996,7 @@ describe("dismissFocus finalization", () => {
 
 describe("rowNoun group branch (focusLayer hidden path)", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
   let map: any;
 
   beforeEach(() => {

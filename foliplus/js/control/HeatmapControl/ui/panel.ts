@@ -1,8 +1,8 @@
 // control/HeatmapControl/ui/panel — panel shell mount, observer and the bindControls entry point.
 import * as CONST from "../const.js";
-import { panelContentHTML } from "../template.js";
+import { panelContentHtml } from "../template.js";
 import { persist, resolveScheme } from "./runtime.js";
-import type { HeatmapControlUI } from "./type.js";
+import type { HeatmapControlUi } from "./type.js";
 import {
   ESC_PRIORITY,
   OVERLAY_IDS,
@@ -34,9 +34,9 @@ import {
   writeSelectValue,
 } from "#ui/index.js";
 
-const mountPanelShell = (ctrl: HeatmapControlUI, panelContent: HTMLElement) => {
+const mountPanelShell = (ctrl: HeatmapControlUi, panelContent: HTMLElement) => {
   // dom-exempt: static translated panel template, not assembled attrs
-  panelContent.innerHTML = panelContentHTML(ctrl.translate);
+  panelContent.innerHTML = panelContentHtml(ctrl.translate);
 
   // Restore saved configuration before setting initial values.
   const saved = ctrl.mgr.loadSavedConfig();

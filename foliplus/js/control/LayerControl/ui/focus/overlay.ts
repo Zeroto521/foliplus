@@ -3,7 +3,7 @@
 // third-party layers, the inverse mask that dims everything outside the
 // focused bounds, and the accent marching-ants rectangle hugging the shadow
 // edge. Both overlays ride the same SVG renderer so they share a pane.
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import { type RectCorners, roundedRectOutline } from "./marqueeShape.js";
 import { FOCUS_Z, PANE_OWNER, type PaneOwner, walkLeaf } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
@@ -38,7 +38,7 @@ const computeLayerBounds = (layer: L.Layer): L.LatLngBounds | null => {
  * as a hole, rendered in a high-z pane above the layer panes but below the
  * focus rectangle, so the focused layer inside the hole stays bright.
  */
-const drawFocusMask = (ui: LayerUI, bounds: L.LatLngBounds): void => {
+const drawFocusMask = (ui: LayerUi, bounds: L.LatLngBounds): void => {
   const map = ui.c.map;
 
   // Shared SVG renderer + pane for the mask and rectangle. The pane goes
@@ -118,7 +118,7 @@ const roundedRectPoints = (bounds: L.LatLngBounds, f = 0.03): L.LatLng[] => {
 
 /** Draw the focus rectangle as accent marching ants, rounded like the other
  *  marquees. Same bounds as the mask hole — the marquee hugs the shadow edge. */
-const drawFocusRect = (ui: LayerUI, bounds: L.LatLngBounds): void => {
+const drawFocusRect = (ui: LayerUi, bounds: L.LatLngBounds): void => {
   const map = ui.c.map;
 
   ui.focusController.focusRect = L.polygon(roundedRectPoints(bounds), {

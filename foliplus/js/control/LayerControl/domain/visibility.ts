@@ -2,7 +2,7 @@
 //
 // Pure relocation of the controller's visibility block. The part owns no state: the panel, registry, map, resolved-layer walk, filter cache and public LayerApi are explicit dependencies, so the public LayerApi methods stay thin forwarders.
 import { readDeclaredOpacity } from "../declared/index.js";
-import type { LayerUI } from "../ui/index.js";
+import type { LayerUi } from "../ui/index.js";
 import { INTENT, getIntent } from "../ui/intent.js";
 import {
   FILTER_SOURCE,
@@ -46,7 +46,7 @@ const containerFacePaints = (
 };
 
 interface VisibilityDeps {
-  uiOf: () => LayerUI | null;
+  uiOf: () => LayerUi | null;
   registryOf: () => LayerRegistry;
   mapOf: () => L.Map;
   resolveLayer: (layerInfo: LayerRecord) => L.Layer | null;
@@ -75,7 +75,7 @@ const createVisibilityPart = (deps: VisibilityDeps) => {
     const ui = uiOf();
     if (!ui) {
       // No panel means no row to sync and no hidden-set funnel to write. The
-      // hidden set lives on LayerUI, so a success here would be a state change
+      // hidden set lives on LayerUi, so a success here would be a state change
       // the panel can never show — and `destroy()` clears the registry too, so
       // there is no later attach to replay it. Refuse instead of no-op-ing, or
       // the caller cannot tell a no-panel call from a real hide.

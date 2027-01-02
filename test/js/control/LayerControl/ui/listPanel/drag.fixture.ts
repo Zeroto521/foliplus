@@ -4,7 +4,7 @@ import { attachedPanel, initFixture } from "../fixture.js";
 import { vi } from "vitest";
 import { type LayerRecord, ROLE } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { ROW_KIND } from "#control/LayerControl/ui/listPanel/railVocabulary.js";
 import type { RowModel } from "#control/LayerControl/ui/listPanel/rowModel.js";
 
@@ -47,7 +47,7 @@ export const overlays = (n: number) =>
     role: "overlay" as const,
   }));
 
-export const rowOf = (ui: LayerUI, id: string): HTMLElement =>
+export const rowOf = (ui: LayerUi, id: string): HTMLElement =>
   attachedPanel(ui).querySelector(`[${CONST.DATA.LAYER_ID}="${id}"]`) as HTMLElement;
 
 export const orderOf = (manager: { layers: readonly LayerRecord[] }) =>
@@ -58,7 +58,7 @@ export const makeUi = (
     layers?: LayerRecord[];
     containers?: string[];
   } = {},
-): LayerUI => {
+): LayerUi => {
   const layers =
     opts.layers ??
     (opts.containers ?? []).map(
@@ -107,7 +107,7 @@ export const makeUi = (
       element ? (rowOfElement.get(element) ?? null) : null,
     nodeOf: (rowKey: string): HTMLElement | null => nodeOfKey.get(rowKey) ?? null,
   };
-  return asDouble<LayerUI>({
+  return asDouble<LayerUi>({
     uiContainer,
     foldedRoles: {},
     listPanel: {
@@ -166,7 +166,7 @@ export const folderFixture = (keys: string[]) =>
     })),
   });
 
-export const folderRowOf = (ui: LayerUI, key: string): HTMLElement =>
+export const folderRowOf = (ui: LayerUi, key: string): HTMLElement =>
   attachedPanel(ui).querySelector(`[${CONST.DATA.FOLDER_KEY}="${key}"]`) as HTMLElement;
 
 /** A layer group layer stub, so isGroupDrag answers true. */

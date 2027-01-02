@@ -589,29 +589,29 @@ describe("CROP_METHODS — pointer drag", () => {
   });
 
   it("onPointerUp unregisters the drag listeners", () => {
-    const cleanup = vi.fn();
-    manager.dragCleanup = cleanup;
+    const dispose = vi.fn();
+    manager.dragCleanup = dispose;
     manager.dragState.isDragging = true;
 
     manager.onPointerUp(
       makePointerEvent({ target: document.createElement("div"), pointerId: null }),
     );
 
-    expect(cleanup).toHaveBeenCalledTimes(1);
+    expect(dispose).toHaveBeenCalledTimes(1);
     expect(manager.dragCleanup).toBeUndefined();
   });
 
   it("onPointerUp does not unregister when the gesture never started", () => {
-    const cleanup = vi.fn();
-    manager.dragCleanup = cleanup;
+    const dispose = vi.fn();
+    manager.dragCleanup = dispose;
     manager.dragState.isDragging = false;
 
     manager.onPointerUp(
       makePointerEvent({ target: document.createElement("div"), pointerId: null }),
     );
 
-    expect(cleanup).not.toHaveBeenCalled();
-    expect(manager.dragCleanup).toBe(cleanup);
+    expect(dispose).not.toHaveBeenCalled();
+    expect(manager.dragCleanup).toBe(dispose);
   });
 
   it("onPointerUp does not touch the box when the gesture never started", () => {

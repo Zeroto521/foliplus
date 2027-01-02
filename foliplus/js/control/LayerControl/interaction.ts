@@ -1,11 +1,11 @@
 // control/LayerControl/interaction — keyboard navigation and overflow-menu click handlers
 // LayerControl interaction — keyboard navigation + overflow-menu click handlers.
 import * as CONST from "./const.js";
-import type { LayerUI } from "./ui/surface.js";
+import type { LayerUi } from "./ui/surface.js";
 import { ensureInteraction } from "#core/interaction/index.js";
 
 /** Keyboard shortcuts registered via InteractionManager. */
-const registerInteractions = (ui: LayerUI): (() => void) => {
+const registerInteractions = (ui: LayerUi): (() => void) => {
   // A torn-down panel has no scope to bind the shortcuts to. The manager reads
   // a missing container as "no scope" and would register them at the document
   // level — the panel's arrows, space, Enter and Escape escaping into the map,
@@ -41,7 +41,7 @@ const registerInteractions = (ui: LayerUI): (() => void) => {
  * Click handler for the overflow ("more") button. Uses event delegation on
  * the container so it works for rows created after bindLayerEvents.
  */
-const handleMoreClick = (ui: LayerUI, event: Event): void => {
+const handleMoreClick = (ui: LayerUi, event: Event): void => {
   const btn = (event.target as HTMLElement).closest(
     `.${CONST.CLASSES.MORE_BTN}`,
   ) as HTMLButtonElement | null;

@@ -22,6 +22,7 @@ const STATE = {
   SELECTED: "foliplus-is-selected",
   LOCATING: "foliplus-is-locating",
   MEASURING: "foliplus-is-measuring",
+  LOCKED: "foliplus-is-locked",
 } as const;
 
 export { STATE };

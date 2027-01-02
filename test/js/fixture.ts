@@ -1,4 +1,4 @@
-// Shared test infrastructure: window.L extension, per-test reset, a LayerUI
+// Shared test infrastructure: window.L extension, per-test reset, a LayerUi
 // mock factory, a ControlEnv builder, and a CLI harness for scripts that
 // keep their argv/help/error handling at module top level.
 //
@@ -19,9 +19,9 @@
 // - `restoreNativeFetch(target?)` — capture the native `fetch` on first use
 //   and reinstall it. `setup.ts` calls it per test file and after every test;
 //   the capture is a worker-wide `Symbol.for` slot that is never deleted.
-// - `makeLayerUIMock(extra?)` — mirror of the `LayerUI` field set (see
+// - `makeLayerUiMock(extra?)` — mirror of the `LayerUi` field set (see
 //   `foliplus/js/control/LayerControl/ui/index.ts` constructor + declared fields).
-//   Adding a new field to LayerUI means adding it here too; the completeness
+//   Adding a new field to LayerUi means adding it here too; the completeness
 //   gate in `test/js/fixture.test.ts` fails loudly if the two drift apart.
 // - `makeControlEnv(config?, translators?)` — the ControlEnv shape the factory
 //   hands to logic layers (default config `window.CONFIG`).
@@ -49,7 +49,7 @@ import { createLogger } from "#platform/log.js";
 // itself only imports the core/layer barrel, so it is safe to load early.
 import { LayerIntentStore } from "#control/LayerControl/domain/layerIntentStore.js";
 import type { FocusController } from "#control/LayerControl/ui/focus/index.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import type { ListPanel } from "#control/LayerControl/ui/listPanel/index.js";
 import { readSurface } from "#control/LayerControl/ui/overlayPanel/openSurface.js";
 
@@ -355,16 +355,16 @@ export function mountFixtureRoot(): HTMLElement {
 }
 
 /**
- * LayerUI-shaped fixture. Every field from `LayerUI`'s constructor
+ * LayerUi-shaped fixture. Every field from `LayerUi`'s constructor
  * (foliplus/js/control/LayerControl/ui/index.ts:208-252) plus declared fields
  * (the `declare on*` handlers and `activeMenu` / `activeAttrsPanel`).
- * `extra` overrides defaults — pass `as unknown as Partial<LayerUI>` when
+ * `extra` overrides defaults — pass `as unknown as Partial<LayerUi>` when
  * the override has a different shape (real Sets, real Maps, real DOM nodes).
  */
 /** The mock's own readable face: the completeness gate in fixture.test.ts
  *  reads these fields directly off the returned object, so the factory
  *  hands them back under this name instead of a cast at the call site. */
-export type LayerUIMock = Omit<LayerUI, "authorDefaults"> & {
+export type LayerUiMock = Omit<LayerUi, "authorDefaults"> & {
   // Subsystem faces read by the completeness gate, picked from the real
   // classes so the mock cannot drift from what production exposes.
   listPanel: Pick<
@@ -386,7 +386,7 @@ export type LayerUIMock = Omit<LayerUI, "authorDefaults"> & {
   readonly m: { foo: number };
 };
 
-export function makeLayerUIMock(extra: Overrides = {}): LayerUIMock {
+export function makeLayerUiMock(extra: Overrides = {}): LayerUiMock {
   const base: any = {
     // Constructor-initialized state
     manager: null,
@@ -395,12 +395,12 @@ export function makeLayerUIMock(extra: Overrides = {}): LayerUIMock {
       emit: vi.fn(),
       off: vi.fn(),
     },
-    config: {} as LayerUI["config"],
+    config: {} as LayerUi["config"],
     translate: (key: string) => key,
     _: (key: string) => key,
     log: createLogger("LayerControl"),
     intentStore: new LayerIntentStore(),
-    // Author-default overrides, mirroring the real LayerUI map: the registry
+    // Author-default overrides, mirroring the real LayerUi map: the registry
     // declaration (LayerInfo.is_shown) stays the source, this only records what
     // the panel observed or overrode.
     authorDefaults: new Map<string, boolean>(),
@@ -458,7 +458,7 @@ export function makeLayerUIMock(extra: Overrides = {}): LayerUIMock {
     },
     ...extra,
   };
-  // The version funnels the real class pins on LayerUI. `??=` keeps an
+  // The version funnels the real class pins on LayerUi. `??=` keeps an
   // explicit `extra` override authoritative for tests that spy on them.
   base.bumpPanelVersion ??= vi.fn(() => {
     base.panelVersion += 1;
@@ -476,7 +476,7 @@ export function makeLayerUIMock(extra: Overrides = {}): LayerUIMock {
     configurable: true,
   });
   // Flat compat fields delegate to the nested subsystem objects, matching the
-  // compat getters on the real LayerUI class.
+  // compat getters on the real LayerUi class.
   const lp = base.listPanel;
   const op = base.overlayPanel;
   // `surface` is read-only here for the same reason it is on the real class:

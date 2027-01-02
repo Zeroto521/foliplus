@@ -15,7 +15,7 @@ import {
   normalizeModulePath,
   payloadToJson,
   readEsbuildVersion,
-  versionFromRange,
+  versionFromRangeOrNull,
 } from "#script/build/codecov-bundle-report.mjs";
 
 const REPO = repoRoot(import.meta.url);
@@ -146,7 +146,7 @@ describe("readEsbuildVersion", () => {
   const triple = (version: string): number[] =>
     version.split(".").map(part => Number.parseInt(part, 10));
 
-  /** `versionFromRange` over the forms `package.json` actually uses, plus the
+  /** `versionFromRangeOrNull` over the forms `package.json` actually uses, plus the
    *  forms that name no single version. Every row is a shape a dependency
    *  declaration can take; the expected value is the lowest version the range
    *  admits, or null when there is no such version. */
@@ -204,8 +204,8 @@ describe("readEsbuildVersion", () => {
     ["   ", null],
   ];
 
-  it.each(RANGE_CASES)("versionFromRange(%j) → %j", (range, expected) => {
-    expect(versionFromRange(range)).toBe(expected);
+  it.each(RANGE_CASES)("versionFromRangeOrNull(%j) → %j", (range, expected) => {
+    expect(versionFromRangeOrNull(range)).toBe(expected);
   });
 
   it("parses the repository's real esbuild declaration", () => {
@@ -215,7 +215,7 @@ describe("readEsbuildVersion", () => {
     };
     const declared = pkg.devDependencies?.esbuild ?? pkg.dependencies?.esbuild;
     expect(declared, "package.json declares no esbuild").toBeTruthy();
-    const floor = versionFromRange(declared!);
+    const floor = versionFromRangeOrNull(declared!);
     expect(floor).toMatch(/^\d+\.\d+\.\d+$/);
     // The floor cannot be above what is actually installed, or the fallback
     // would name a version the build never used.
