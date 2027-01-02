@@ -12,16 +12,36 @@
 // comparison uses it. The injected mutations at the bottom prove the checks
 // have teeth.
 import { maskComments } from "./kit/sourceScan.js";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { readFileSync, readdirSync } from "node:fs";
+import { relative, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { BUDGETS } from "#script/budget.mjs";
+import { FUSE_CAPS } from "#script/build/bundle-fuse.mjs";
 import { MIN_GROWTH_BYTES, parseArgs } from "#script/build/bundle-size-check.mjs";
 import { SUPPORT_LIMIT, TEST_LIMIT } from "#script/check/test-size.mjs";
 
 const ROOT = process.cwd();
 const BUDGET_FILE = "script/budget.json";
 const table = JSON.parse(readFileSync(resolve(ROOT, BUDGET_FILE), "utf8"));
+const PERF_DIR = "test/js/perf";
+
+/** The perf-test directory is the budget's home domain: every perf test must
+ *  compare through the table, so a hardcoded literal there is a second copy of
+ *  a threshold even before the file has a CONSUMERS row. */
+const perfTestFiles = (): string[] => {
+  const out: string[] = [];
+  const walk = (dir: string): void => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const full = resolve(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else if (/\.(ts|js|mjs)$/.test(entry.name)) {
+        out.push(relative(ROOT, full).replaceAll("\\", "/"));
+      }
+    }
+  };
+  walk(resolve(ROOT, PERF_DIR));
+  return out.sort();
+};
 
 /** Flatten the table to dotted leaf paths (bundle.growthPct, ...). */
 const leafPaths = (value: unknown, prefix = ""): string[] => {
@@ -48,6 +68,72 @@ const CONSUMERS: Record<string, Consumer[]> = {
       file: "script/build/bundle-size-check.mjs",
       token: "BUDGETS.bundle.minGrowthBytes",
     },
+  ],
+  "bundle.fuse.capRoundingBytes": [
+    {
+      file: "script/build/bundle-fuse.mjs",
+      token: "BUDGETS.bundle.fuse.capRoundingBytes",
+    },
+  ],
+  "bundle.fuse.minHeadroomBytes": [
+    {
+      file: "script/build/bundle-fuse.mjs",
+      token: "BUDGETS.bundle.fuse.minHeadroomBytes",
+    },
+  ],
+  "bundle.fuse.caps.foliplus-LayerControl.min.js": [
+    { file: "script/build/bundle-fuse.mjs", token: "BUDGETS.bundle.fuse.caps" },
+  ],
+  "bundle.fuse.caps.foliplus-common.min.js": [
+    { file: "script/build/bundle-fuse.mjs", token: "BUDGETS.bundle.fuse.caps" },
+  ],
+  "bundle.fuse.caps.foliplus-MeasureControl.min.js": [
+    { file: "script/build/bundle-fuse.mjs", token: "BUDGETS.bundle.fuse.caps" },
+  ],
+  "bundle.fuse.caps.foliplus-ExportControl.min.js": [
+    { file: "script/build/bundle-fuse.mjs", token: "BUDGETS.bundle.fuse.caps" },
+  ],
+  "bundle.fuse.caps.foliplus-HeatmapControl.min.js": [
+    { file: "script/build/bundle-fuse.mjs", token: "BUDGETS.bundle.fuse.caps" },
+  ],
+  "bundle.fuse.caps.foliplus-SearchControl.min.js": [
+    { file: "script/build/bundle-fuse.mjs", token: "BUDGETS.bundle.fuse.caps" },
+  ],
+  "bundle.fuse.caps.foliplus-common.min.css": [
+    { file: "script/build/bundle-fuse.mjs", token: "BUDGETS.bundle.fuse.caps" },
+  ],
+  "bundle.fuse.caps.foliplus-LayerControl.min.css": [
+    { file: "script/build/bundle-fuse.mjs", token: "BUDGETS.bundle.fuse.caps" },
+  ],
+  "bundle.fuse.caps.foliplus-FullscreenControl.min.js": [
+    { file: "script/build/bundle-fuse.mjs", token: "BUDGETS.bundle.fuse.caps" },
+  ],
+  "bundle.fuse.caps.foliplus-LocateControl.min.js": [
+    { file: "script/build/bundle-fuse.mjs", token: "BUDGETS.bundle.fuse.caps" },
+  ],
+  "bundle.fuse.caps.foliplus-ExportControl.min.css": [
+    { file: "script/build/bundle-fuse.mjs", token: "BUDGETS.bundle.fuse.caps" },
+  ],
+  "bundle.fuse.caps.foliplus-MeasureControl.min.css": [
+    { file: "script/build/bundle-fuse.mjs", token: "BUDGETS.bundle.fuse.caps" },
+  ],
+  "bundle.fuse.caps.foliplus-HeatmapControl.min.css": [
+    { file: "script/build/bundle-fuse.mjs", token: "BUDGETS.bundle.fuse.caps" },
+  ],
+  "bundle.fuse.caps.foliplus-ScaleControl.min.js": [
+    { file: "script/build/bundle-fuse.mjs", token: "BUDGETS.bundle.fuse.caps" },
+  ],
+  "bundle.fuse.caps.foliplus-SearchControl.min.css": [
+    { file: "script/build/bundle-fuse.mjs", token: "BUDGETS.bundle.fuse.caps" },
+  ],
+  "bundle.fuse.caps.foliplus-FullscreenControl.min.css": [
+    { file: "script/build/bundle-fuse.mjs", token: "BUDGETS.bundle.fuse.caps" },
+  ],
+  "bundle.fuse.caps.foliplus-ScaleControl.min.css": [
+    { file: "script/build/bundle-fuse.mjs", token: "BUDGETS.bundle.fuse.caps" },
+  ],
+  "bundle.fuse.caps.foliplus-LocateControl.min.css": [
+    { file: "script/build/bundle-fuse.mjs", token: "BUDGETS.bundle.fuse.caps" },
   ],
   "testSize.testLines": [
     { file: "script/check/test-size.mjs", token: "BUDGETS.testSize.testLines" },
@@ -151,6 +237,18 @@ const CONSUMERS: Record<string, Consumer[]> = {
       token: "BUDGETS.perf.listRebuildDivisor",
     },
   ],
+  "perf.reads.perNodeCeiling": [
+    {
+      file: "test/js/core/layer/resolve/tree.reads.test.ts",
+      token: "BUDGETS.perf.reads.perNodeCeiling",
+    },
+  ],
+  "perf.reads.perNodeRatioMax": [
+    {
+      file: "test/js/core/layer/resolve/tree.reads.test.ts",
+      token: "BUDGETS.perf.reads.perNodeRatioMax",
+    },
+  ],
 };
 
 /** A reviewed non-budget comparison literal, exact per file and literal. A
@@ -163,6 +261,12 @@ const LITERAL_ALLOWLIST: LiteralAllowance[] = [
     file: "script/build/bundle-size-check.mjs",
     literal: "7",
     reason: "short-SHA display width, not a threshold",
+  },
+  {
+    file: "script/build/bundle-fuse.mjs",
+    literal: "2",
+    reason:
+      "the documented 2x derivation factor for cap headroom warnings, not a gate threshold",
   },
 ];
 
@@ -200,12 +304,14 @@ const literalComparisonProblems = (
   consumers: Record<string, Consumer[]>,
   fileSources: Map<string, string>,
   allowlist: LiteralAllowance[] = LITERAL_ALLOWLIST,
+  extraFiles: string[] = [],
 ): string[] => {
   const problems: string[] = [];
   const files = [
-    ...new Set(
-      Object.values(consumers).flatMap(entries => entries.map(entry => entry.file)),
-    ),
+    ...new Set([
+      ...Object.values(consumers).flatMap(entries => entries.map(entry => entry.file)),
+      ...extraFiles,
+    ]),
   ];
   for (const file of files) {
     const source = fileSources.get(file);
@@ -244,9 +350,10 @@ const staleLiteralAllowances = (
 };
 
 const sources = (): Map<string, string> => {
-  const files = new Set(
-    Object.values(CONSUMERS).flatMap(entries => entries.map(e => e.file)),
-  );
+  const files = new Set([
+    ...Object.values(CONSUMERS).flatMap(entries => entries.map(e => e.file)),
+    ...perfTestFiles(),
+  ]);
   return new Map(
     [...files].map(file => [file, readFileSync(resolve(ROOT, file), "utf8")]),
   );
@@ -295,6 +402,7 @@ describe("budget single source", () => {
     expect(SUPPORT_LIMIT).toBe(BUDGETS.testSize.supportLines);
     expect(MIN_GROWTH_BYTES).toBe(BUDGETS.bundle.minGrowthBytes);
     expect(parseArgs([])).toMatchObject({ threshold: BUDGETS.bundle.growthPct });
+    expect(FUSE_CAPS).toEqual(BUDGETS.bundle.fuse.caps);
   });
 
   it("every budget entry has a consumer that still reads it", () => {
@@ -302,7 +410,19 @@ describe("budget single source", () => {
   });
 
   it("consumers compare through the budget reference, not a threshold literal", () => {
-    expect(literalComparisonProblems(CONSUMERS, sources())).toEqual([]);
+    expect(
+      literalComparisonProblems(
+        CONSUMERS,
+        sources(),
+        LITERAL_ALLOWLIST,
+        perfTestFiles(),
+      ),
+    ).toEqual([]);
+  });
+
+  it("the perf-test domain scan sees real files", () => {
+    expect(perfTestFiles().length).toBeGreaterThan(0);
+    expect(perfTestFiles()).toContain("test/js/perf/collision.test.ts");
   });
 
   it("every literal allowlist entry still matches a real comparison", () => {
@@ -372,6 +492,31 @@ describe("budget single source", () => {
     expect(literalComparisonProblems(CONSUMERS, mutated)).toContain(
       "hardcoded threshold literal 300 in script/check/module_size_check.py: > 300",
     );
+  });
+
+  it("injected RED: a hardcoded literal in the structure-read budget consumer is reported", () => {
+    const mutated = sources();
+    const file = "test/js/core/layer/resolve/tree.reads.test.ts";
+    const source = mutated.get(file) ?? "";
+    const swapped = source.replace(
+      "toBeLessThanOrEqual(READS_PER_NODE_CEILING * nodes)",
+      "toBeLessThanOrEqual(25)",
+    );
+    expect(swapped).not.toBe(source);
+    mutated.set(file, swapped);
+    expect(literalComparisonProblems(CONSUMERS, mutated)).toContain(
+      `hardcoded threshold literal 25 in ${file}: .toBeLessThanOrEqual(25)`,
+    );
+  });
+
+  it("injected RED: a hardcoded threshold literal in a perf test with no CONSUMERS row is reported", () => {
+    const mutated = sources();
+    const file = "test/js/perf/filterCompiled.bench.test.ts";
+    const source = mutated.get(file) ?? "";
+    mutated.set(file, `${source}\nconst probe = () => expect(1).toBeLessThan(2000);\n`);
+    expect(
+      literalComparisonProblems(CONSUMERS, mutated, LITERAL_ALLOWLIST, perfTestFiles()),
+    ).toContain(`hardcoded threshold literal 2000 in ${file}: .toBeLessThan(2000)`);
   });
 
   it("injected RED: a stale literal allowlist entry is reported", () => {

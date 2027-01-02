@@ -1,7 +1,31 @@
 {
   "bundle": {
     "growthPct": 10,
-    "minGrowthBytes": 128
+    "minGrowthBytes": 128,
+    "fuse": {
+      "capRoundingBytes": 5000,
+      "minHeadroomBytes": 1024,
+      "caps": {
+        "foliplus-LayerControl.min.js": 85000,
+        "foliplus-common.min.js": 85000,
+        "foliplus-MeasureControl.min.js": 50000,
+        "foliplus-ExportControl.min.js": 40000,
+        "foliplus-HeatmapControl.min.js": 30000,
+        "foliplus-SearchControl.min.js": 15000,
+        "foliplus-common.min.css": 10000,
+        "foliplus-LayerControl.min.css": 10000,
+        "foliplus-FullscreenControl.min.js": 5000,
+        "foliplus-LocateControl.min.js": 5000,
+        "foliplus-ExportControl.min.css": 5000,
+        "foliplus-MeasureControl.min.css": 5000,
+        "foliplus-HeatmapControl.min.css": 5000,
+        "foliplus-ScaleControl.min.js": 5000,
+        "foliplus-SearchControl.min.css": 5000,
+        "foliplus-FullscreenControl.min.css": 5000,
+        "foliplus-ScaleControl.min.css": 5000,
+        "foliplus-LocateControl.min.css": 5000
+      }
+    }
   },
   "testSize": {
     "testLines": 1200,
@@ -29,6 +53,10 @@
       "collectAvgCeilingMs": 150,
       "ratioMax": 2
     },
-    "listRebuildDivisor": 2
+    "listRebuildDivisor": 2,
+    "reads": {
+      "perNodeCeiling": 25,
+      "perNodeRatioMax": 1.5
+    }
   }
 }
