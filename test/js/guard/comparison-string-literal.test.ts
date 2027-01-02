@@ -11,6 +11,7 @@
 // exact allowlist below with the reason they do not belong in a vocabulary
 // table; the allowlist is stale-checked, every row needs a reasoned decision,
 // and an injected repeated literal is RED.
+import { sourceFile } from "./kit/ast.js";
 import { productionSources } from "./kit/sourceScan.js";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
@@ -108,36 +109,6 @@ const ALLOWLIST: readonly AllowlistEntry[] = [
   },
   // ── compile-time union tags and internal sentinels ───────────────────────
   {
-    value: "style",
-    reason:
-      "overlay surface kind union tag plus the DOM style attribute/key name (host attribute name), not a persisted vocabulary",
-  },
-  {
-    value: "rename",
-    reason:
-      "overlay surface kind union tag (openSurface kind) compared at its two dispatch sites; compile-time tag",
-  },
-  {
-    value: "empty",
-    reason:
-      "FilterView kind, rename reason and inferred field/migratable result tag; compile-time result discriminant",
-  },
-  {
-    value: "stepped",
-    reason:
-      "FillAuthorScale.kind union tag (continuous | stepped) declared in model/type.ts and config-schema; compile-time tag",
-  },
-  {
-    value: "clear",
-    reason:
-      "IntentWrite kind / DeleteMode union tag; compile-time tag, not a cross-boundary vocabulary",
-  },
-  {
-    value: "rows",
-    reason:
-      "FilterView kind union tag (rows | empty) in overlayPanel/filter; compile-time tag",
-  },
-  {
     value: "trigger",
     reason:
       "listbox activedescendant mode spec union tag (trigger | option); ARIA pattern configuration value",
@@ -157,17 +128,9 @@ const ALLOWLIST: readonly AllowlistEntry[] = [
     reason: "event listener phase union tag (internal | ...); compile-time tag",
   },
   {
-    value: "misuse",
-    reason: "event producer result kind union tag (misuse | ...); compile-time tag",
-  },
-  {
     value: "partitioned",
     reason:
       "layerRegistry partition state union tag (unknown | partitioned); compile-time state tag",
-  },
-  {
-    value: "timeout",
-    reason: "timer handle kind union tag (timeout | interval); compile-time handle tag",
   },
   {
     value: "checked",
@@ -251,7 +214,7 @@ const collectVocabValues = (sources: ReadonlyMap<string, string>): Set<string> =
     }
   };
   for (const [file, source] of sources) {
-    const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
+    const sf = sourceFile(file, source);
     const visit = (node: ts.Node): void => {
       if (ts.isAsExpression(node) && isAsConst(node, sf)) {
         collectStrings(node.expression);
@@ -273,7 +236,7 @@ type ComparisonHit = {
 const comparisonHits = (sources: ReadonlyMap<string, string>): ComparisonHit[] => {
   const hits: ComparisonHit[] = [];
   for (const [file, source] of sources) {
-    const sf = ts.createSourceFile(file, source, ts.ScriptTarget.Latest, true);
+    const sf = sourceFile(file, source);
     const record = (
       value: string,
       node: ts.Node,
