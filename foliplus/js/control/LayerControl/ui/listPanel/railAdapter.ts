@@ -1,5 +1,6 @@
 // control/LayerControl/ui/listPanel/railAdapter — DOM event delegation and attribute writer for the pure rail reducer.
 import { inFloatingPanel, isKeyboardVisibleFocus, owningRow } from "../context.js";
+import { SURFACE_KIND } from "../overlayPanel/openSurface.js";
 import type { LayerUI } from "../surface.js";
 import {
   type RailEvent,
@@ -207,9 +208,9 @@ const projectedFoldedKeys = (
 const surfaceOwnerKey = (ui: LayerUI): string | null => {
   const surface = ui.overlayPanel.surface;
   if (!surface) return null;
-  if (surface.kind === "style") return layerKey(surface.layerId);
-  if (surface.kind === "rename") return rowKeyOf(surface.row);
-  if (surface.kind === "filter") return rowKeyOf(surface.state.item);
+  if (surface.kind === SURFACE_KIND.STYLE) return layerKey(surface.layerId);
+  if (surface.kind === SURFACE_KIND.RENAME) return rowKeyOf(surface.row);
+  if (surface.kind === SURFACE_KIND.FILTER) return rowKeyOf(surface.state.item);
   return rowKeyOf(surface.item);
 };
 

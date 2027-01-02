@@ -35,6 +35,7 @@ import {
   INTENT_WRITE_KIND,
   writeIntent,
 } from "#control/LayerControl/domain/intentWrite.js";
+import { CONTENT_CHANGE_KIND } from "#control/LayerControl/type.js";
 
 /** Whether the layer's surface can honestly carry a zoom-range write.
  *  Pure capability check: capabilities.zoomRange !== "none".
@@ -319,7 +320,7 @@ const ZOOM_RANGE_DIMENSION = defineDimension<{ min: number; max: number }>({
   },
   /** No content-change replay: zoom range is a visibility gate over zoom
    *  level, not a per-leaf write — the zoom-end projection sweep owns it. */
-  contentChange: { kind: "none" },
+  contentChange: { kind: CONTENT_CHANGE_KIND.NONE },
 });
 
 export { resetLayerZoomRange, syncZoomRangeRow, ZOOM_RANGE_DIMENSION };

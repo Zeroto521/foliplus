@@ -37,11 +37,24 @@ import type { FilterPanelState } from "./filter.js";
 
 /** The one floating surface that may be open, or null. See the extension
  *  point above before adding a member. */
+const SURFACE_KIND = {
+  ATTRS: "attrs",
+  FILTER: "filter",
+  MENU: "menu",
+  RENAME: "rename",
+  STYLE: "style",
+} as const;
+
 type OpenSurface =
-  | { kind: "attrs"; item: HTMLElement; panel: HTMLElement; layerId: string }
-  | { kind: "filter"; state: FilterPanelState }
   | {
-      kind: "menu";
+      kind: typeof SURFACE_KIND.ATTRS;
+      item: HTMLElement;
+      panel: HTMLElement;
+      layerId: string;
+    }
+  | { kind: typeof SURFACE_KIND.FILTER; state: FilterPanelState }
+  | {
+      kind: typeof SURFACE_KIND.MENU;
       item: HTMLElement;
       menu: HTMLElement;
       layerId: string;
@@ -50,10 +63,14 @@ type OpenSurface =
       /** The role the menu was opened for (role rows only). */
       role?: string;
     }
-  | { kind: "rename"; row: HTMLElement; layerId: string | null }
-  | { kind: "style"; layerId: string };
+  | {
+      kind: typeof SURFACE_KIND.RENAME;
+      row: HTMLElement;
+      layerId: string | null;
+    }
+  | { kind: typeof SURFACE_KIND.STYLE; layerId: string };
 
-type SurfaceKind = OpenSurface["kind"];
+type SurfaceKind = (typeof SURFACE_KIND)[keyof typeof SURFACE_KIND];
 
 /** How one kind tears itself down: remove its DOM, release its subscriptions
  *  and clear its state. Written once per kind by the owning module. */
@@ -126,5 +143,12 @@ const clearSurface = (ui: LayerUI, kind: SurfaceKind): void => {
   if (readSurface(ui.overlayPanel)?.kind === kind) writeSurface(ui, null);
 };
 
-export { clearSurface, closeSurface, openSurface, readSurface, registerSurfaceCloser };
+export {
+  SURFACE_KIND,
+  clearSurface,
+  closeSurface,
+  openSurface,
+  readSurface,
+  registerSurfaceCloser,
+};
 export type { OpenSurface };

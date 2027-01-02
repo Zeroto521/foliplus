@@ -4,7 +4,12 @@ import { ATTRS_ROW_WRAP_CHARS } from "../context.js";
 import { displayName } from "../listPanel/rowView.js";
 import type { LayerUI } from "../surface.js";
 import { closeOverlays, subscribeLayerTearDown } from "../teardown.js";
-import { clearSurface, openSurface, registerSurfaceCloser } from "./openSurface.js";
+import {
+  SURFACE_KIND,
+  clearSurface,
+  openSurface,
+  registerSurfaceCloser,
+} from "./openSurface.js";
 import { EVENTS } from "#core/event/index.js";
 import { ROLE, countChildLayersOf, isGroupRow } from "#core/layer/index.js";
 import { dom } from "#platform/dom.js";
@@ -318,7 +323,7 @@ const openAttrsPanel = (ui: LayerUI, item: HTMLElement) => {
   // own: the layer control's disableClickPropagation means bubble mousedown
   // never reaches document, and the registry's capture dispatcher is the one
   // place that answers "outside this panel".
-  openSurface(ui, { kind: "attrs", item, panel, layerId });
+  openSurface(ui, { kind: SURFACE_KIND.ATTRS, item, panel, layerId });
   // The PanelController owns this surface's dismissal contract and registry
   // identity; attachPanel turns it into the entry (id "layer.attrs") and
   // returns the detach, kept as the thin mirror the close path uses. One

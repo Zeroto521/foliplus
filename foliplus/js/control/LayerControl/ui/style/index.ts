@@ -14,6 +14,7 @@
 // frame-level helpers (reset footer, rail positioning) live in ./frame.ts.
 import { type VisibilityCommit, announceCommits } from "../apply.js";
 import {
+  SURFACE_KIND,
   clearSurface,
   openSurface,
   registerSurfaceCloser,
@@ -474,7 +475,7 @@ const openStylePanel = (ui: LayerUI, layerId: string): void => {
 
   bindStylePanel(ui, layerId, panel, controller);
 
-  openSurface(ui, { kind: "style", layerId });
+  openSurface(ui, { kind: SURFACE_KIND.STYLE, layerId });
   // Same PanelController wiring: the dismissal contract and registry identity
   // live on the controller (dismiss outsidePress "mousedown"); attachPanel
   // generates the entry (id "layer.style") and returns the detach.

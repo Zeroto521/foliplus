@@ -8,7 +8,12 @@ import { styleCapability } from "../style/index.js";
 import type { LayerUI } from "../surface.js";
 import { closeOverlays, subscribeLayerTearDown } from "../teardown.js";
 import { filterCapabilityOf } from "./filter.js";
-import { clearSurface, openSurface, registerSurfaceCloser } from "./openSurface.js";
+import {
+  SURFACE_KIND,
+  clearSurface,
+  openSurface,
+  registerSurfaceCloser,
+} from "./openSurface.js";
 import { finishRename } from "./rename.js";
 import { EVENTS, VIEW_CHANGE_HINT_KIND } from "#core/event/index.js";
 import {
@@ -238,7 +243,7 @@ const attachMenuController = (
   // delegate was the only reason the menu needed a document listener.
   menu.addEventListener("click", event => handleMenuClick(ui, event));
 
-  openSurface(ui, { kind: "menu", item, menu, ...extras });
+  openSurface(ui, { kind: SURFACE_KIND.MENU, item, menu, ...extras });
   // Anchor-teardown contract (cross-panel): an external delete/clear of the
   // anchored layer must not leave the menu (and its activeMenu / reposition /
   // overlay-registry state) hanging — see subscribeLayerTearDown in teardown.ts.
@@ -732,7 +737,7 @@ const startFolderRename = (
   closeOverlays(ui);
   // Same row flag the layer rename sets: it is what stretches the input across
   // the label+count area, so both rename kinds render identically.
-  openSurface(ui, { kind: "rename", row: item, layerId: null });
+  openSurface(ui, { kind: SURFACE_KIND.RENAME, row: item, layerId: null });
   item.classList.add(CONST.CLASSES.RENAMING);
   createInlineEditInput({
     label,

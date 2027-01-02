@@ -8,6 +8,7 @@ import { handleMoreClick, registerInteractions } from "../interaction.js";
 import type { LabelManager } from "../label/index.js";
 import type { ControlStatePersistence } from "../persistence/controlState.js";
 import type { LayerPersistence } from "../persistence/index.js";
+import { CONTENT_CHANGE_KIND } from "../type.js";
 import {
   type VisibilityCommit,
   announceCommit,
@@ -634,8 +635,8 @@ const onLayerContentChanged = (ui: LayerUI, id: string): void => {
   // already gone. The notify stays the last step of the operation.
   for (const dim of listDimensions()) {
     const policy = dim.contentChange;
-    if (policy.kind === "none") continue;
-    if (policy.kind === "sync") {
+    if (policy.kind === CONTENT_CHANGE_KIND.NONE) continue;
+    if (policy.kind === CONTENT_CHANGE_KIND.SYNC) {
       policy.run(ui, id);
       continue;
     }
