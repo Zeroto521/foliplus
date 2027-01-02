@@ -927,6 +927,7 @@ const MANAGER_SURFACE = [
   "onExportFinished",
   "onExportStarted",
   "queueFilter",
+  "reconcileSelection",
   "redrawHeatmap",
   "renderFeatures",
   "renderHexagons",

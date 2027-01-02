@@ -113,6 +113,7 @@ interface HeatmapHost {
   redrawHeatmap(): void;
   saveConfig(): void;
   scanMapLayers(): void;
+  reconcileSelection(): string | null;
   clearHeatmapCanvas(operation?: SettledOperation, keepBins?: boolean): void;
   renderHexagons(operation?: SettledOperation, contentChanged?: boolean): void;
   resetState(config: ConfigHeatmap, scope?: FilterResetScope): void;

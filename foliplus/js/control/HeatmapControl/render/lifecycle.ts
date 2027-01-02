@@ -61,13 +61,12 @@ const bindMapEvents = (m: HeatmapHost) => {
     // the next zoom leaves the old render painted until something
     // re-aggregates. Deliberately outside `if (m.ui)`: the canvas is map
     // state, and a map can lose a source layer before (or without) a panel.
-    if (m.selectedLayerId && !m.pointLayers.some(p => p.id === m.selectedLayerId)) {
-      const departed = m.selectedLayerId;
+    const departed = m.reconcileSelection();
+    if (departed) {
       // Whether the departed source carried a filter still gates the local
       // config save; the notification itself is the core runtime's.
       const slot = m.layerApi.getFilterSlot(m.layerId, departed);
       const hadFilter = slot !== null && (slot.intentOwned || slot.value !== undefined);
-      m.selectedLayerId = null;
       m.layerApi.dispatch({
         kind: LAYER_COMMAND.FILTER_DROP,
         id: m.layerId,

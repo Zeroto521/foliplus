@@ -68,6 +68,7 @@ const createHeatmapCanvas = (host: HeatmapManager) => ({
 
 const createHeatmapExtract = (host: HeatmapManager) => ({
   scanMapLayers: () => EXTRACT_METHODS.scanMapLayers(host),
+  reconcileSelection: () => EXTRACT_METHODS.reconcileSelection(host),
   collectFields: (layers: Array<{ id: string }>) =>
     EXTRACT_METHODS.collectFields(host, layers),
   getSelectedPoints: () => EXTRACT_METHODS.getSelectedPoints(host),

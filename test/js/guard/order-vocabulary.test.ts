@@ -214,7 +214,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "HeatmapControl/scan/extract.ts",
-    nearLine: 178,
+    nearLine: 194,
     lineAnchor: 'm.warnDeclaration("layer", m.state.declaredLayer);',
     contextAnchor: 'm.warnDeclaration("layer", m.state.declaredLayer);',
     reason:
@@ -222,7 +222,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "HeatmapControl/scan/extract.ts",
-    nearLine: 232,
+    nearLine: 248,
     lineAnchor:
       'const warnDeclaration = (m: HeatmapManager, kind: "layer" | "field", name: string) => {',
     contextAnchor:
@@ -232,7 +232,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "HeatmapControl/manager/core.ts",
-    nearLine: 257,
+    nearLine: 261,
     lineAnchor: 'warnDeclaration(kind: "layer" | "field", name: string): void {',
     contextAnchor: 'warnDeclaration(kind: "layer" | "field", name: string): void {',
     reason:
@@ -240,7 +240,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "HeatmapControl/manager/composition.ts",
-    nearLine: 84,
+    nearLine: 85,
     lineAnchor: 'warnDeclaration: (kind: "layer" | "field", name: string) =>',
     contextAnchor:
       'invalidateEffectiveField: () => EXTRACT_METHODS.invalidateEffectiveField(host), warnDeclaration: (kind: "layer" | "field", name: string) => EXTRACT_METHODS.warnDeclaration(host, kind, name),',

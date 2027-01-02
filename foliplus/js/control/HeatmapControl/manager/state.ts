@@ -42,6 +42,10 @@ const resetState = (
       source: sourceId,
     });
   }
+  // The points cache is part of the same derived state as the snapshot: left
+  // behind, a re-selected source hits it and returns early, so the snapshot
+  // would stay null and the filter row would have nothing to read.
+  m.cache.points = null;
   m.cache.snapshot = null;
   m.cache.snapshotLayerId = null;
   // Reset does NOT re-open the one-shot starting-selection guard. Clear is an

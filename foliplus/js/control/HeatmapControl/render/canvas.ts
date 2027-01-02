@@ -119,15 +119,19 @@ const redrawHeatmap = (m: HeatmapManager) => {
   //     carry the opacity — visually identical, no double-counting.
   //     Restore layerAlpha after the pass so the next repaint that does
   //     bake (post-debounce `onOpacity`) sees the slider value.
-  const layerAlpha = getLayerAlpha(m.overlay.canvas);
-  const preserveCss = m.overlay.canvas.style.opacity !== "" && layerAlpha !== 1;
-  if (preserveCss) {
-    setLayerAlpha(m.overlay.canvas, 1);
-  } else {
-    m.overlay.canvas.style.opacity = "";
-  }
   const ctx = m.overlay.context;
+  // No context, no draw pass: return before the opacity handoff below, which
+  // would otherwise flatten layerAlpha to 1 (or drop the CSS carrier) and
+  // never reach its restore.
   if (!ctx) return;
+  const canvas = m.overlay.canvas;
+  const layerAlpha = getLayerAlpha(canvas);
+  const preserveCss = canvas.style.opacity !== "" && layerAlpha !== 1;
+  if (preserveCss) {
+    setLayerAlpha(canvas, 1);
+  } else {
+    canvas.style.opacity = "";
+  }
   const container = m.map.getContainer();
   const dpr = window.devicePixelRatio || 1;
   ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -149,7 +153,7 @@ const redrawHeatmap = (m: HeatmapManager) => {
     m.drawHexagon(ctx, feat, view);
     if (m.isLabelShown) m.drawHexLabel(ctx, feat, labelCfg, view);
   });
-  if (preserveCss) setLayerAlpha(m.overlay.canvas, layerAlpha);
+  if (preserveCss) setLayerAlpha(canvas, layerAlpha);
 };
 
 const clearHeatmapCanvas = (

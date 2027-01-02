@@ -40,7 +40,8 @@ class HeatmapControl extends defineControl<never, ConfigHeatmap>({
   declare schemeSelectHidden: HTMLSelectElement;
   /** The control's timer owner: the initial settle pass is named here and the
    *  destroy sequence disposes the owner, so a removed control cannot re-enter
-   *  scan() just to have its own done flag refuse the work. */
+   *  scan() just to have its own done flag refuse the work. startScan() installs
+   *  a fresh owner on every add, so a re-added control can schedule again. */
   timers: Timers = createTimers();
   initScanCleanup: (() => void) | null = null;
   schemePickerCleanup: (() => void) | null = null;
@@ -135,6 +136,10 @@ class HeatmapControl extends defineControl<never, ConfigHeatmap>({
    *  The scheme picker is created by bindControls and destroyed by
    *  destroy() (via schemePickerCleanup). */
   startScan() {
+    // destroy() disposed the previous timer owner, and a disposed owner drops
+    // late schedules. buildDom() runs startScan() on every add, so install a
+    // fresh owner before initScan schedules the settle pass.
+    this.timers = createTimers();
     this.initScanCleanup?.();
     this.initScanCleanup = initScan(this);
   }

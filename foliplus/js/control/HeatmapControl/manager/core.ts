@@ -240,6 +240,9 @@ class HeatmapManager {
   scanMapLayers(): void {
     return this.parts.extract.scanMapLayers();
   }
+  reconcileSelection(): string | null {
+    return this.parts.extract.reconcileSelection();
+  }
   resolveDeclaredLayer(): string | null {
     return this.parts.extract.resolveDeclaredLayer();
   }
