@@ -13,7 +13,7 @@ import { describe, expect, it } from "vitest";
 
 const KERNEL = "core/persistence";
 
-/** The kernel's complete module set: five mechanism modules plus the barrel. */
+/** The kernel's complete module set: six mechanism modules plus the barrel. */
 const KERNEL_FILES = [
   "adapter.ts",
   "index.ts",

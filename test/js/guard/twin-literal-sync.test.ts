@@ -148,6 +148,52 @@ const HEX_SAMPLES: unknown[] = [
 const pyEnumBodyWords = (body: string): string[] =>
   [...body.matchAll(/^\s+([A-Z_][A-Z0-9_]*)\s*=\s*"([^"]+)"/gm)].map(m => m[2]);
 
+/** The Python fill shell's complete key set: MODE plus the value-mode keys
+ *  (ShellKey.value_keys) plus the per-mode fill extras (ShellKey.fill_extra_keys,
+ *  which reaches into DeclarationKey.OPACITY). Derived from the class bodies and
+ *  classmethod return tuples, so dropping or renaming a member changes the set. */
+const pyFillShellWords = (shellBody: string): string[] => {
+  const wordsOf = (body: string): Record<string, string> =>
+    Object.fromEntries(
+      [...body.matchAll(/^\s+([A-Z_][A-Z0-9_]*)\s*=\s*"([^"]+)"/gm)].map(m => [
+        m[1]!,
+        m[2]!,
+      ]),
+    );
+  const declarationBody = /class DeclarationKey\b[^\n]*\n([\s\S]*?)\n(?=class )/.exec(
+    readSource(PY_KEY),
+  )?.[1];
+  if (declarationBody === undefined) {
+    throw new Error("fill shell: DeclarationKey class body not found in key.py");
+  }
+  const shellWords = wordsOf(shellBody);
+  const declarationWords = wordsOf(declarationBody);
+  const memberRefs = (method: string): string[] => {
+    const body = new RegExp(
+      `def ${method}\\(cls\\)[\\s\\S]*?return \\(([^)]*)\\)`,
+    ).exec(shellBody)?.[1];
+    if (body === undefined) throw new Error(`fill shell: ShellKey.${method} not found`);
+    return body
+      .split(",")
+      .map(ref => ref.trim())
+      .filter(ref => ref.length > 0);
+  };
+  const wordOf = (ref: string): string => {
+    const [owner, member] = ref.split(".");
+    const table = owner === "DeclarationKey" ? declarationWords : shellWords;
+    const key = owner === "DeclarationKey" ? member : ref.replace(/^cls\./, "");
+    const word = key === undefined ? undefined : table[key];
+    if (word === undefined) throw new Error(`fill shell: unknown Python member ${ref}`);
+    return word;
+  };
+  if (!("MODE" in shellWords)) throw new Error("fill shell: ShellKey.MODE not found");
+  return [
+    wordOf("cls.MODE"),
+    ...memberRefs("value_keys").map(wordOf),
+    ...memberRefs("fill_extra_keys").map(wordOf),
+  ];
+};
+
 /** Quoted values out of a JS const object body, in declaration order.
  *  A non-literal entry (e.g. ``DEFAULT: CONFIG.agg``) is a runtime default,
  *  not a vocabulary word, so it is excluded — but only when its key is in
@@ -993,22 +1039,26 @@ const TWIN_SUBJECTS: TwinSubject[] = [
     },
   },
   {
-    name: "fill shell opacity key",
+    name: "fill shell keys",
     reason:
-      "the Python fill paint extra and the JS fill reader name the opacity sub-key the same",
-    py: { file: PY_KEY, locator: /^\s*OPACITY = "(\w+)"/m },
+      "the Python fill shell (mode + value-mode keys + fill extras) and the JS fill reader accept one complete key set",
+    py: { file: PY_KEY, locator: /class ShellKey\b[^\n]*\n([\s\S]*?)\n(?=class )/ },
     js: {
       file: JS_DECLARED_FILL,
       locator: /KNOWN_KEYS: ReadonlySet<string> = new Set\(\[([\s\S]*?)\]\)/,
     },
-    compare: (py, js) => {
-      // `opacity` is both a top-level declaration key and the fill sub-key, so
-      // declared-key-sync exempts it in the fill modules; this pins that the JS
-      // fill reader still accepts the Python sub-key word.
-      expect(
-        pyLiteralWords(js),
-        "JS fill KNOWN_KEYS accepts the Python opacity sub-key",
-      ).toContain(py);
+    compare: (pyShellBody, js) => {
+      // Set equality, not "contains": the Python fill shell is the union of
+      // MODE + VALUE_KEYS + FILL_EXTRA_KEYS, so a dropped or renamed JS key
+      // (scheme, method, ...) fails here. declared-key-sync exempts the nested
+      // fill table, so this is the only cross-stack pin of its complete set.
+      const pyWords = pyFillShellWords(pyShellBody);
+      expect(pyWords, "Python fill shell words").not.toEqual([]);
+      assertCrossLangLiteral(
+        JSON.stringify([...pyWords].sort()),
+        JSON.stringify([...pyLiteralWords(js)].sort()),
+        "fill shell keys",
+      );
     },
   },
   {
@@ -1113,6 +1163,10 @@ describe("normalizer twin subjects are RED when one side diverges (injection)", 
     expectDiverges("normalizer forbidden keys", js =>
       js.replace('"prototype"', '"prototype", "extra"'),
     );
+  });
+
+  it("fill shell: a JS key set that drops scheme diverges from the Python fill shell", () => {
+    expectDiverges("fill shell keys", js => js.replace(/  "scheme",\r?\n/, ""));
   });
 });
 

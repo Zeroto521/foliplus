@@ -72,6 +72,21 @@ const CACHE_EXEMPTIONS: readonly CacheExemption[] = [
     reason: "label renderer bookkeeping (canvas, plan and alpha state)",
   },
   {
+    cache: "foliplus/js/control/LayerControl/label/index.ts|this.config",
+    reason:
+      "ownership book: the label manager's per-layer config record; setConfig/deleteConfig own its writes and the manager lifecycle owns its lifetime",
+  },
+  {
+    cache: "foliplus/js/control/LayerControl/label/index.ts|this.resolvedFieldCache",
+    reason:
+      "derived field memo: the field each layer's labels read, resolved from its config and features and dropped when either changes; never authoritative",
+  },
+  {
+    cache: "foliplus/js/control/LayerControl/label/index.ts|this.declared",
+    reason:
+      "static lookup table: normalized author declarations read once from the static CONF at construction, then only read",
+  },
+  {
     cache: "foliplus/js/control/LayerControl/ui/apply.ts|appliedRows",
     reason:
       "per-ui last-write projection memo; a diff baseline rebuilt from the map, dropped on delete",

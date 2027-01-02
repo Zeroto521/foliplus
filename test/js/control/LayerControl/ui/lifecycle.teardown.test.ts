@@ -231,7 +231,7 @@ describe("LayerUI teardown — the ordered scope", () => {
 });
 
 describe("panel host teardown — the destroy transaction order", () => {
-  // The 16-step order is contract, not implementation detail: five adjacent
+  // The 15-step order is contract, not implementation detail: five adjacent
   // pairs are non-swappable. Drive the real teardown with every step throwing
   // and read the failure callback: finalize keeps running the list, so the
   // reported names ARE the execution order. Nothing is exported just for this.

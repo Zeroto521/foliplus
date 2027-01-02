@@ -104,6 +104,21 @@ describe("skip/todo baseline", () => {
     ]);
   });
 
+  it("teeth: a skip-shaped call inside a comment is not a site", () => {
+    // Comments are blanked before the scan: a commented-out example must not
+    // be counted as a real skip/todo declaration, while the real call beside
+    // it still is.
+    expect(
+      sitesInSource(
+        "probe.test.ts",
+        '// it.skip("example");\n/* it.todo("example"); */\n',
+      ),
+    ).toEqual([]);
+    expect(
+      sitesInSource("probe.test.ts", 'it.skip("real");\n// it.skip("example");\n'),
+    ).toEqual(["probe.test.ts:1"]);
+  });
+
   it("has teeth: a new, a stale and an exact count are distinguished", () => {
     expect(violations(["a.test.ts:1"], {})).not.toEqual([]);
     expect(violations(["a.test.ts:1", "a.test.ts:2"], { "a.test.ts": 1 })).not.toEqual(

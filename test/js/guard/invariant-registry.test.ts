@@ -533,6 +533,69 @@ describe("cache registry completeness", () => {
       expect(CACHE_EXEMPTIONS.some(exempt => exempt.cache === entry.cache)).toBe(false);
     }
   });
+
+  it("turns RED on a registry row without an owner", () => {
+    const [first] = CACHE_REGISTRY;
+    const containers = [{ cache: first.cache, kind: "module" as const }];
+    expect(cacheProblems(containers, [{ ...first, owner: " " }], [])).toContainEqual(
+      expect.stringContaining("registry entry needs an owner"),
+    );
+  });
+
+  it("turns RED on a registry row without an invalidation source", () => {
+    const [first] = CACHE_REGISTRY;
+    const containers = [{ cache: first.cache, kind: "module" as const }];
+    expect(
+      cacheProblems(containers, [{ ...first, invalidate: " " }], []),
+    ).toContainEqual(
+      expect.stringContaining("registry entry needs an invalidation source"),
+    );
+  });
+
+  it("turns RED on a duplicate registry entry", () => {
+    const [first] = CACHE_REGISTRY;
+    const containers = [{ cache: first.cache, kind: "module" as const }];
+    expect(cacheProblems(containers, [first, first], [])).toContainEqual(
+      expect.stringContaining("duplicate registry entry"),
+    );
+  });
+
+  it("turns RED on a duplicate exemption", () => {
+    const [first] = CACHE_EXEMPTIONS;
+    const containers = [{ cache: first.cache, kind: "module" as const }];
+    expect(cacheProblems(containers, [], [first, first])).toContainEqual(
+      expect.stringContaining("duplicate exemption"),
+    );
+  });
+
+  it("finds an instance container assigned in the constructor (injected fixture)", () => {
+    const source = [
+      "class Probe {",
+      "  private cache: Map<string, number>;",
+      "  constructor() { this.cache = new Map(); }",
+      "}",
+    ].join("\n");
+    expect(
+      cacheContainers({ "foliplus/js/core/layer/runtime/probe.ts": source }).map(
+        container => container.cache,
+      ),
+    ).toEqual(["foliplus/js/core/layer/runtime/probe.ts|this.cache"]);
+  });
+
+  it("ignores a container outside the layer cache scope (injected fixture)", () => {
+    expect(
+      cacheContainers({ "foliplus/js/other.ts": "const cache = new Map();" }),
+    ).toEqual([]);
+  });
+
+  it("keeps the literal-initialised lookup table out of the scan (documented boundary)", () => {
+    expect(
+      cacheContainers({
+        "foliplus/js/core/layer/runtime/lookup.ts":
+          'const table = new Map([["a", 1]]);',
+      }),
+    ).toEqual([]);
+  });
 });
 
 describe("cross-table consistency", () => {
@@ -556,6 +619,14 @@ describe("cross-table consistency", () => {
     expect(tableConsistencyProblems(realTables())).toEqual([]);
     // A vacuous empty audit would pass the line above; the real audit is not empty.
     expect(AUDITED_OVERLAPS.length).toBeGreaterThan(0);
+  });
+
+  it("the four declaration tables are all non-empty", () => {
+    const tables = realTables();
+    expect(tables.registry.length).toBeGreaterThan(0);
+    expect(tables.exemptions.length).toBeGreaterThan(0);
+    expect(tables.derived.length).toBeGreaterThan(0);
+    expect(tables.storage.length).toBeGreaterThan(0);
   });
 
   it("turns RED on an exemption that is also a derived cache", () => {
@@ -619,6 +690,25 @@ describe("cross-table consistency", () => {
         ),
       ),
     ).toContainEqual(expect.stringContaining("audited overlap needs a reason"));
+  });
+
+  it("turns RED on a duplicate audit entry", () => {
+    const [first] = AUDITED_OVERLAPS;
+    expect(
+      tableConsistencyProblems(realTables(), [...AUDITED_OVERLAPS, first]),
+    ).toContainEqual(expect.stringContaining(`duplicate audit entry ${first.key}`));
+  });
+
+  it("enforces the declaration-table reason floor (39 rejected, 40 accepted)", () => {
+    const [first] = AUDITED_OVERLAPS;
+    const withReason = (reason: string) =>
+      AUDITED_OVERLAPS.map(entry => (entry === first ? { ...entry, reason } : entry));
+    expect(
+      tableConsistencyProblems(realTables(), withReason("x".repeat(39))),
+    ).toContainEqual(expect.stringContaining("audited overlap needs a reason"));
+    expect(tableConsistencyProblems(realTables(), withReason("x".repeat(40)))).toEqual(
+      [],
+    );
   });
 });
 

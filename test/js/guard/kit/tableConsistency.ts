@@ -80,6 +80,18 @@ const AUDITED_OVERLAPS: readonly AuditedOverlap[] = [
     reason:
       "G4 records a revision registry that is not a derived cache; STORAGE pins the revision gate checked in publishIntent",
   },
+  {
+    pair: "registry∩storage",
+    key: "foliplus/js/core/layer/runtime/layerRegistry.ts|this.byId",
+    reason:
+      "G4 registers the layer registry's id index as a deliberate cache; STORAGE pins commitItems as its one writing funnel",
+  },
+  {
+    pair: "registry∩storage",
+    key: "foliplus/js/core/layer/runtime/layerRegistry.ts|this.positionById",
+    reason:
+      "G4 registers the layer registry's position index as a deliberate cache; STORAGE pins commitItems as its one writing funnel",
+  },
 ];
 
 /** The pairs that are audited rather than forbidden. `registry∩exemptions` is
@@ -94,8 +106,10 @@ const PAIR_KEYS: Readonly<
   "derived∩storage": ["derived", "storage"],
 };
 
-/** A reason is an explanation, never a classification label. */
-const MIN_REASON = 20;
+/** A reason is an explanation, never a classification label. Same floor as the
+ *  multi-write declaration audit (multiWriteAudit.ts MIN_REASON = 40): one
+ *  reason threshold across the declaration tables. */
+const MIN_REASON = 40;
 
 const intersect = (left: readonly string[], right: readonly string[]): string[] => {
   const rightSet = new Set(right);

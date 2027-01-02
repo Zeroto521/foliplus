@@ -550,8 +550,10 @@ const CACHE_SCOPE = [
 const inCacheScope = (file: string): boolean =>
   CACHE_SCOPE.some(prefix => file.startsWith(prefix));
 
-/** The deliberate caches. Every row is also one write of the declaration table
- *  in derivedCaches.ts, so the two guards cannot name different containers. */
+/** The deliberate caches. Rows shared with the declaration table in
+ *  derivedCaches.ts are cross-checked by tableConsistency (registry∩derived
+ *  exact, audited in AUDITED_OVERLAPS); the rest are containers only this
+ *  registry classifies. */
 const CACHE_REGISTRY: readonly CacheEntry[] = [
   {
     cache: "foliplus/js/core/layer/runtime/layerLookup.ts|lookups",
@@ -622,6 +624,16 @@ const CACHE_REGISTRY: readonly CacheEntry[] = [
     owner: "ensureLayerApi",
     invalidate: "minted stub identities: entries die with the API object",
   },
+  {
+    cache: "foliplus/js/core/layer/runtime/layerRegistry.ts|this.byId",
+    owner: "commitItems",
+    invalidate: "every commitItems rebuild replaces it from the committed list",
+  },
+  {
+    cache: "foliplus/js/core/layer/runtime/layerRegistry.ts|this.positionById",
+    owner: "commitItems",
+    invalidate: "every commitItems rebuild replaces it from the committed list",
+  },
 ];
 
 type CacheContainer = {
@@ -640,16 +652,25 @@ const isMutableContainer = (expr: ts.Expression): boolean => {
   return expr.arguments === undefined || expr.arguments.length === 0;
 };
 
-/** Module-level and instance mutable containers in one source file. */
+/** Module-level and instance mutable containers in one source file. Instance
+ *  containers are found both as initialised property declarations and as
+ *  `this.x = new Map()` assignments (the constructor-assignment spelling a
+ *  declaration-only scan missed). */
 const containersIn = (file: string, source: string): CacheContainer[] => {
   const sf = sourceFile(file, source);
   const out: CacheContainer[] = [];
+  const seen = new Set<string>();
+  const push = (cache: string, kind: CacheContainer["kind"]): void => {
+    if (seen.has(cache)) return;
+    seen.add(cache);
+    out.push({ cache, kind });
+  };
   const visit = (node: ts.Node): void => {
     if (ts.isVariableStatement(node) && node.parent === sf) {
       for (const decl of node.declarationList.declarations) {
         if (!ts.isIdentifier(decl.name) || decl.initializer === undefined) continue;
         if (!isMutableContainer(decl.initializer)) continue;
-        out.push({ cache: `${file}|${decl.name.text}`, kind: "module" });
+        push(`${file}|${decl.name.text}`, "module");
       }
     }
     if (
@@ -658,7 +679,17 @@ const containersIn = (file: string, source: string): CacheContainer[] => {
       node.initializer !== undefined &&
       isMutableContainer(node.initializer)
     ) {
-      out.push({ cache: `${file}|this.${node.name.text}`, kind: "instance" });
+      push(`${file}|this.${node.name.text}`, "instance");
+    }
+    if (
+      ts.isBinaryExpression(node) &&
+      node.operatorToken.kind === ts.SyntaxKind.EqualsToken &&
+      ts.isPropertyAccessExpression(node.left) &&
+      node.left.expression.kind === ts.SyntaxKind.ThisKeyword &&
+      ts.isIdentifier(node.left.name) &&
+      isMutableContainer(node.right)
+    ) {
+      push(`${file}|this.${node.left.name.text}`, "instance");
     }
     ts.forEachChild(node, visit);
   };
@@ -683,6 +714,12 @@ const cacheProblems = (
   for (const entry of registry) {
     if (registered.has(entry.cache)) {
       problems.push(`${entry.cache}: duplicate registry entry`);
+    }
+    if (entry.owner.trim().length === 0) {
+      problems.push(`${entry.cache}: registry entry needs an owner`);
+    }
+    if (entry.invalidate.trim().length === 0) {
+      problems.push(`${entry.cache}: registry entry needs an invalidation source`);
     }
     registered.add(entry.cache);
   }
