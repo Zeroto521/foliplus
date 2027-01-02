@@ -29,7 +29,7 @@
 // a change on either side produces an op.
 import * as CONST from "../const.js";
 import { policyOf, projectLayer, visibilityIntentFactOf } from "./projection.js";
-import type { LayerUI } from "./surface.js";
+import type { LayerUi } from "./surface.js";
 import type { SettledOperation } from "#core/event/index.js";
 import {
   CAP_TIER,
@@ -114,7 +114,7 @@ const finiteOr = (v: number | undefined, fallback: number): number =>
  *  call this before any write to `options.minZoom/maxZoom`, so the value
  *  is the author's declaration and not our own previous write. */
 const authorZoomBoundsOf = (
-  ui: LayerUI,
+  ui: LayerUi,
   layer: L.Layer | null | undefined,
 ): [number, number] =>
   memoizeLayer(authorZoomBounds, layer, () => {
@@ -128,7 +128,7 @@ const authorZoomBoundsOf = (
   });
 
 /** Same lookup keyed by layer id — the panel code has only the id in hand. */
-const authorZoomBoundsForLayer = (ui: LayerUI, layerId: string): [number, number] =>
+const authorZoomBoundsForLayer = (ui: LayerUi, layerId: string): [number, number] =>
   authorZoomBoundsOf(ui, ui.c.layerRegistry.get(layerId)?.layer);
 
 /** The redraw branch does not clear CSS opacity on the write itself: the drawer
@@ -151,7 +151,7 @@ const authorZoomBoundsForLayer = (ui: LayerUI, layerId: string): [number, number
  *  for pan/zoom. */
 const OPACITY_REPAINT_DEBOUNCE_MS = 60;
 const scheduleOpacityRedraw = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerInfo: LayerRecord,
   mode: "debounce" | "none" = "none",
 ): void => {
@@ -187,7 +187,7 @@ const scheduleOpacityRedraw = (
  *  The declaration shape and the token itself live in
  *  `core/layer/carrierTarget`, so the export walk derives its pane set from
  *  the same declaration this writer keys on — one carrier answer, two readers. */
-const carrierOf = (ui: LayerUI, layerInfo: LayerRecord): unknown => {
+const carrierOf = (ui: LayerUi, layerInfo: LayerRecord): unknown => {
   const surface = ui.c.surfaceFor(layerInfo);
   return carrierTargetOf({
     canvas: layerInfo.canvas,
@@ -216,7 +216,7 @@ const sameCarrier = (prev: unknown, curr: unknown): boolean =>
  *  `null` means "no carrier to read": a native layer whose JS global is not
  *  linked yet, or a canvas-only entry without its canvas. The commit treats it
  *  as "no write", never as "hidden". */
-const readCarrierShown = (ui: LayerUI, layerInfo: LayerRecord): boolean | null => {
+const readCarrierShown = (ui: LayerUi, layerInfo: LayerRecord): boolean | null => {
   const capability = ui.c.surfaceFor(layerInfo).capabilities.visibility;
   if (capability === CAP_TIER.NATIVE) {
     const layer = layerInfo.layer ?? ui.c.findLayer(layerInfo);
@@ -234,7 +234,7 @@ const readCarrierShown = (ui: LayerUI, layerInfo: LayerRecord): boolean | null =
  *  the stacking at worst, and a same-value HIDDEN toggle is not a change, so
  *  both arms collapse to one condition. */
 const writeCarrierShown = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerInfo: LayerRecord,
   isShown: boolean,
 ): boolean => {
@@ -259,7 +259,7 @@ const writeCarrierShown = (
 
 /** The carrier adapter one visibility commit receives. */
 const visibilityCarrierOf = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerInfo: LayerRecord,
 ): VisibilityCarrier => ({
   read: () => readCarrierShown(ui, layerInfo),
@@ -276,7 +276,7 @@ const visibilityCarrierOf = (
  *  nothing must not persist.
  */
 const dispatchOpacityOp = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerInfo: LayerRecord,
   opacity: number | undefined,
   repaintMode: "debounce" | "none" = "none",
@@ -380,9 +380,9 @@ const dispatchOpacityOp = (
  *  intent baseline), so it is not duplicated here. */
 type AppliedRow = { opacity: number | undefined; carrier: unknown };
 
-const appliedRows = new WeakMap<LayerUI, Map<string, AppliedRow>>();
+const appliedRows = new WeakMap<LayerUi, Map<string, AppliedRow>>();
 
-const appliedOf = (ui: LayerUI): Map<string, AppliedRow> => {
+const appliedOf = (ui: LayerUi): Map<string, AppliedRow> => {
   let rows = appliedRows.get(ui);
   if (!rows) {
     rows = new Map();
@@ -392,7 +392,7 @@ const appliedOf = (ui: LayerUI): Map<string, AppliedRow> => {
 };
 
 /** Delete one layer's last-write record (delete path). */
-const deleteApplied = (ui: LayerUI, id: string): void => {
+const deleteApplied = (ui: LayerUi, id: string): void => {
   appliedRows.get(ui)?.delete(id);
   changeChannelOf(ui, ui.events).delete(id);
 };
@@ -416,7 +416,7 @@ const deleteApplied = (ui: LayerUI, id: string): void => {
  *  paint, tri-state count, basemap hatch, attribution). A notify fired
  *  mid-operation would hand a subscriber a partially-updated UI. */
 const projectEntry = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerInfo: LayerRecord,
   repaintMode: "debounce" | "none" = "none",
 ): VisibilityCommit | null => {
@@ -462,7 +462,7 @@ const projectEntry = (
  *  hold an id rather than an entry; a sweep goes straight to `projectEntry` so
  *  its stamp and its work stay on the same instance. */
 const applyProjection = (
-  ui: LayerUI,
+  ui: LayerUi,
   id: string,
   repaintMode: "debounce" | "none" = "none",
 ): VisibilityCommit | null => {
@@ -474,14 +474,14 @@ const applyProjection = (
  *  A view without a controller has no registry to retire anything against, so
  *  it cannot retire the entry either — that is the "still registered" answer,
  *  not a suppression. */
-const entryStillRegistered = (ui: LayerUI, entry: LayerRecord): boolean =>
+const entryStillRegistered = (ui: LayerUi, entry: LayerRecord): boolean =>
   !ui.c || ui.c.layerRegistry.get(entry.id) === entry;
 
 /** Announce a round through the core channel. Every commit is attempted even
  *  after one failed, and the first failure is raised once: a consumer that
  *  throws cannot strand the layers behind it, whose state is already committed
  *  and would never announce again on a retry. */
-const announceCommits = (ui: LayerUI, commits: readonly VisibilityCommit[]): void => {
+const announceCommits = (ui: LayerUi, commits: readonly VisibilityCommit[]): void => {
   const failure = changeChannelOf(ui, ui.events).announceBatch(commits, entry =>
     entryStillRegistered(ui, entry),
   );
@@ -490,7 +490,7 @@ const announceCommits = (ui: LayerUI, commits: readonly VisibilityCommit[]): voi
 
 /** Announce one layer's commit; a null commit is a pass that had nothing to
  *  say. The single-entry counterpart of {@link announceCommits}. */
-const announceCommit = (ui: LayerUI, commit: VisibilityCommit | null): void => {
+const announceCommit = (ui: LayerUi, commit: VisibilityCommit | null): void => {
   if (commit) announceCommits(ui, [commit]);
 };
 
@@ -499,7 +499,7 @@ const announceCommit = (ui: LayerUI, commit: VisibilityCommit | null): void => {
  *  change (or removal event) behind the projection round is still attempted
  *  when a projection consumer throws. */
 const collectCommits = (
-  ui: LayerUI,
+  ui: LayerUi,
   commits: readonly VisibilityCommit[],
   operation: SettledOperation,
 ): void => {
@@ -530,7 +530,7 @@ const collectCommits = (
  *  reconcile steps, so a batch goes out as one settled round instead of a
  *  mid-sweep spray. */
 const applyProjectionAll = (
-  ui: LayerUI,
+  ui: LayerUi,
   repaintMode: "debounce" | "none" = "none",
 ): VisibilityCommit[] => {
   const commits: VisibilityCommit[] = [];

@@ -107,14 +107,14 @@ describe("filterStore — write funnel", () => {
   it("re-registers the exact same host idempotently", () => {
     const { store } = createMemoryStore();
     const host = makeEnumHost(["marker"]);
-    const release = vi.fn(() =>
+    const dispose = vi.fn(() =>
       store.unregisterHost("L1", FILTER_SOURCE.GENERIC, host),
     );
-    const first = store.registerHost("L1", FILTER_SOURCE.GENERIC, host, release);
+    const first = store.registerHost("L1", FILTER_SOURCE.GENERIC, host, dispose);
     const second = store.registerHost("L1", FILTER_SOURCE.GENERIC, host);
     expect(second).toBe(first);
     second?.();
-    expect(release).toHaveBeenCalledTimes(1);
+    expect(dispose).toHaveBeenCalledTimes(1);
     expect(store.hasHost("L1", FILTER_SOURCE.GENERIC)).toBe(false);
   });
 

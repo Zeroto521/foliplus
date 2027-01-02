@@ -37,7 +37,7 @@
 // a typing burst across the field lands one walk instead of one per leaf per
 // keystroke, and a bulk add of leaves to one layer coalesces the same way.
 import { INTENT, getIntent } from "../intent.js";
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import {
   defineDimension,
   getDimension,
@@ -86,7 +86,7 @@ const layerCanSize = capabilityGate(DIM.SIZE);
  *
  *  Single writer of a radius: commits and the content replay only record or
  *  re-apply intent, they never write a leaf themselves. */
-const applySizeToLayer = (ui: LayerUI, layerId: string): void => {
+const applySizeToLayer = (ui: LayerUi, layerId: string): void => {
   const size = getIntent(ui, layerId, INTENT.SIZE);
   if (size === undefined) return;
   const layer = ui.c.findLayer(layerId);
@@ -107,7 +107,7 @@ const applySizeToLayer = (ui: LayerUI, layerId: string): void => {
  *  No-op when the user never chose a size: `applySizeToLayer` reads the
  *  intent and bails, so a layer the author drew alone keeps its authored
  *  radii. */
-const replaySizeIntent = (ui: LayerUI, layerId: string): void => {
+const replaySizeIntent = (ui: LayerUi, layerId: string): void => {
   scheduleStyleDimApply(FACE.SIZE, layerId, () => applySizeToLayer(ui, layerId), {
     owner: ui,
   });
@@ -120,7 +120,7 @@ const replaySizeIntent = (ui: LayerUI, layerId: string): void => {
  *  The value is rounded here as well as in the field's `normalize`: intent is
  *  never a fraction, so the stored value and the map agree before and after a
  *  reload. `parseSize` rounds on the read side for the same reason. */
-const commitSize = (ui: LayerUI, layerId: string, px: number): void => {
+const commitSize = (ui: LayerUi, layerId: string, px: number): void => {
   const size = Math.round(px);
   if (getIntent(ui, layerId, INTENT.SIZE) === size) return;
   writeIntentKeys(ui, layerId, [[INTENT.SIZE, size]]);
@@ -137,7 +137,7 @@ const commitSize = (ui: LayerUI, layerId: string, px: number): void => {
  *  the reset is the intent, not the write. A walk queued by a trailing
  *  keystroke must not land after the restore, so it is cancelled before the
  *  leaves are touched — the same rule as `resetLayerFill`. */
-const resetLayerSize = (ui: LayerUI, layerId: string): void => {
+const resetLayerSize = (ui: LayerUi, layerId: string): void => {
   if (!ui.c.layerRegistry.has(layerId)) return;
   resetIntentKeys(ui, layerId, [INTENT.SIZE]);
   cancelStyleDimApply(FACE.SIZE, layerId, ui);
@@ -154,7 +154,7 @@ const resetLayerSize = (ui: LayerUI, layerId: string): void => {
 /** The radius the row should show before the user has chosen one: the first
  *  pixel-radius leaf's authored radius — from the WeakMap when a write already
  *  happened, straight off the leaf otherwise. */
-const firstAuthorRadius = (ui: LayerUI, layerId: string): number => {
+const firstAuthorRadius = (ui: LayerUi, layerId: string): number => {
   const layer = ui.c.findLayer(layerId);
   if (!layer) return CONST.SIZE.DEFAULT;
   const leaf = findLeaf<PixelRadiusLeaf>(layer, candidate =>
@@ -172,7 +172,7 @@ const firstAuthorRadius = (ui: LayerUI, layerId: string): number => {
  *  constant, so the row shows what the layer is actually painting on first
  *  open. An author-declared radius outside the bounds is shown as declared
  *  rather than clamped, so the field is never a lie about the map. */
-const buildSizeRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
+const buildSizeRow = (ui: LayerUi, layerId: string): HTMLElement | null => {
   if (!styleCapability(ui, layerId).dims.size) return null;
   const label = ui.translate("style_size");
   const row = formRow(
@@ -200,7 +200,7 @@ const buildSizeRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
 };
 
 /** Wire the size field to its commit path. Called from `openStylePanel`. */
-const bindSizeRow = (ui: LayerUI, layerId: string, row: HTMLElement): void => {
+const bindSizeRow = (ui: LayerUi, layerId: string, row: HTMLElement): void => {
   const input = row.querySelector(
     `input.${CONST.CLASSES.STYLE_SIZE_INPUT}`,
   ) as HTMLInputElement | null;

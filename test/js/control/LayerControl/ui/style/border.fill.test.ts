@@ -9,7 +9,7 @@ import {
 } from "./border.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   BORDER_DIMENSION,
@@ -23,7 +23,7 @@ import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBa
 
 describe("follow-fill border mode", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   beforeEach(() => {
     ({ manager, ui } = initFixture());

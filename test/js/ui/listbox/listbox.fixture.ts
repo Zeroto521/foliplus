@@ -3,7 +3,7 @@
 import { asDouble } from "#test/fixture.js";
 import {
   activeRegistry,
-  cleanup,
+  dispose,
   mockOverlay,
   stubOverlay,
 } from "./listbox.shared.fixture.js";
@@ -19,7 +19,7 @@ import {
 } from "#ui/index.js";
 
 export {
-  cleanup,
+  dispose,
   drainCleanup,
   mockOverlay,
   stubOverlay,
@@ -80,7 +80,7 @@ export const makePicker = (
       activated.push(index);
     },
   });
-  cleanup.push(() => listbox.destroy());
+  dispose.push(() => listbox.destroy());
   return { cell, trigger, listbox, activated, onSurfaceChange };
 };
 
@@ -150,7 +150,7 @@ export interface ListboxFixture {
      *  (the portalled list's parent); inline fixtures return a map container
      *  div that wraps the control. */
     wheelProbe: () => HTMLElement;
-    cleanup: () => void;
+    dispose: () => void;
   };
 }
 
@@ -183,17 +183,17 @@ export const describeListboxFixture = (fixtures: ListboxFixture[]): void => {
     describe(fixture.name, () => {
       let surface: ListboxSurface;
       let wheelProbe: () => HTMLElement;
-      let cleanup: () => void;
+      let dispose: () => void;
 
       beforeEach(() => {
         const made = fixture.create();
         surface = made.surface;
         wheelProbe = made.wheelProbe;
-        cleanup = made.cleanup;
+        dispose = made.dispose;
       });
 
       afterEach(() => {
-        cleanup();
+        dispose();
         document.body.innerHTML = "";
       });
 
@@ -547,7 +547,7 @@ export const bridgedFixture: ListboxFixture = {
         expanded: () => dropdown.trigger.getAttribute("aria-expanded"),
       },
       wheelProbe: () => document.body,
-      cleanup: () => dropdown.destroy(),
+      dispose: () => dropdown.destroy(),
     };
   },
 };
@@ -609,7 +609,7 @@ export const multiFixture: ListboxFixture = {
         expanded: () => dropdown.trigger.getAttribute("aria-expanded"),
       },
       wheelProbe: () => document.body,
-      cleanup: () => dropdown.destroy(),
+      dispose: () => dropdown.destroy(),
     };
   },
 };
@@ -672,7 +672,7 @@ export const rampFormFixture: ListboxFixture = {
         expanded: () => dropdown.trigger.getAttribute("aria-expanded"),
       },
       wheelProbe: () => document.body,
-      cleanup: () => dropdown.destroy(),
+      dispose: () => dropdown.destroy(),
     };
   },
 };
@@ -752,7 +752,7 @@ export const pickerInlineFixture: ListboxFixture = {
         expanded: () => trigger.getAttribute("aria-expanded"),
       },
       wheelProbe: () => document.body,
-      cleanup: () => picker.destroy(),
+      dispose: () => picker.destroy(),
     };
   },
 };
@@ -832,7 +832,7 @@ export const pickerPortalFixture: ListboxFixture = {
         expanded: () => trigger.getAttribute("aria-expanded"),
       },
       wheelProbe: () => document.body,
-      cleanup: () => picker.destroy(),
+      dispose: () => picker.destroy(),
     };
   },
 };

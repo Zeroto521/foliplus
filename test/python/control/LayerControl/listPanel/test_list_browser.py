@@ -78,7 +78,7 @@ class TestListPerformanceBrowser(LayerControlBrowserBase):
                 {"line": leaflet_path("common", "line_fuzhou_diag")},
             )
             assert result is not None, "LayerApi not found"
-            # After the initial attachUI render (1 call), dynamic registrations
+            # After the initial attachUi render (1 call), dynamic registrations
             # must not trigger additional full rebuilds.
             assert result["afterSecond"] <= 1, (
                 f"registerLayer triggered full rebuilds: {result['afterSecond']}"

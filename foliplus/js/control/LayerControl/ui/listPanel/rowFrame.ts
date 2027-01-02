@@ -6,7 +6,7 @@
  * form the one keyed commit every render/insert/fold/sync path must use.
  */
 /* istanbul ignore next -- import line, not an executable statement. */
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import { ROW_KEY_PREFIX, ROW_KIND, type RowKeyPrefix } from "./railVocabulary.js";
 import { type RowModel, buildRowsModel } from "./rowModel.js";
 import { type PatchPlan, computeRowPatch } from "./rowPatch.js";
@@ -86,7 +86,7 @@ interface RowFrameCallbacks {
 }
 
 const buildRowFrame = (
-  ui: LayerUI,
+  ui: LayerUi,
   lateLayer?: LayerRecord,
   opts: {
     content?: boolean;
@@ -190,7 +190,7 @@ const keyOfNode = (el: HTMLElement): string | null => {
 
 /** Identity-only scan. Duplicate keys are repaired here so every commit path
  *  gets the same treatment; order is never inferred from this walk. */
-const scanIndex = (ui: LayerUI, cb: RowFrameCallbacks): RowFrameDomIndex => {
+const scanIndex = (ui: LayerUi, cb: RowFrameCallbacks): RowFrameDomIndex => {
   const container = ui.uiContainer;
   const index: RowFrameDomIndex = {
     rows: new Map(),
@@ -288,7 +288,7 @@ const registerNode = (
   );
 };
 
-const paintRow = (ui: LayerUI, row: RowModel, node: HTMLElement | null): void => {
+const paintRow = (ui: LayerUi, row: RowModel, node: HTMLElement | null): void => {
   if (!node) return;
   node.classList.toggle(CONST.CLASSES.FOLDED, row.isFolded);
   node.classList.toggle(CONST.CLASSES.GROUP_FOLDED, row.isHiddenByAncestor);
@@ -326,7 +326,7 @@ const paintRow = (ui: LayerUI, row: RowModel, node: HTMLElement | null): void =>
 
 /** The single DOM applier: create, paint, remove and move for one frame. */
 const applyRowPatch = (
-  ui: LayerUI,
+  ui: LayerUi,
   plan: PatchPlan,
   index: RowFrameDomIndex,
   cb: RowFrameCallbacks,
@@ -374,7 +374,7 @@ const applyRowPatch = (
 
 /** One commit for every render/insert/fold/sync path. */
 const commitRowFrame = (
-  ui: LayerUI,
+  ui: LayerUi,
   desired: readonly RowModel[],
   cb: RowFrameCallbacks,
 ): HTMLElement[] => {
@@ -399,7 +399,7 @@ const commitRowFrame = (
  *  paints a fragment before appending). The model still owns identity and
  *  order; this read only fills the element index, so the section is a passive
  *  projector, not a second row source. */
-const publishRowFrame = (ui: LayerUI): void => {
+const publishRowFrame = (ui: LayerUi): void => {
   const container = ui.uiContainer;
   if (!container) return;
   ui.listPanel.rowFrame = createRowFrameView(
@@ -411,16 +411,16 @@ const publishRowFrame = (ui: LayerUI): void => {
 };
 
 /** The committed model rows, visual order. Empty before the first commit. */
-const frameRows = (ui: LayerUI): readonly RowModel[] =>
+const frameRows = (ui: LayerUi): readonly RowModel[] =>
   ui.listPanel.rowFrame?.rows ?? [];
 
 /** The model row a mounted element carries, or null when it is not a row of
  *  the committed frame. */
-const rowAt = (ui: LayerUI, element: Element | null): RowModel | null =>
+const rowAt = (ui: LayerUi, element: Element | null): RowModel | null =>
   element ? (ui.listPanel.rowFrame?.rowAt(element) ?? null) : null;
 
 /** The mounted element for one model row key, or null when it is not mounted. */
-const rowNode = (ui: LayerUI, rowKey: string): HTMLElement | null =>
+const rowNode = (ui: LayerUi, rowKey: string): HTMLElement | null =>
   ui.listPanel.rowFrame?.nodeOf(rowKey) ?? null;
 
 export { buildRowFrame, commitRowFrame, frameRows, publishRowFrame, rowAt, rowNode };

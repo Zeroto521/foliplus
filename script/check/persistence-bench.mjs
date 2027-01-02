@@ -17,7 +17,7 @@ import { dirname, resolve } from "node:path";
 const repoRootPath = () => repoRoot(import.meta.url);
 const vitestPath = () => resolve(repoRootPath(), "node_modules/vitest/vitest.mjs");
 /** The legacy whole-domain comparison and the path-write workload. */
-const BENCHES = [
+const BENCH_FILES = [
   "test/js/perf/persistenceKernel.bench.test.ts",
   "test/js/perf/persistenceKernel.pathWrite.bench.test.ts",
 ];
@@ -40,7 +40,7 @@ const CLI_SPEC = {
     default: "",
     desc: "compare against a saved baseline",
   },
-  release: {
+  ["release"]: {
     type: "bool",
     desc: "apply the admission bars; exits 1 when a row is BELOW",
   },
@@ -87,8 +87,8 @@ const main = (argv = process.argv.slice(2)) => {
   }
   const baselinePath = options.baseline;
   const saveBaselinePath = options["save-baseline"];
-  const release = options.release;
-  if (release && processes < 8) {
+  const isRelease = options["release"];
+  if (isRelease && processes < 8) {
     console.error(
       `[persistence-bench] --release needs at least 8 processes (got ${processes}): a smaller run's median swings more than the admission bars. Re-run with --processes 8, or drop --release for a report-only run.`,
     );
@@ -110,7 +110,7 @@ const main = (argv = process.argv.slice(2)) => {
 
   /** One child process; returns parsed rows or null after reporting why. */
   const runOnce = index => {
-    const result = spawnSync(process.execPath, [vitestPath(), "run", ...BENCHES], {
+    const result = spawnSync(process.execPath, [vitestPath(), "run", ...BENCH_FILES], {
       cwd: repoRootPath(),
       encoding: "utf8",
       timeout: 15 * 60 * 1000,
@@ -148,7 +148,7 @@ const main = (argv = process.argv.slice(2)) => {
     console.error(
       `[persistence-bench] only ${runs.length} usable process(es); no distribution to report`,
     );
-    return release ? 2 : 0;
+    return isRelease ? 2 : 0;
   }
 
   /** cadence -> every sample across processes, per side and as a ratio. The
@@ -204,7 +204,7 @@ const main = (argv = process.argv.slice(2)) => {
   if (baselinePath !== "") {
     if (!existsSync(resolve(baselinePath))) {
       console.error(`[persistence-bench] baseline not found: ${baselinePath}`);
-      return release ? 2 : 0;
+      return isRelease ? 2 : 0;
     }
     const baseline = JSON.parse(readFileSync(resolve(baselinePath), "utf8"));
     // Every saved row must carry the aggregated ratio: checking only the first
@@ -217,7 +217,7 @@ const main = (argv = process.argv.slice(2)) => {
       console.error(
         `[persistence-bench] baseline ${baselinePath} predates the aggregated ratio for ${staleRows.join(", ")}; re-save it with this script version`,
       );
-      return release ? 2 : 0;
+      return isRelease ? 2 : 0;
     }
     /** Admission bar by cadence: a 1000/flush row may not fall more than 10%
      *  behind its baseline ratio, the 1/10/100 rows more than 15%. */
@@ -243,7 +243,7 @@ const main = (argv = process.argv.slice(2)) => {
       }
       // `now` is defined here, so the row exists and carries its sample count.
       const samples = cadences[key].samples;
-      if (release && samples < 8) {
+      if (isRelease && samples < 8) {
         // One sample per process: a row averaged over fewer than eight swings
         // more than the bars, so it is not admission evidence.
         console.log(
@@ -259,7 +259,7 @@ const main = (argv = process.argv.slice(2)) => {
         `[persistence-bench] ${key}: ratio ${now}x vs baseline ${before}x = ${(keep * 100).toFixed(1)}% (bar ${(bar * 100).toFixed(0)}%) ${ok ? "OK" : "BELOW"}`,
       );
     }
-    if (release && !pass) {
+    if (isRelease && !pass) {
       console.error("[persistence-bench] release admission failed");
       return 1;
     }

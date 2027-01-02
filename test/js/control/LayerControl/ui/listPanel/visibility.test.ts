@@ -16,7 +16,7 @@ import { HIDDEN, type LayerSurface, ROLE, flushLayerDoc } from "#core/layer/inde
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
-import { LayerUI } from "#control/LayerControl/ui/index.js";
+import { LayerUi } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   applyVisibility,
@@ -104,27 +104,27 @@ const fixture = () => {
   for (const li of layers) map._layers.set(li.layer, li.layer);
 
   const manager = createController(map, layers);
-  manager.ui = new LayerUI(manager, TEST_ENV);
-  manager.attachUI(document.createElement("div"));
-  return { map, manager, ui: manager.ui as LayerUI };
+  manager.ui = new LayerUi(manager, TEST_ENV);
+  manager.attachUi(document.createElement("div"));
+  return { map, manager, ui: manager.ui as LayerUi };
 };
 
-const allToggle = (ui: LayerUI, group = ROLE.OVERLAY) =>
+const allToggle = (ui: LayerUi, group = ROLE.OVERLAY) =>
   attachedPanel(ui).querySelector(
     `${CONST.SEL.TOGGLE_ALL}[data-role="${group}"] [data-role="toggle-all"]`,
   ) as HTMLInputElement;
 
 const makeUi = (map: FixtureMap, layers: LayerSeed[]) => {
   const m = createController(map, layers);
-  m.ui = new LayerUI(m, TEST_ENV);
-  m.attachUI(document.createElement("div"));
+  m.ui = new LayerUi(m, TEST_ENV);
+  m.attachUi(document.createElement("div"));
   return m;
 };
 
 describe("applyVisibility", () => {
   let map: FixtureMap;
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   beforeEach(() => {
     window.localStorage.clear();
@@ -223,7 +223,7 @@ describe("applyVisibility", () => {
       { id: "overlay1", name: "Points", role: "overlay", layer: layerFixture() },
     ]);
     expect(seeded.ui!.intentVisible("overlay1")).toBe(false);
-    expect(applyVisibility(seeded.ui as LayerUI, "overlay1", true)).toBe(true);
+    expect(applyVisibility(seeded.ui as LayerUi, "overlay1", true)).toBe(true);
     expect(seeded.ui!.intentVisible("overlay1")).toBe(true);
     expect(
       (
@@ -370,7 +370,7 @@ describe("applyVisibility", () => {
   it("treats a base layer like an overlay, map membership included", () => {
     const layer = layerFixture();
     const fresh = makeUi(map, []);
-    const ui2 = fresh.ui as LayerUI;
+    const ui2 = fresh.ui as LayerUi;
     // RegisterLayer adds the layer to the map (the constructor data path
     // does not), which is the precondition this test asserts against.
     fresh.registerLayer({
@@ -436,11 +436,11 @@ describe("applyVisibility", () => {
       const only = makeUi(map, [
         { id: "only", name: "Only", role: "overlay", layer: layerFixture() },
       ]);
-      const all = allToggle(only.ui as LayerUI);
+      const all = allToggle(only.ui as LayerUi);
       expect(all.checked).toBe(true);
       expect(all.indeterminate).toBe(false);
 
-      applyVisibility(only.ui as LayerUI, "only", false);
+      applyVisibility(only.ui as LayerUi, "only", false);
       expect(all.checked).toBe(false);
       // `on === 0` makes `noneChecked` true, so `!allChecked &&
       // !noneChecked` is false. Nothing checked is not a partial state. Pinned
@@ -533,7 +533,7 @@ describe("applyVisibility", () => {
 describe("LayerController.setVisible", () => {
   let map: FixtureMap;
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   beforeEach(() => {
     window.localStorage.clear();
@@ -606,8 +606,8 @@ describe("LayerController.setVisible", () => {
 // delegation still takes the same path.
 // ---------------------------------------------------------------------------
 
-describe("LayerUI.handleChange", () => {
-  const change = (ui: LayerUI, id: string, checked: boolean) => {
+describe("LayerUi.handleChange", () => {
+  const change = (ui: LayerUi, id: string, checked: boolean) => {
     const cb = attachedPanel(ui).querySelector(
       `[${CONST.DATA.LAYER_ID}="${id}"] input[type="checkbox"]`,
     ) as HTMLInputElement | null;
@@ -618,7 +618,7 @@ describe("LayerUI.handleChange", () => {
 
   let map: FixtureMap;
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   beforeEach(() => {
     window.localStorage.clear();
@@ -739,15 +739,15 @@ describe("DOM order diverges from registry order", () => {
     for (const li of layers) map._layers.set(li.layer, li.layer);
 
     const manager = createController(map, layers);
-    manager.ui = new LayerUI(manager, TEST_ENV);
-    manager.attachUI(document.createElement("div"));
-    return { map, manager, ui: manager.ui as LayerUI };
+    manager.ui = new LayerUi(manager, TEST_ENV);
+    manager.attachUi(document.createElement("div"));
+    return { map, manager, ui: manager.ui as LayerUi };
   };
 
   /** Rearrange the overlay rows so the DOM order is C-A-B (registry is A-B-C),
    *  then write dataset.index from DOM position: the stale offset the old
    *  positional lookup would have read. */
-  const scrambleDomOrder = (ui: LayerUI) => {
+  const scrambleDomOrder = (ui: LayerUi) => {
     const rows = Array.from(
       attachedPanel(ui).querySelectorAll<HTMLElement>(
         `${CONST.SEL.LAYER_ITEM}[data-layer-type="${ROLE.OVERLAY}"]`,
@@ -775,7 +775,7 @@ describe("DOM order diverges from registry order", () => {
 
   let map: FixtureMap;
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   beforeEach(() => {
     window.localStorage.clear();
@@ -921,14 +921,14 @@ describe("toggleAll base group", () => {
       },
     ];
     const manager = createController(map, layers);
-    manager.ui = new LayerUI(manager, TEST_ENV);
-    manager.attachUI(document.createElement("div"));
-    return { map, manager, ui: manager.ui as LayerUI };
+    manager.ui = new LayerUi(manager, TEST_ENV);
+    manager.attachUi(document.createElement("div"));
+    return { map, manager, ui: manager.ui as LayerUi };
   };
 
   let map: FixtureMap;
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   beforeEach(() => {
     window.localStorage.clear();
@@ -995,7 +995,7 @@ describe("toggleAll base group", () => {
 });
 
 describe("unit helpers", () => {
-  const makeUi = (): LayerUI => {
+  const makeUi = (): LayerUi => {
     const uiContainer = document.createElement("div");
     uiContainer.innerHTML = `
     <div class="foliplus-layer-item" data-layer-type="base"></div>
@@ -1008,7 +1008,7 @@ describe("unit helpers", () => {
       data-layer-type="base"
     ></div>
   `;
-    return asDouble<LayerUI>({ uiContainer });
+    return asDouble<LayerUi>({ uiContainer });
   };
 
   it("getLayerItems returns every base row, the color row included", () => {
@@ -1060,7 +1060,7 @@ describe("unit helpers", () => {
     // null element.
     const uiContainer = document.createElement("div");
     uiContainer.innerHTML = `<div class="foliplus-layer-toggle-all" data-role="${ROLE.OVERLAY}"></div>`;
-    const ui = asDouble<LayerUI>({
+    const ui = asDouble<LayerUi>({
       uiContainer,
       c: { layerRegistry: { get: () => undefined } },
       translate: (k: string) => k,
@@ -1078,7 +1078,7 @@ describe("unit helpers", () => {
     // author default rather than crashing.
     const uiContainer = document.createElement("div");
     uiContainer.innerHTML = `<div class="foliplus-layer-toggle-all" data-role="${ROLE.BASE}"><span></span></div>`;
-    const ui = asDouble<LayerUI>({
+    const ui = asDouble<LayerUi>({
       uiContainer,
       c: {
         orderView: () => ({ entries: { overlay: [], base: [] } }),
@@ -1112,7 +1112,7 @@ describe("unit helpers", () => {
     // touched by the executor yet, so their `li.opacity` is still undefined.
     const makeUiWithBase = (
       opacity?: number,
-    ): { ui: LayerUI; container: HTMLElement } => {
+    ): { ui: LayerUi; container: HTMLElement } => {
       const uiContainer = document.createElement("div");
       uiContainer.innerHTML = `<div class="foliplus-layer-toggle-all" data-role="${ROLE.BASE}"><span></span></div>`;
       const container = document.createElement("div");
@@ -1121,7 +1121,7 @@ describe("unit helpers", () => {
         opacity === undefined
           ? [{ id: "b1", role: "base", layer }]
           : [{ id: "b1", role: "base", opacity, layer }];
-      const ui = asDouble<LayerUI>({
+      const ui = asDouble<LayerUi>({
         uiContainer,
         c: {
           orderView: () => ({ entries: { overlay: [], base: [] } }),
@@ -1195,7 +1195,7 @@ describe("unit helpers", () => {
         <input type="checkbox" />
       </div>
     `;
-    const ui = asDouble<LayerUI>({
+    const ui = asDouble<LayerUi>({
       uiContainer,
       c: {
         orderView: () => ({ entries: { overlay: [], base: [] } }),

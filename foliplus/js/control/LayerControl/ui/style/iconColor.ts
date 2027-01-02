@@ -28,7 +28,7 @@
 // future spec wants a shared color default, do it by explicit design, not by
 // collapsing these two.
 import { INTENT, type IntentKey } from "../intent.js";
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import { declaredIconOf, declaredIconSizeOf } from "./declaredFace.js";
 import {
   defineDimension,
@@ -79,7 +79,7 @@ const layerCanIconColor = capabilityGate(DIM.ICON_COLOR);
  *  a nested group, showing a default while the map drew the author's paint.
  *  First painted leaf wins (informational — the row shows one value for the
  *  whole layer, the same first-hit the write path uses). */
-const declaredOrAuthorIconColor = (ui: LayerUI, layerId: string): string | null => {
+const declaredOrAuthorIconColor = (ui: LayerUi, layerId: string): string | null => {
   const layer = ui.c.findLayer(layerId);
   if (!layer) return null;
   // The declared glyph color is the read-time default the row shows and
@@ -104,7 +104,7 @@ const declaredOrAuthorIconColor = (ui: LayerUI, layerId: string): string | null 
 /** Apply the layer's stored color to every marker leaf, re-deriving the icon
  *  in ONE construction with the current glyph. A missing intent is a no-op —
  *  a layer the user never touched keeps exactly what the author declared. */
-const applyIconColorToLayer = (ui: LayerUI, layerId: string): void => {
+const applyIconColorToLayer = (ui: LayerUi, layerId: string): void => {
   const layer = ui.c.findLayer(layerId);
   if (!layer) return;
   const colorIntent = ui.intentStore.getString(layerId, INTENT.ICON_COLOR);
@@ -146,7 +146,7 @@ const applyIconColorToLayer = (ui: LayerUI, layerId: string): void => {
  *  `cancelStyleDimApply(..., ui)` finds the walk it is dropping instead of
  *  walking off empty-handed and leaving the user's color queued behind the
  *  authored restore. */
-const commitIconColor = (ui: LayerUI, layerId: string, color: string): void => {
+const commitIconColor = (ui: LayerUi, layerId: string, color: string): void => {
   writeIntentKeys(ui, layerId, [[INTENT.ICON_COLOR, color]]);
   scheduleStyleDimApply(
     FACE.ICON_COLOR,
@@ -162,7 +162,7 @@ const commitIconColor = (ui: LayerUI, layerId: string, color: string): void => {
  *  have painted a translucent alpha and clearing on 100 would silently
  *  restore it. */
 const commitIconColorOpacity = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   opacity: number,
 ): void => {
@@ -184,7 +184,7 @@ const commitIconColorOpacity = (
  *  that never wrote has nothing to restore anyway. A walk queued by a trailing
  *  edit is cancelled before the leaves are touched. The glyph is orthogonal:
  *  resetting the color must NOT clear a user-set glyph. */
-const resetLayerIconColor = (ui: LayerUI, layerId: string): void => {
+const resetLayerIconColor = (ui: LayerUi, layerId: string): void => {
   if (!ui.c.layerRegistry.has(layerId)) return;
   resetIntentKeys(ui, layerId, [INTENT.ICON_COLOR, INTENT.ICON_COLOR_OPACITY]);
   cancelStyleDimApply(FACE.ICON_COLOR, layerId, ui);
@@ -244,7 +244,7 @@ const resetLayerIconColor = (ui: LayerUI, layerId: string): void => {
 /** Build the icon-color row: a swatch input plus a glyph-opacity number
  *  field, on the same inline flex shell every other [color | number] style
  *  row uses (see fill.ts / border.ts). */
-const buildIconColorRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
+const buildIconColorRow = (ui: LayerUi, layerId: string): HTMLElement | null => {
   if (!layerCanIconColor(ui, layerId)) return null;
   const current = ui.intentStore.getString(layerId, INTENT.ICON_COLOR);
   const declaredOrAuthorColor = declaredOrAuthorIconColor(ui, layerId);

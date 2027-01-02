@@ -23,7 +23,7 @@
 // core/leaflet/markerIcon/apply.ts; this file keeps only the intent slot, the FACE
 // schedule and the panel row.
 import { INTENT, type IntentKey } from "../intent.js";
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import { declaredIconOf, declaredIconSizeOf } from "./declaredFace.js";
 import {
   defineDimension,
@@ -72,7 +72,7 @@ import { CONTENT_CHANGE_KIND } from "#control/LayerControl/type.js";
  *  under; otherwise a mounted `fa-regular` glyph silently returns to the
  *  default solid family on the first chassis edit. One read, every chassis
  *  write. */
-const panelGlyphPrefix = (ui: LayerUI): string =>
+const panelGlyphPrefix = (ui: LayerUi): string =>
   coerceGlyphPrefix(ui.config.iconPrefix);
 
 /** The row gate: the layer must be in the registry, then its surface must
@@ -105,7 +105,7 @@ const declaredMarkerColorHex = (layer: unknown): string | null =>
  *  re-deriving the icon in ONE construction with the current glyph and icon
  *  color. A missing intent is a no-op — a layer the user never touched keeps
  *  exactly what the author declared. */
-const applyMarkerColorToLayer = (ui: LayerUI, layerId: string): void => {
+const applyMarkerColorToLayer = (ui: LayerUi, layerId: string): void => {
   const markerColor = ui.intentStore.getString(layerId, INTENT.MARKER_COLOR);
   const opacity = ui.intentStore.getNumber(layerId, INTENT.MARKER_COLOR_OPACITY);
   if (markerColor === undefined && opacity === undefined) return;
@@ -140,7 +140,7 @@ const applyMarkerColorToLayer = (ui: LayerUI, layerId: string): void => {
  *  lands in this UI's scope, so a late failure reaches this map's observer and
  *  the reset path's `cancelStyleDimApply(..., ui)` finds the walk it drops
  *  instead of leaving it queued behind the authored restore. */
-const commitMarkerColor = (ui: LayerUI, layerId: string, markerColor: string): void => {
+const commitMarkerColor = (ui: LayerUi, layerId: string, markerColor: string): void => {
   writeIntentKeys(ui, layerId, [[INTENT.MARKER_COLOR, markerColor]]);
   scheduleStyleDimApply(
     FACE.MARKER_COLOR,
@@ -156,7 +156,7 @@ const commitMarkerColor = (ui: LayerUI, layerId: string, markerColor: string): v
  *  painted the chassis at a translucent alpha only via a span, and clearing
  *  on 100 would silently restore it). */
 const commitMarkerColorOpacity = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   opacity: number,
 ): void => {
@@ -177,7 +177,7 @@ const commitMarkerColorOpacity = (
  *  from a re-read. A walk queued by a trailing edit is cancelled before the
  *  leaves are touched. The glyph and icon color are orthogonal: resetting the
  *  chassis must NOT clear a user-set glyph or icon color. */
-const resetLayerMarkerColor = (ui: LayerUI, layerId: string): void => {
+const resetLayerMarkerColor = (ui: LayerUi, layerId: string): void => {
   if (!ui.c.layerRegistry.has(layerId)) return;
   resetIntentKeys(ui, layerId, [INTENT.MARKER_COLOR, INTENT.MARKER_COLOR_OPACITY]);
   cancelStyleDimApply(FACE.MARKER_COLOR, layerId, ui);
@@ -246,7 +246,7 @@ const resetLayerMarkerColor = (ui: LayerUI, layerId: string): void => {
  *  twice. Mirrors replayDeclaredFill / replayDeclaredBorder. */
 const declaredReplayGate = createReplayGate();
 
-const replayDeclaredMarkerColor = (ui: LayerUI, layerId: string): void => {
+const replayDeclaredMarkerColor = (ui: LayerUi, layerId: string): void => {
   if (
     ui.intentStore.getString(layerId, INTENT.MARKER_COLOR) !== undefined ||
     ui.intentStore.getNumber(layerId, INTENT.MARKER_COLOR_OPACITY) !== undefined
@@ -279,7 +279,7 @@ const replayDeclaredMarkerColor = (ui: LayerUI, layerId: string): void => {
 /** Build the marker-color row: a swatch input plus a chassis-opacity number
  *  field, on the same inline flex shell every other [color | number] style
  *  row uses (see fill.ts / border.ts / iconColor.ts). */
-const buildMarkerColorRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
+const buildMarkerColorRow = (ui: LayerUi, layerId: string): HTMLElement | null => {
   if (!layerCanMarkerColor(ui, layerId)) return null;
   const layer = ui.c.findLayer(layerId);
   if (!layer) return null;

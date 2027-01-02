@@ -82,7 +82,7 @@ if (!globalThis.PointerEvent) {
 // vitest's URL.createObjectURL polyfill (makeCompatBlob) accesses blob._buffer,
 // which plain `new Blob(["…"])` does not have — it throws TypeError in CI where
 // jsdom lacks a native implementation. Replace it with a minimal stub so
-// ExportControl tests that exercise showPreview / renderPaneSVG don't crash
+// ExportControl tests that exercise showPreview / renderPaneSvg don't crash
 // before their real assertions. Tests that spy on createObjectURL re-stub it
 // themselves via vi.stubGlobal.
 Object.defineProperty(URL, "createObjectURL", {

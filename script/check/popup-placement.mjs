@@ -84,7 +84,7 @@ const PLACEMENT_RULES = [
 ];
 
 /** The exemption attached to a hit: same line first, then the line above. */
-const exemptionAt = (rawLines, index) => {
+const exemptionAtOrNull = (rawLines, index) => {
   for (const at of [index, index - 1]) {
     const line = rawLines[at];
     if (line === undefined) continue;
@@ -107,7 +107,7 @@ const scanSource = (rel, source) => {
     const rule = PLACEMENT_RULES.find(candidate => candidate.re.test(codeLines[index]));
     if (!rule) continue;
 
-    const exempt = exemptionAt(rawLines, index);
+    const exempt = exemptionAtOrNull(rawLines, index);
     if (exempt) {
       if (exempt.reason) {
         exemptions.push({

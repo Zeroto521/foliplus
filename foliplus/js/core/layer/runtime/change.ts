@@ -18,14 +18,14 @@ import {
   type SettledOperation,
 } from "#core/event/index.js";
 
-/** One channel per owner object (a LayerUI), so the baseline follows the
+/** One channel per owner object (a LayerUi), so the baseline follows the
  *  projection's own instance lifetime. */
 const channels = new WeakMap<object, LayerChangeChannel>();
 
 /** Registry identity check: a delta belongs to the entry that produced it. */
 type EntryIsCurrent = (entry: LayerRecord) => boolean;
 
-/** Owns one CHANGE/INTENT publication context for one owner (a LayerUI). */
+/** Owns one CHANGE/INTENT publication context for one owner (a LayerUi). */
 class LayerChangeChannel {
   private readonly events: EventBus;
   /** Last resolved visible intent per layer id (the old applied-row intent). */

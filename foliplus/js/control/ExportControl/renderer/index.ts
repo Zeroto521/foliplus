@@ -20,7 +20,7 @@ import {
   renderRemaining,
   renderTextLabels,
 } from "./marker.js";
-import { renderPaneSVG } from "./svg.js";
+import { renderPaneSvg } from "./svg.js";
 import { calcTiles, renderTileLayer, tilePositions } from "./tile.js";
 import { isCorsBlocked, pooledEach } from "./util.js";
 import {
@@ -462,7 +462,7 @@ class ExportRenderer {
           for (const paneName of contentPanes) {
             const pane = this.map.getPane(paneName);
             if (!pane) continue;
-            await this.renderPaneSVG(rc, pane);
+            await this.renderPaneSvg(rc, pane);
             await this.renderPaneCanvas(rc, pane);
           }
 
@@ -575,8 +575,8 @@ class ExportRenderer {
   }
 
   /** Render SVG content from a single pane. */
-  async renderPaneSVG(rc: RenderContext, pane: HTMLElement) {
-    return renderPaneSVG(this.container, rc, pane);
+  async renderPaneSvg(rc: RenderContext, pane: HTMLElement) {
+    return renderPaneSvg(this.container, rc, pane);
   }
 
   /** Render canvas elements from a pane — or the container, for canvases that

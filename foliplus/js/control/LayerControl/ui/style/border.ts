@@ -24,7 +24,7 @@
 // label row, so a border row reads identically whether the layer
 // paints through `setStyle` or through a component's own canvas.
 import { INTENT, type IntentKey, getIntent } from "../intent.js";
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import {
   defineDimension,
   getDimension,
@@ -195,7 +195,7 @@ const layerCanBorder = capabilityGate(DIM.BORDER);
  *  the base and make a Reset restore the user's own choice. Delegates to
  *  `authorFaceOf` so the border and fill rows share one reader. */
 const authoredBorder = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
 ): { color: string; weight: number } => ({
   // One shared reader per face + key (authorFaceOf): the captured author bag
@@ -224,7 +224,7 @@ const borderPickerHolder = createPickerHolder();
  *  follow_fill or nothing returns undefined — byte-identical to before. A
  *  stored border value or mode intent means the user owns the face and the
  *  declaration steps aside. */
-const declaredBorderValue = (ui: LayerUI, layerId: string): ValueConfig | undefined => {
+const declaredBorderValue = (ui: LayerUi, layerId: string): ValueConfig | undefined => {
   if (getIntent(ui, layerId, INTENT.BORDER_VALUE) !== undefined) return undefined;
   if (getIntent(ui, layerId, INTENT.BORDER_STYLE_MODE) !== undefined) return undefined;
   const read = declaredBorderRecord(ui, layerId);
@@ -234,21 +234,21 @@ const declaredBorderValue = (ui: LayerUI, layerId: string): ValueConfig | undefi
 /** One layer's raw border declaration read (the reader caches per layer
  *  object; this helper only resolves the carrier, registry first with the
  *  controller's live lookup as the late-binding fallback). */
-const declaredBorderRecord = (ui: LayerUI, layerId: string) => {
+const declaredBorderRecord = (ui: LayerUi, layerId: string) => {
   const layerInfo = ui.c.layerRegistry.get(layerId);
   return readDeclaredBorder(layerInfo?.layer ?? ui.c.findLayer(layerId), layerId);
 };
 
 /** The declared solid color, unless the user owns the color intent. A
  *  read-time default the solid row and the paint both read. */
-const declaredBorderColor = (ui: LayerUI, layerId: string): string | undefined =>
+const declaredBorderColor = (ui: LayerUi, layerId: string): string | undefined =>
   getIntent(ui, layerId, INTENT.BORDER_COLOR) !== undefined
     ? undefined
     : declaredBorderRecord(ui, layerId).declaredColor;
 
 /** The declared stroke width, unless the user owns the weight intent. It rides
  *  every mode, which is why it is read on its own axis. */
-const declaredBorderWeight = (ui: LayerUI, layerId: string): number | undefined =>
+const declaredBorderWeight = (ui: LayerUi, layerId: string): number | undefined =>
   getIntent(ui, layerId, INTENT.BORDER_WEIGHT) !== undefined
     ? undefined
     : declaredBorderRecord(ui, layerId).declaredWeight;
@@ -257,14 +257,14 @@ const declaredBorderWeight = (ui: LayerUI, layerId: string): number | undefined 
  *  first, then the author's declared value mode (foliplus.border value
  *  declaration). A stored value always wins; the declaration is a read-time
  *  default that a later panel edit supersedes. */
-const effectiveBorderValue = (ui: LayerUI, layerId: string): ValueConfig | undefined =>
+const effectiveBorderValue = (ui: LayerUi, layerId: string): ValueConfig | undefined =>
   resolveIntent(ui, layerId, INTENT.BORDER_VALUE);
 
 /** The author's declared border mode default (foliplus.border), read as
  *  a read-time default under the user's stored choice. The declaration is
  *  validated by the reader; this helper only maps the layer to it. A layer
  *  that never declares a border reads undefined — byte-identical to before. */
-const declaredBorderMode = (ui: LayerUI, layerId: string): StyleMode | undefined => {
+const declaredBorderMode = (ui: LayerUi, layerId: string): StyleMode | undefined => {
   const layerInfo = ui.c.layerRegistry.get(layerId);
   const declared = readDeclaredBorder(
     layerInfo?.layer ?? ui.c.findLayer(layerId),
@@ -303,7 +303,7 @@ const declaredBorderMode = (ui: LayerUI, layerId: string): StyleMode | undefined
  *  fallback beyond the declaration: the border never inherits the fill's
  *  config. The author tier is irrelevant to the mode and supplied as the
  *  captured stroke for shape completeness. */
-const effectiveBorderMode = (ui: LayerUI, layerId: string): StyleMode =>
+const effectiveBorderMode = (ui: LayerUi, layerId: string): StyleMode =>
   coreLayer.borderOf({
     intent: {
       mode: getIntent(ui, layerId, INTENT.BORDER_STYLE_MODE),
@@ -319,7 +319,7 @@ const effectiveBorderMode = (ui: LayerUI, layerId: string): StyleMode =>
 /** Whether a value config is actually in force on the border face. The value
  *  mode is active exactly when the mode is value and a value exists; anything
  *  else paints the solid path. */
-const borderValueActive = (ui: LayerUI, layerId: string): boolean =>
+const borderValueActive = (ui: LayerUi, layerId: string): boolean =>
   effectiveBorderMode(ui, layerId) === STYLE_MODE.VALUE &&
   effectiveBorderValue(ui, layerId) !== undefined;
 
@@ -327,7 +327,7 @@ const borderValueActive = (ui: LayerUI, layerId: string): boolean =>
  *  seed column when it is a numeric field of this layer, else the first
  *  numeric field. The author's scale column is the most likely to be kept. */
 const borderSeedField = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   fields: readonly string[],
 ): string => {
@@ -342,7 +342,7 @@ const borderSeedField = (
  *  shared resolveField rule — the same rule the paint side uses, so the row
  *  and the map cannot disagree. */
 const borderValueForUi = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   fields: readonly string[],
 ): ValueConfig => {
@@ -400,7 +400,7 @@ const persistedBorderValue = (value: ValueConfig): ValueConfig =>
 
 /** Write the border mode intent, seeding the border value when the user
  *  switches to the by-value mode and none is stored yet. */
-const writeBorderMode = (ui: LayerUI, layerId: string, mode: StyleMode): boolean => {
+const writeBorderMode = (ui: LayerUi, layerId: string, mode: StyleMode): boolean => {
   if (mode === STYLE_MODE.VALUE) {
     if (!hasValueField(ui, layerId)) return false;
     const fields = valueFields(ui, layerId);
@@ -417,7 +417,7 @@ const writeBorderMode = (ui: LayerUI, layerId: string, mode: StyleMode): boolean
 /** Merge one border value-detail change into the stored config and schedule
  *  the per-leaf repaint through the dimension write. */
 const writeBorderValue = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   patch: Partial<ValueConfig>,
 ): ValueConfig => {
@@ -481,7 +481,7 @@ const derivedFillColor = (node: StyleSetter): string | undefined => {
   return node.options?.color;
 };
 
-const applyValueStrokeToLayer = (ui: LayerUI, layerId: string): void => {
+const applyValueStrokeToLayer = (ui: LayerUi, layerId: string): void => {
   // Value mode: the derived border mode is 'value' and a value exists — the
   // stroke engine owns the per-leaf classification, the merged author+value
   // write and the highlight pin. This hook only derives the live config so
@@ -508,7 +508,7 @@ const applyValueStrokeToLayer = (ui: LayerUI, layerId: string): void => {
  *  `followFill` is a per-leaf derived paint (never a copy into the border
  *  intent), so it is dispatched separately from the single-color walk. */
 const applySolidStrokeToLayer = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   isOriginal: boolean,
   followFill: boolean = false,
@@ -618,7 +618,7 @@ const applySolidStrokeToLayer = (
  *  stored border intent, or an author declaration. The replay loop gates on
  *  this so a layer the user never touched (and that declared nothing) is not
  *  swept by the border's solid fallback on registration/layeradd. */
-const hasBorderProvenance = (ui: LayerUI, layerId: string): boolean =>
+const hasBorderProvenance = (ui: LayerUi, layerId: string): boolean =>
   BORDER_INTENT_KEYS.some(k => getIntent(ui, layerId, k) !== undefined) ||
   readDeclaredBorder(
     ui.c.layerRegistry.get(layerId)?.layer ?? ui.c.findLayer(layerId),
@@ -628,7 +628,7 @@ const hasBorderProvenance = (ui: LayerUI, layerId: string): boolean =>
 /** Whether the author explicitly disabled the stroke on this layer's first
  *  style leaf. An author who says stroke:false wants no outline; foliplus must
  *  not invent one unless the user or a declaration asks for it. */
-const authorStrokeDisabled = (ui: LayerUI, layerId: string): boolean => {
+const authorStrokeDisabled = (ui: LayerUi, layerId: string): boolean => {
   const layer = ui.c.findLayer(layerId) as StyleCarrier | null;
   if (!layer) return false;
   let isDisabled = false;
@@ -640,7 +640,7 @@ const authorStrokeDisabled = (ui: LayerUI, layerId: string): boolean => {
   return isDisabled;
 };
 
-const applyBorderToLayer = (ui: LayerUI, layerId: string): void => {
+const applyBorderToLayer = (ui: LayerUi, layerId: string): void => {
   // Register this UI's stroke replay once (idempotent): a follow-fill border
   // re-derives from the leaf's current fill, and the fill writer asks for
   // this replay by face — no direct fill -> border import, no cycle.
@@ -661,7 +661,7 @@ const applyBorderToLayer = (ui: LayerUI, layerId: string): void => {
  *  The wrapper exists only to bind this face's apply fn — flush / drop /
  *  has go straight to styleBag at the call site. */
 const scheduleBorderApply = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   context?: StyleWriteContext,
 ): void => {
@@ -678,7 +678,7 @@ const scheduleBorderApply = (
  *
  *  Called from `bindLiveColor`, so `rawColor` is a raw `input.value` and is
  *  normalized to 6-digit lowercase hex before landing in storage. */
-const commitBorderColor = (ui: LayerUI, layerId: string, rawColor: string): void => {
+const commitBorderColor = (ui: LayerUi, layerId: string, rawColor: string): void => {
   const color = normalizeHexColor(rawColor);
   if (getIntent(ui, layerId, INTENT.BORDER_COLOR) === color) return;
   writeDimension(DIM.BORDER, ui, layerId, { color });
@@ -686,7 +686,7 @@ const commitBorderColor = (ui: LayerUI, layerId: string, rawColor: string): void
 
 /** Commit the border width to the layer. Called from `bindLiveNumber` on the
  *  width input, which already clamps into the shared bounds. */
-const commitBorderWeight = (ui: LayerUI, layerId: string, weight: number): void => {
+const commitBorderWeight = (ui: LayerUi, layerId: string, weight: number): void => {
   if (getIntent(ui, layerId, INTENT.BORDER_WEIGHT) === weight) return;
   writeDimension(DIM.BORDER, ui, layerId, { weight });
 };
@@ -699,7 +699,7 @@ const commitBorderWeight = (ui: LayerUI, layerId: string, weight: number): void 
  *  Both sub-dimensions are restored from the captured base, and the
  *  persisted overrides are removed either way so the next load does not
  *  re-apply a stroke the layer no longer shows. */
-const resetLayerBorder = (ui: LayerUI, layerId: string): void => {
+const resetLayerBorder = (ui: LayerUi, layerId: string): void => {
   if (!ui.c.layerRegistry.has(layerId)) return;
   // Descriptor reset owns cancel + intent clear + styleBag restore walk.
   resetDimension(DIM.BORDER, ui, layerId);
@@ -858,7 +858,7 @@ const bindBorderRowShell = (row: HTMLElement, target: BorderRowBindTarget): void
  *  (the shared `.foliplus-style-size-row` inline right-align). The caller
  *  resolves the author's stroke for the initial width. */
 const buildBorderWidthOnlyRow = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   author: { weight: number },
 ): HTMLElement => {
@@ -883,7 +883,7 @@ const buildBorderWidthOnlyRow = (
 /** The solid mode's border detail: color swatch + width number, one row.
  *  Mirrors fill's solid detail but keeps the border's own row class and
  *  the width control (the fill side has no width). */
-const buildSolidBorderDetail = (ui: LayerUI, layerId: string): HTMLElement[] => {
+const buildSolidBorderDetail = (ui: LayerUi, layerId: string): HTMLElement[] => {
   const author = authoredBorder(ui, layerId);
   const mode = displayBorderMode(ui, layerId);
   // In ORIGINAL mode the border color is the author's own stroke — it is not
@@ -968,7 +968,7 @@ const buildSolidBorderDetail = (ui: LayerUI, layerId: string): HTMLElement[] => 
 /** Destroy the panel's border scheme picker, if any. Idempotent; also
  *  called when a mode switch rebuilds the value detail so a stale picker
  *  cannot answer the next click. */
-const disposeBorderRow = (ui: LayerUI): void => {
+const disposeBorderRow = (ui: LayerUi): void => {
   borderPickerHolder.dispose(ui);
 };
 
@@ -977,7 +977,7 @@ const disposeBorderRow = (ui: LayerUI): void => {
  *  where the border is only the outline and never classifies by value — reads
  *  as the illegal value and falls back to "original"; no compatibility
  *  migration is performed. */
-const borderSpec = (ui: LayerUI, layerId: string): DisplayModeSpec => ({
+const borderSpec = (ui: LayerUi, layerId: string): DisplayModeSpec => ({
   stored: getIntent(ui, layerId, INTENT.BORDER_STYLE_MODE),
   // The author's declared mode default (foliplus.border follow_fill): a
   // read-time default the panel shows when no mode intent exists, and Reset
@@ -993,7 +993,7 @@ const borderSpec = (ui: LayerUI, layerId: string): DisplayModeSpec => ({
   supportsInherit: true, // border has INHERIT (FOLLOW_FILL)
 });
 
-const displayBorderMode = (ui: LayerUI, layerId: string): StyleMode =>
+const displayBorderMode = (ui: LayerUi, layerId: string): StyleMode =>
   resolveDisplayMode(borderSpec(ui, layerId));
 
 /** Whether the border face can paint by value: the border is the element's
@@ -1002,14 +1002,14 @@ const displayBorderMode = (ui: LayerUI, layerId: string): StyleMode =>
  *  polygon's border is only the outline of a filled face — it never
  *  classifies by value and follows the fill instead (two states only:
  *  original + single). */
-const borderCarriesValue = (ui: LayerUI, layerId: string): boolean => {
+const borderCarriesValue = (ui: LayerUi, layerId: string): boolean => {
   const kind = geometryKindOf(ui, layerId);
   return kind === GEOM_TYPE.LINE || kind === GEOM_TYPE.POINT;
 };
 
 /** The geometry category of a border-capable layer, resolved from the
  *  surface (never a layer-name/type-string guess). */
-const geometryKindOf = (ui: LayerUI, layerId: string): string | null => {
+const geometryKindOf = (ui: LayerUi, layerId: string): string | null => {
   const layerInfo = ui.c.layerRegistry.get(layerId);
   if (!layerInfo) return null;
   const fromSurface = ui.c.surfaceFor(layerInfo).geometryType();
@@ -1038,7 +1038,7 @@ const geometryKindOf = (ui: LayerUI, layerId: string): string | null => {
 /** The border channel's chrome: the engine owns no vocabulary, so the
  *  adapter carries the classes and label. label is translated through the
  *  UI so a re-render picks up a locale switch. */
-const borderChrome = (ui: LayerUI): ReturnType<PaintRowChrome> => ({
+const borderChrome = (ui: LayerUi): ReturnType<PaintRowChrome> => ({
   blockClass: CONST.CLASSES.STYLE_BORDER_BLOCK,
   selectClass: CONST.CLASSES.STYLE_BORDER_MODE_SELECT,
   rowClass: CONST.CLASSES.STYLE_BORDER_ROW,
@@ -1051,7 +1051,7 @@ const borderChrome = (ui: LayerUI): ReturnType<PaintRowChrome> => ({
  *  polygon/point border is the outline and offers original + single +
  *  follow_fill (the fill behind it). A layer with no numeric field offers
  *  no mode row at all — the engine renders the solid controls directly. */
-const borderModes = (ui: LayerUI, layerId: string): StyleMode[] => {
+const borderModes = (ui: LayerUi, layerId: string): StyleMode[] => {
   if (!hasValueField(ui, layerId)) return [];
   const carriesValue = borderCarriesValue(ui, layerId);
   return [
@@ -1070,7 +1070,7 @@ const borderSubs: PaintSubDimension[] = [];
  *  the channel's one difference — which rows a mode shows. */
 const borderDetailBuilder = (
   mode: StyleMode,
-): ((ui: LayerUI, layerId: string) => HTMLElement[]) => {
+): ((ui: LayerUi, layerId: string) => HTMLElement[]) => {
   if (mode === STYLE_MODE.VALUE) {
     return (ui, layerId) => {
       if (!hasValueField(ui, layerId)) return buildSolidBorderDetail(ui, layerId);
@@ -1093,14 +1093,14 @@ const borderDetailBuilder = (
  *  detail slot, or (no numeric field) the solid controls without a select.
  *  The engine owns the row shape; the adapter carries the channel's mode
  *  vocabulary. */
-const buildBorderRow = (ui: LayerUI, layerId: string): HTMLElement =>
+const buildBorderRow = (ui: LayerUi, layerId: string): HTMLElement =>
   buildPaintRow(BORDER_ADAPTER, ui, layerId);
 
 /** Bind the value detail's three controls (field / method+classes / scheme)
  *  plus the scheme picker. Mirrors fill's bindValueDetail but writes through
  *  the border dimension and registers the border picker overlay id. */
 const bindBorderValueDetail = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   detail: HTMLElement,
 ): void => {
@@ -1173,7 +1173,7 @@ const bindBorderValueDetail = (
  *  (which mode binds which controls). */
 const borderDetailBinder = (
   mode: StyleMode,
-): ((ui: LayerUI, layerId: string, detail: HTMLElement) => void) => {
+): ((ui: LayerUi, layerId: string, detail: HTMLElement) => void) => {
   if (mode === STYLE_MODE.VALUE) {
     return (ui, layerId, detail) => {
       if (!hasValueField(ui, layerId)) {
@@ -1249,7 +1249,7 @@ const BORDER_ADAPTER: PaintDimension = {
   applyMode: (ui, layerId) => effectiveBorderMode(ui, layerId),
 };
 
-const bindBorderRow = (ui: LayerUI, layerId: string, row: HTMLElement): void => {
+const bindBorderRow = (ui: LayerUi, layerId: string, row: HTMLElement): void => {
   const block = (row.closest(`[${STYLE_DIM_ATTR}='${DIM.BORDER}']`) ??
     row.closest(`.${CONST.CLASSES.STYLE_BORDER_BLOCK}`)) as HTMLElement | null;
   if (!block) {
@@ -1292,7 +1292,7 @@ const bindBorderRow = (ui: LayerUI, layerId: string, row: HTMLElement): void => 
 /** The author-side default per border intent key: the one table the
  *  descriptor's fallback slot reads. A key without a row has no declaration. */
 const DECLARED_BORDER: Partial<
-  Record<IntentKey, (ui: LayerUI, layerId: string) => unknown>
+  Record<IntentKey, (ui: LayerUi, layerId: string) => unknown>
 > = {
   [INTENT.BORDER_COLOR]: declaredBorderColor,
   [INTENT.BORDER_WEIGHT]: declaredBorderWeight,
@@ -1432,7 +1432,7 @@ const declaredReplayGate = createReplayGate();
  *  applyIntentState never reaches it; without this pass the border would open
  *  on the author's stroke until the first panel touch — the mirror of
  *  replayDeclaredFill. Called once per layer on attach. */
-const replayDeclaredBorder = (ui: LayerUI, layerId: string): void => {
+const replayDeclaredBorder = (ui: LayerUi, layerId: string): void => {
   for (const key of BORDER_INTENT_KEYS) {
     if (getIntent(ui, layerId, key) !== undefined) return;
   }

@@ -9,7 +9,7 @@
 // the panel shows them as read-outs, never as controls a user can edit. The
 // caption, the count and the read-only frame are shared by this mode only;
 // `buildOriginalDetail` builds the read-only detail rows.
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import { type AuthorFill, authorFill, methodLabel } from "./fillAuthor.js";
 import { VISIBLE_FILL_OPACITY } from "./fillOpacity.js";
 import { originalGradient } from "./originalColor.js";
@@ -35,7 +35,7 @@ import * as CONST from "#control/LayerControl/const.js";
  *  drew. Without one (a categorical column, or `legend=False`) the only honest
  *  number is how many distinct colors the layer paints; 64+ means the scan
  *  capped and the layer paints more than the strip can count. */
-const originalCaption = (ui: LayerUI, author: AuthorFill | null): string => {
+const originalCaption = (ui: LayerUi, author: AuthorFill | null): string => {
   const scale = author?.scale;
   if (scale?.kind === FILL_SCALE_KIND.STEPPED) {
     return ui
@@ -85,7 +85,7 @@ const readOnlyBox = (
  *  The box stays a readout (readOnlyValue) but carries the number-group
  *  wrapper + number-suffix the number input uses, so the two presentations
  *  cannot drift. */
-const readOnlyOpacity = (ui: LayerUI, pct: number): HTMLElement => {
+const readOnlyOpacity = (ui: LayerUi, pct: number): HTMLElement => {
   const value = `${Math.round(pct * 1000) / 10}%`;
   const box = readOnlyValue(
     {
@@ -128,7 +128,7 @@ const readOnlyOpacity = (ui: LayerUI, pct: number): HTMLElement => {
  *  The caption the row used to print on a line of its own is now the colors
  *  box's title and accessible name: the sentence is still reachable. */
 const buildOriginalDetail = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   opts: { includeOpacity?: boolean } = {},
 ): HTMLElement[] => {
@@ -275,7 +275,7 @@ const buildOriginalDetail = (
  *  left transparent still has a real 0% readout, and an empty/offscreen layer
  *  shows the default swatch + 20%. */
 const authorFillPaint = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
 ): { color: string; opacity: number | null } => ({
   // One shared reader per face + key (authorFaceOf): the captured author bag
@@ -293,7 +293,7 @@ const authorFillPaint = (
  *  modes read as one grid; unlike SOLID neither half is editable — the
  *  author's paint is not the user's to change. Reuses the shared read-only
  *  frame and the existing inline/form-row primitives; no new layout. */
-const buildMonochromeOriginalDetail = (ui: LayerUI, layerId: string): HTMLElement[] => {
+const buildMonochromeOriginalDetail = (ui: LayerUi, layerId: string): HTMLElement[] => {
   const paint = authorFillPaint(ui, layerId);
   const pct = paint.opacity !== null ? paint.opacity : VISIBLE_FILL_OPACITY;
   // The read-only color block reuses the SOLID row's own chrome verbatim:

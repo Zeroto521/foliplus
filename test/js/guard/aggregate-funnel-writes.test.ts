@@ -359,7 +359,7 @@ const inject = (
   expect(after, `injection did not land in ${file}`).not.toBe(before);
   sources[file] = after;
 };
-const COLOR_FN = "const hideSolidBasemap = (ui: LayerUI) => {";
+const COLOR_FN = "const hideSolidBasemap = (ui: LayerUi) => {";
 
 describe("role-aggregate version write channels", () => {
   it("routes every visibility-input write through a version-bumping funnel", () => {

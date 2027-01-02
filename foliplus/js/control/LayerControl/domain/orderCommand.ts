@@ -8,7 +8,7 @@ import {
   type FolderCreateResult,
   type FolderRenameResult,
 } from "../folderRefusal.js";
-import type { LayerUI } from "../ui/index.js";
+import type { LayerUi } from "../ui/index.js";
 import {
   COMMAND_TYPES,
   type Command,
@@ -49,7 +49,7 @@ interface OrderCommandDeps {
   docOf: () => OrderDoc;
   registryOf: () => LayerRegistry;
   folderViewOf: () => FolderView;
-  uiOf: () => LayerUI | null;
+  uiOf: () => LayerUi | null;
   uiContainerOf: () => HTMLElement | null;
   apply: (cmd: Command) => void;
   enforceOrder: () => void;

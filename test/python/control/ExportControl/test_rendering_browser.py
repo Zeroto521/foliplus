@@ -82,13 +82,15 @@ class TestExportRenderBrowser:
             )
 
             # Lock crop box → switches to download button
-            page.locator(".foliplus-tool-bar .foliplus-confirm").click()
+            page.locator(".foliplus-tool-bar .foliplus-export-confirm").click()
             page.wait_for_selector(
-                ".foliplus-export-box.foliplus-locked", state="attached", timeout=5000
+                ".foliplus-export-box.foliplus-is-locked",
+                state="attached",
+                timeout=5000,
             )
 
             # Click download button to trigger export
-            page.locator(".foliplus-tool-bar .foliplus-confirm").click()
+            page.locator(".foliplus-tool-bar .foliplus-export-confirm").click()
 
             # Wait for export to finish — control collapses on completion
             page.wait_for_function(
@@ -220,14 +222,18 @@ class TestExportRenderBrowser:
             # Open export control — should auto-restore saved bounds
             page.locator(".foliplus-export-ctrl .foliplus-toggle-btn").click()
             page.wait_for_selector(
-                ".foliplus-export-box.foliplus-locked", state="attached", timeout=5000
+                ".foliplus-export-box.foliplus-is-locked",
+                state="attached",
+                timeout=5000,
             )
-            assert page.locator(".foliplus-export-box.foliplus-locked").is_visible(), (
-                "Saved bounds should auto-lock the crop box"
-            )
+            assert page.locator(
+                ".foliplus-export-box.foliplus-is-locked"
+            ).is_visible(), "Saved bounds should auto-lock the crop box"
 
             # Verify the export button (download) is shown after lock
-            assert page.locator(".foliplus-tool-bar .foliplus-confirm").is_visible()
+            assert page.locator(
+                ".foliplus-tool-bar .foliplus-export-confirm"
+            ).is_visible()
 
 
 class TestMarkersBrowser:

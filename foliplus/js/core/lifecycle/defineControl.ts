@@ -130,9 +130,9 @@ type ManagedInstanceHasMgr = AssertTrue<
 /** Create the standard control environment (runtime guard + hint icon
  *  registration). Replaces the boilerplate at the top of every component entry
  *  file; the one entry factory (defineControl) is its only caller. */
-const createControlEnv = (CONFIG: { name: string }, icon?: string): void => {
-  requireRuntime(CONFIG.name);
-  if (icon) registerHintIcon(CONFIG.name, icon);
+const createControlEnv = (config: { name: string }, icon?: string): void => {
+  requireRuntime(config.name);
+  if (icon) registerHintIcon(config.name, icon);
 };
 
 /** Build the shared control shell and return it as a constructable class. */

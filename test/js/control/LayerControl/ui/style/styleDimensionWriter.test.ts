@@ -9,7 +9,7 @@ import { describe, expect, it, vi } from "vitest";
 import { DIM, type LayerRecord } from "#core/layer/index.js";
 import type { LayerDimension } from "#control/LayerControl/type.js";
 import type { VisibilityCommit } from "#control/LayerControl/ui/apply.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { registerDimension } from "#control/LayerControl/ui/style/dimensionRegistry.js";
 import {
   resetDimension,
@@ -17,7 +17,7 @@ import {
 } from "#control/LayerControl/ui/style/styleDimensionWriter.js";
 
 /** Only forwarded to the descriptor; the spies below ignore it. */
-const ui = {} as LayerUI;
+const ui = {} as LayerUi;
 
 const descriptor = (
   key: LayerDimension["key"],

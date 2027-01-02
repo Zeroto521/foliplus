@@ -39,12 +39,12 @@ afterEach(() => {
 describe("registerPortalRoot", () => {
   it("attributes the portalled node to the panel that owns the trigger", () => {
     const { panelA, triggerA, listA, rowA } = mount();
-    const release = registerPortalRoot(listA, triggerA);
+    const dispose = registerPortalRoot(listA, triggerA);
     try {
       expect(isPortalOf(listA, panelA)).toBe(true);
       expect(isPortalOf(rowA, panelA)).toBe(true);
     } finally {
-      release();
+      dispose();
     }
     expect(isPortalOf(listA, panelA)).toBe(false);
     expect(isPortalOf(rowA, panelA)).toBe(false);
@@ -54,31 +54,31 @@ describe("registerPortalRoot", () => {
     // The whole point of per-entry ownership: panel B must not see panel A's
     // portalled list as its own, or a press on A's row would keep B open too.
     const { panelA, triggerA, panelB, listA, rowA } = mount();
-    const release = registerPortalRoot(listA, triggerA);
+    const dispose = registerPortalRoot(listA, triggerA);
     try {
       expect(isPortalOf(rowA, panelB)).toBe(false);
       expect(isInsideOverlay(rowA, panelA)).toBe(true);
       expect(isInsideOverlay(rowA, panelB)).toBe(false);
     } finally {
-      release();
+      dispose();
     }
   });
 
   it("ignores nodes outside the registered root", () => {
     const { panelA, triggerA, listB } = mount();
-    const release = registerPortalRoot(listB, triggerA);
+    const dispose = registerPortalRoot(listB, triggerA);
     try {
       expect(isPortalOf(node("stray"), panelA)).toBe(false);
     } finally {
-      release();
+      dispose();
     }
   });
 
   it("treats a repeated release as a no-op", () => {
     const { panelA, triggerA, listA } = mount();
-    const release = registerPortalRoot(listA, triggerA);
-    release();
-    release();
+    const dispose = registerPortalRoot(listA, triggerA);
+    dispose();
+    dispose();
     expect(isPortalOf(listA, panelA)).toBe(false);
   });
 
@@ -118,11 +118,11 @@ describe("registerPortalRoot", () => {
 
   it("makes isInsideOverlay accept a press on the owned row only", () => {
     const { panelA, triggerA, listA, rowA } = mount();
-    const release = registerPortalRoot(listA, triggerA);
+    const dispose = registerPortalRoot(listA, triggerA);
     try {
       expect(isInsideOverlay(rowA, panelA)).toBe(true);
     } finally {
-      release();
+      dispose();
     }
     expect(isInsideOverlay(rowA, panelA)).toBe(false);
   });

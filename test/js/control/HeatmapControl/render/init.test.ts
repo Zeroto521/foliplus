@@ -264,11 +264,11 @@ describe("initScan — single-layer auto-select on first scan only", () => {
     const ctrl = makeCtrl(m);
 
     vi.useFakeTimers();
-    const cleanup = initScan(ctrl);
+    const dispose = initScan(ctrl);
     expect(calls).toBe(1); // immediate first pass only
 
-    cleanup();
-    cleanup(); // second call is a no-op
+    dispose();
+    dispose(); // second call is a no-op
 
     ensureEvents(m.map).publish(EVENTS.CONTROL_ATTACHED, {
       component: "LayerControl",
@@ -591,7 +591,7 @@ describe("initScan — the settle scan belongs to the control's timers", () => {
       const mgr = makeManager();
       const ctrl = makeCtrl(mgr);
 
-      const cleanup = initScan(ctrl);
+      const dispose = initScan(ctrl);
 
       // The 0ms settle pass is the control's timer, not a bare setTimeout:
       // disposing the owner drops it, so a removed control never re-enters
@@ -601,7 +601,7 @@ describe("initScan — the settle scan belongs to the control's timers", () => {
       expect(ctrl.timers.names()).toEqual([]);
       vi.advanceTimersByTime(10);
       expect(ctrl.timers.names()).toEqual([]);
-      cleanup();
+      dispose();
     } finally {
       vi.useRealTimers();
     }

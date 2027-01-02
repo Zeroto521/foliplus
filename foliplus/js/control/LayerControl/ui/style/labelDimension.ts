@@ -15,7 +15,7 @@
 // `hasLabelField`, appends the `role: "label"` PaneSpec iff the probe
 // hits, and `detectCapabilities` reads that spec back). A second probe in
 // the gate would be exactly the drift the gate invariant forbids.
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import { defineDimension } from "./dimensionRegistry.js";
 import { layerFields, replayLabelState, syncFormatRow } from "./label.js";
 import { STYLE_DIM_ATTR } from "./paintDimension.js";
@@ -67,7 +67,7 @@ const layerCanLabel = capabilityGate(DIM.LABEL);
  *  Body order is shared with the delegated drawer: data → appearance →
  *  format → behavior. Field first (label-only), then color/size, then
  *  number format, then avoid-overlap. */
-const buildLabelBlock = (ui: LayerUI, layerId: string): HTMLElement => {
+const buildLabelBlock = (ui: LayerUi, layerId: string): HTMLElement => {
   const fields = layerFields(ui, layerId);
   const config = ui.c.label.getConfig(layerId);
   const fmtLabel = (f: string) => ui._(`foliplus.label_format_${f}`) || f;

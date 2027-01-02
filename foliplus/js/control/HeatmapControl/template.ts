@@ -18,7 +18,7 @@ import { FORM_CLASS, PANEL_CLASS } from "#ui/index.js";
 // ui/scheme/schemePicker; the picker's contract is the trigger element plus an
 // optional hidden select passed to createSchemePicker.
 /** Build the panel-content HTML string (data rows, then the style rows). */
-const panelContentHTML = (translate: (key: string) => string): string => /* html */ `
+const panelContentHtml = (translate: (key: string) => string): string => /* html */ `
 <div class="${CONST.CLASSES.CONFIG_BODY}">
   <div class="${PANEL_CLASS.FORM_ROW}">
     <label class="${PANEL_CLASS.FORM_LABEL}">${translate("layer")}</label>
@@ -56,4 +56,4 @@ const panelContentHTML = (translate: (key: string) => string): string => /* html
   </div>
 </div>`;
 
-export { panelContentHTML };
+export { panelContentHtml };

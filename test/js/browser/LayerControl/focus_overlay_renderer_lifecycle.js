@@ -79,7 +79,7 @@
         ctrl: true,
         before,
         cycles,
-        teardown: { svgAtRemove, svgAfterRemove, svgAfterAdd },
+        afterRemove: { svgAtRemove, svgAfterRemove, svgAfterAdd },
       });
     }, 400);
   });

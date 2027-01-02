@@ -27,7 +27,7 @@ const mockOverlay = () => {
   };
   const registry = ensureOverlayRegistry(map);
   activeRegistry = registry;
-  cleanup.push(() => {
+  dispose.push(() => {
     activeRegistry = null;
     registry.destroy();
   });
@@ -53,10 +53,10 @@ const CLS = {
 
 // ── Fixtures ───────────────────────────────────────────────────────────
 
-const cleanup: (() => void)[] = [];
+const dispose: (() => void)[] = [];
 
 afterEach(() => {
-  while (cleanup.length > 0) cleanup.pop()?.();
+  while (dispose.length > 0) dispose.pop()?.();
   document.body.innerHTML = "";
 });
 
@@ -68,7 +68,7 @@ const bridged = (
   const { select, cell } = makeCell(value, options);
   const overlay = mockOverlay().overlay;
   const dropdown = createDropdown({ nativeSelect: select, overlay, ...extra });
-  cleanup.push(() => dropdown.destroy());
+  dispose.push(() => dropdown.destroy());
   return { select, cell, dropdown };
 };
 
@@ -191,7 +191,7 @@ describe("dropdown: bridged single select", () => {
     const { dropdown } = bridged("a", [{ value: "a", label: "Alpha" }]);
     const panelHandler = vi.fn();
     document.addEventListener("keydown", panelHandler);
-    cleanup.push(() => document.removeEventListener("keydown", panelHandler));
+    dispose.push(() => document.removeEventListener("keydown", panelHandler));
     key(dropdown.trigger, "ArrowDown");
     optionEls(dropdown)[0].dispatchEvent(
       new KeyboardEvent("keydown", {
@@ -222,7 +222,7 @@ describe("dropdown: bridged single select", () => {
         return () => undefined;
       },
     });
-    cleanup.push(() => dropdown.destroy());
+    dispose.push(() => dropdown.destroy());
     dropdown.trigger.click();
     expect(dropdown.getList()?.parentElement).toBe(host);
     dropdown.close();
@@ -248,7 +248,7 @@ describe("dropdown: bridged single select", () => {
     expect(dropdown.isOpen()).toBe(true);
     const mapWheel = vi.fn();
     document.addEventListener("wheel", mapWheel);
-    cleanup.push(() => document.removeEventListener("wheel", mapWheel));
+    dispose.push(() => document.removeEventListener("wheel", mapWheel));
     const list = dropdown.getList()!;
     list.dispatchEvent(new WheelEvent("wheel", { bubbles: true, cancelable: true }));
     expect(mapWheel).not.toHaveBeenCalled();
@@ -357,7 +357,7 @@ describe("dropdown: multiple selections", () => {
       selectedLabel: labels => `${labels.length} picked`,
       onChange: (_value, values) => changes.push([...values]),
     });
-    cleanup.push(() => dropdown.destroy());
+    dispose.push(() => dropdown.destroy());
     document.body.appendChild(dropdown.element);
 
     expect(labelOf(dropdown)).toBe("Any value");
@@ -389,7 +389,7 @@ describe("dropdown: multiple selections", () => {
       placeholder: "Any value",
       selectedLabel: labels => `${labels.length} picked`,
     });
-    cleanup.push(() => dropdown.destroy());
+    dispose.push(() => dropdown.destroy());
     document.body.appendChild(dropdown.element);
 
     // Nothing picked: the trigger shows the prompt in the muted ink.
@@ -414,7 +414,7 @@ describe("dropdown: multiple selections", () => {
       items,
       isMultiple: true,
     });
-    cleanup.push(() => dropdown.destroy());
+    dispose.push(() => dropdown.destroy());
     document.body.appendChild(dropdown.element);
     key(dropdown.trigger, "ArrowDown");
     key(optionEls(dropdown)[0], " ");
@@ -430,7 +430,7 @@ describe("dropdown: multiple selections", () => {
       values: ["b"],
       selectedLabel: labels => labels.join(" + "),
     });
-    cleanup.push(() => dropdown.destroy());
+    dispose.push(() => dropdown.destroy());
     document.body.appendChild(dropdown.element);
     expect(labelOf(dropdown)).toBe("Bee");
     dropdown.setValues(["a", "b"]);
@@ -444,7 +444,7 @@ describe("dropdown: multiple selections", () => {
       items,
       value: "a",
     });
-    cleanup.push(() => dropdown.destroy());
+    dispose.push(() => dropdown.destroy());
     document.body.appendChild(dropdown.element);
     dropdown.trigger.click();
     expect(dropdown.getList()?.querySelector(`.${CLS.check}`)).toBeNull();
@@ -470,7 +470,7 @@ describe("dropdown: multiple selections", () => {
       value: "a",
       onChange: value => picks.push(value),
     });
-    cleanup.push(() => dropdown.destroy());
+    dispose.push(() => dropdown.destroy());
     document.body.appendChild(dropdown.element);
     expect(labelOf(dropdown)).toBe("Alpha");
     dropdown.trigger.click();
@@ -503,7 +503,7 @@ describe("dropdown: lifecycle", () => {
       nativeSelect: select,
       onToggle: open => states.push(open),
     });
-    cleanup.push(() => toggling.destroy());
+    dispose.push(() => toggling.destroy());
     toggling.open();
     toggling.close();
     expect(states).toEqual([true, false]);
@@ -658,7 +658,7 @@ describe("dropdown: Escape ownership", () => {
     const unregisterPanel = activeRegistry!.register(
       asDouble<OverlayEntry>(panelEntry),
     );
-    cleanup.push(unregisterPanel);
+    dispose.push(unregisterPanel);
     dropdown.open();
     const option = optionEls(dropdown)[0];
     option.focus();
@@ -679,7 +679,7 @@ describe("dropdown: Escape ownership", () => {
     // Registered before the popup opens, so it runs first on window capture.
     const onWindow = (event: Event): void => event.preventDefault();
     window.addEventListener("keydown", onWindow, true);
-    cleanup.push(() => window.removeEventListener("keydown", onWindow, true));
+    dispose.push(() => window.removeEventListener("keydown", onWindow, true));
     dropdown.open();
     key(optionEls(dropdown)[0], "Escape");
     // defaultPrevented by an earlier window-capture handler (registration
@@ -729,7 +729,7 @@ describe("dropdown: portal lifetime", () => {
     expect((dropdown.getList() as HTMLElement).parentElement).toBe(surface);
     setFullscreen(null);
     expect((dropdown.getList() as HTMLElement).parentElement).toBe(document.body);
-    cleanup.push(() =>
+    dispose.push(() =>
       Object.defineProperty(document, "fullscreenElement", {
         value: null,
         configurable: true,
@@ -773,7 +773,7 @@ describe("dropdown: keyboard and edge cases", () => {
       items,
       ...extra,
     });
-    cleanup.push(() => dropdown.destroy());
+    dispose.push(() => dropdown.destroy());
     document.body.appendChild(dropdown.element);
     return dropdown;
   };
@@ -1016,7 +1016,7 @@ describe("dropdown: remaining contracts", () => {
   ): Dropdown => {
     const overlay = mockOverlay().overlay;
     const dropdown = createDropdown({ items, overlay, ...extra });
-    cleanup.push(() => dropdown.destroy());
+    dispose.push(() => dropdown.destroy());
     document.body.appendChild(dropdown.element);
     return dropdown;
   };
@@ -1025,7 +1025,7 @@ describe("dropdown: remaining contracts", () => {
     const dropdown = dropdownOfItems(three);
     const original = Object.getOwnPropertyDescriptor(window, "innerHeight");
     Object.defineProperty(window, "innerHeight", { value: 400, configurable: true });
-    cleanup.push(() => {
+    dispose.push(() => {
       if (original) Object.defineProperty(window, "innerHeight", original);
     });
     const rect = (top: number, height: number) => () =>
@@ -1113,7 +1113,7 @@ describe("dropdown: remaining branches", () => {
       items,
       ...extra,
     });
-    cleanup.push(() => dropdown.destroy());
+    dispose.push(() => dropdown.destroy());
     document.body.appendChild(dropdown.element);
     return dropdown;
   };
@@ -1175,7 +1175,7 @@ describe("dropdown: remaining branches", () => {
       placeholder: "Any",
     });
     document.body.append(dropdown.element);
-    cleanup.push(() => dropdown.destroy());
+    dispose.push(() => dropdown.destroy());
     expect(dropdown.getValue()).toBe("");
     expect(labelOf(dropdown)).toBe("Any");
   });

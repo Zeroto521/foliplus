@@ -298,7 +298,7 @@ describe("collectExports", () => {
       expect(exports).toContain("WIDGET");
       expect(exports).toContain("ASYNC");
     } finally {
-      tmpDir.cleanup();
+      tmpDir.dispose();
     }
   });
 
@@ -314,7 +314,7 @@ describe("collectExports", () => {
       expect(collectExports(tmpDir.path)).toContain("A");
       expect(collectExports(tmpDir.path)).toContain("B");
     } finally {
-      tmpDir.cleanup();
+      tmpDir.dispose();
     }
   });
 
@@ -329,7 +329,7 @@ describe("collectExports", () => {
       expect(exports).toContain("X");
       expect(exports).toContain("Y");
     } finally {
-      tmpDir.cleanup();
+      tmpDir.dispose();
     }
   });
 
@@ -348,9 +348,9 @@ describe("collectExports", () => {
       expect(exports).toContain("A");
       expect(exports).toContain("B");
     } finally {
-      aModule.cleanup();
-      bModule.cleanup();
-      barrelFile.cleanup();
+      aModule.dispose();
+      bModule.dispose();
+      barrelFile.dispose();
     }
   });
 
@@ -376,8 +376,8 @@ describe("collectExports", () => {
       expect(exports).toContain("X");
       expect(exports).toContain("Y");
     } finally {
-      subModule.cleanup();
-      barrelFile.cleanup();
+      subModule.dispose();
+      barrelFile.dispose();
     }
   });
 
@@ -393,7 +393,7 @@ describe("collectExports", () => {
       expect(exports).not.toContain("TypeName");
       expect(exports).toContain("value");
     } finally {
-      tmpDir.cleanup();
+      tmpDir.dispose();
     }
   });
 
@@ -405,7 +405,7 @@ describe("collectExports", () => {
       const exports = collectExports(tmpDir.path.replace(/.ts$/, ".js"));
       expect(exports).toContain("FOO");
     } finally {
-      tmpDir.cleanup();
+      tmpDir.dispose();
     }
   });
 
@@ -424,7 +424,7 @@ describe("collectExports with as alias", () => {
       expect(exports).toContain("OUTER");
       expect(exports).toContain("INNER");
     } finally {
-      tmpDir.cleanup();
+      tmpDir.dispose();
     }
   });
 
@@ -443,7 +443,7 @@ describe("collectExports with as alias", () => {
       // The local name is also present (recursive resolution of the target)
       expect(exports).toContain("DEFAULT_TIMEOUT_MS");
     } finally {
-      tmpDir.cleanup();
+      tmpDir.dispose();
       try {
         fs.unlinkSync(otherPath);
       } catch {}
@@ -465,7 +465,7 @@ describe("collectExports with as alias", () => {
       expect(exports).not.toContain("AliasedType");
       expect(exports).not.toContain("LocalType");
     } finally {
-      tmpDir.cleanup();
+      tmpDir.dispose();
     }
   });
 });
@@ -792,7 +792,7 @@ function createTempFile(name: string, content: string) {
   fs.writeFileSync(filePath, content, "utf-8");
   return {
     path: filePath,
-    cleanup: () => {
+    dispose: () => {
       try {
         fs.unlinkSync(filePath);
       } catch {}

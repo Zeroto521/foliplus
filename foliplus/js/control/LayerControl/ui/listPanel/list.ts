@@ -6,7 +6,7 @@ import { seedAuthorVisible } from "../intent.js";
 import { closeAttrsPanel } from "../overlayPanel/attr.js";
 import { ROW_NOUN, withNoun } from "../rowNoun.js";
 import { closeStylePanel } from "../style/index.js";
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import {
   cursorRef,
   getNavigableItems,
@@ -63,7 +63,7 @@ import { readFolderFold, readRoleFold } from "#control/LayerControl/fold/index.j
 import * as SVGs from "#control/LayerControl/icon.js";
 
 type BranchEntry = Extract<ProjectedEntry, { members: LayerRecord[] }>;
-type OrderView = ReturnType<LayerUI["c"]["orderView"]>;
+type OrderView = ReturnType<LayerUi["c"]["orderView"]>;
 type MemberSlot = { branchKey: string; isLast: boolean };
 type ViewIndex = {
   branches: Map<string, Map<string, BranchEntry>>;
@@ -110,7 +110,7 @@ const indexOfView = (view: OrderView): ViewIndex => {
  *  `rebuildList` — finish their own rows, counts and readiness first, and only
  *  they know when that is done. */
 const initTypesAndVisibility = (
-  ui: LayerUI,
+  ui: LayerUi,
   opts: { replay?: boolean } = {},
 ): VisibilityCommitBatch => {
   // A fold repaint only changes which rows are visible; it must NOT re-seed
@@ -160,7 +160,7 @@ const initTypesAndVisibility = (
 /** Ready signal for tests and integrations: the entry that owns the panel has
  *  finished painting it. Set last, once, by that entry — a flag that also went
  *  up mid-pass would describe a bare list as settled. */
-const markSettled = (ui: LayerUI): void => {
+const markSettled = (ui: LayerUi): void => {
   ui.uiContainer?.setAttribute("data-ready", "true");
 };
 
@@ -171,7 +171,7 @@ const markSettled = (ui: LayerUI): void => {
  *  `data-ready` comes down first: the rows are about to be replaced with bare
  *  ones, and leaving the previous pass's value up would report an arrangement
  *  that no longer exists as settled. */
-const rebuildList = (ui: LayerUI, opts: { replay?: boolean } = {}): void => {
+const rebuildList = (ui: LayerUi, opts: { replay?: boolean } = {}): void => {
   const container = ui.uiContainer;
   if (!container) return;
   container.removeAttribute("data-ready");
@@ -190,7 +190,7 @@ const rebuildList = (ui: LayerUI, opts: { replay?: boolean } = {}): void => {
  *  GROUP_FOLDED / aria-expanded from the same RowModel frame every other path
  *  reads and leaves the row nodes — and the focus, panel anchors and drag
  *  session living in them — in place. */
-const refreshFoldRows = (ui: LayerUI): void => {
+const refreshFoldRows = (ui: LayerUi): void => {
   const container = ui.uiContainer;
   if (!container) return;
   // Parity with the rebuild path: a row panel anchored in a row the fold is
@@ -263,7 +263,7 @@ const focusIfPossible = (el: HTMLElement | null): boolean => {
  *  stripped clone — the survivor's controls were removed before the duplicate
  *  was detected — must not leave the keyboard user on <body>. */
 const restoreFocusAfterDuplicate = (
-  ui: LayerUI,
+  ui: LayerUi,
   survivor: HTMLElement,
   focusPath: number[],
   focusFallback: () => HTMLElement | null,
@@ -315,7 +315,7 @@ const restoreFocusAfterDuplicate = (
  *  descendant path when the clone still carries it; `focusFallback` covers a
  *  stripped clone. */
 const removeDuplicateNode = (
-  ui: LayerUI,
+  ui: LayerUi,
   previous: HTMLElement,
   survivor: HTMLElement,
   focusFallback: () => HTMLElement | null,
@@ -391,7 +391,7 @@ const removeDuplicateNode = (
  *  exactly: if something did drop it, it goes back to the *exact*
  *  descendant — a native <select> popup or a menu's keyboard chain depends
  *  on that precision — never to the row. */
-const syncRowOrder = (ui: LayerUI): void => {
+const syncRowOrder = (ui: LayerUi): void => {
   const container = ui.uiContainer;
   if (!container) return;
   // Row order has exactly one source: the resolved View. A stub surface with
@@ -481,7 +481,7 @@ const syncRowOrder = (ui: LayerUI): void => {
  *  stem ran past the entry, and one that stopped being last kept its └ and
  *  broke the line. Repeated drags accumulated both. One pass over the rows is
  *  cheap and self-healing. */
-const refreshTreeConnectors = (ui: LayerUI): void => {
+const refreshTreeConnectors = (ui: LayerUi): void => {
   const container = ui.uiContainer;
   if (!container) return;
   // One View read per pass. No per-role registry projection is rebuilt;
@@ -507,7 +507,7 @@ const refreshTreeConnectors = (ui: LayerUI): void => {
 };
 
 /** Adapt the shared gate once; a stub surface may carry no layout at all. */
-const hasHeader = (ui: LayerUI, role: string): boolean =>
+const hasHeader = (ui: LayerUi, role: string): boolean =>
   roleHasHeader(
     { layers: ui.c.layers, folderView: ui.c.folderView },
     role as LayerRole,
@@ -517,7 +517,7 @@ const hasHeader = (ui: LayerUI, role: string): boolean =>
  *  conditional-render gate: no folders → the rail slot stays exactly as
  *  today (byte-identical); at least one folder → every row adds its rail
  *  content and the role row gains divider/count/type-icon/more. */
-const hasAnyFolder = (ui: LayerUI): boolean => {
+const hasAnyFolder = (ui: LayerUi): boolean => {
   const layout = ui.c.folderView;
   // An entry exists if a role holds an ordered entry key, OR any live member
   // is assigned to a folder. Declared-only grouping (no persisted order yet)
@@ -545,7 +545,7 @@ const needsMoveFor =
 /** Repaint row content through the one keyed commit. `layers` narrows the
  *  paint to those rows (a single-row update); omitted paints every row (a
  *  counts refresh). Fold/order-only commits stay content-free. */
-const repaintRowContent = (ui: LayerUI, layers?: ReadonlySet<string>): void => {
+const repaintRowContent = (ui: LayerUi, layers?: ReadonlySet<string>): void => {
   if (!ui.uiContainer) return;
   commitRowFrame(
     ui,
@@ -565,11 +565,11 @@ const roleLabelKey = (role: string): string =>
   role === ROLE.BASE ? "base_map_label" : "data_layer_label";
 
 const displayEntries = (
-  ui: LayerUI,
+  ui: LayerUi,
   role: string,
   view?: OrderView,
 ): ProjectedEntry[] => (view ?? ui.c.orderView()).entries[role as LayerRole] ?? [];
-const renderInitialList = (ui: LayerUI) => {
+const renderInitialList = (ui: LayerUi) => {
   // Take the container once: nothing below notifies, so this local stays the
   // live panel for the whole pass.
   const container = ui.uiContainer;
@@ -689,7 +689,7 @@ const renderInitialList = (ui: LayerUI) => {
  *  restoreCursor) must keep it; only the pointer path adopts (strips). */
 
 const createRowNode = (
-  ui: LayerUI,
+  ui: LayerUi,
   row: RowModel,
   view: OrderView,
 ): HTMLElement | null => {
@@ -724,7 +724,7 @@ const createRowNode = (
   return null;
 };
 
-const insertLateRow = (ui: LayerUI, layerInfo: LayerRecord) => {
+const insertLateRow = (ui: LayerUi, layerInfo: LayerRecord) => {
   // Identity, not position: the registry owns id → entry, and a late row must
   // never be inserted for a layer that is no longer registered.
   if (!ui.c.layerRegistry.has(layerInfo.id)) return;
@@ -765,7 +765,7 @@ const insertLateRow = (ui: LayerUI, layerInfo: LayerRecord) => {
   });
 
   // Late registration — seed the author's default here, once per id.
-  // Initial layers were already seeded in `LayerUI`'s constructor; a
+  // Initial layers were already seeded in `LayerUi`'s constructor; a
   // late-registered layer has no data[] entry, so folium's default applies.
   // The setter is idempotent (overwrites the same value), so re-registration
   // is harmless.
@@ -788,7 +788,7 @@ const insertLateRow = (ui: LayerUI, layerInfo: LayerRecord) => {
 /** Count the role's empty folder keys (key present, zero live members).
  *  A key is empty when no live layer in the role has normalize(folder)===key.
  *  Called on every render — never cached (hard constraint 3). */
-const emptyFolderKeys = (ui: LayerUI, role: string): string[] => {
+const emptyFolderKeys = (ui: LayerUi, role: string): string[] => {
   const layout = ui.c.folderView;
   // Only folder keys are candidates: the entry order also carries root-layer
   // entries ("layer:<id>"), and a root layer has no folder, so treating those
@@ -805,7 +805,7 @@ const emptyFolderKeys = (ui: LayerUI, role: string): string[] => {
 };
 
 const renderToggleAllRow = (
-  ui: LayerUI,
+  ui: LayerUi,
   role: string,
   labelKey: string,
   aggregates?: RoleAggregates,
@@ -931,7 +931,7 @@ const renderToggleAllRow = (
  *  The whole row is clickable (fold toggle, reusing the role handler path);
  *  the checkbox and more button stopPropagation in lifecycle. */
 const renderFolderRow = (
-  ui: LayerUI,
+  ui: LayerUi,
   role: string,
   folderKey: string,
   folderName: string,
@@ -1020,7 +1020,7 @@ const renderFolderRow = (
  *  read from the SAME View the rows were rendered from — the shared index
  *  is not re-projected from the registry. */
 const memberInfo = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerInfo: LayerRecord,
   view?: OrderView,
 ): { isMember: boolean; isLast: boolean; branchKey: string } => {
@@ -1040,7 +1040,7 @@ const memberInfo = (
  *  (the row may render before then).
  *  @param {LayerRecord} layerInfo - Layer metadata.
  *  @returns {HTMLElement} The row element. */
-const renderLayerItem = (ui: LayerUI, layerInfo: LayerRecord, view?: OrderView) => {
+const renderLayerItem = (ui: LayerUi, layerInfo: LayerRecord, view?: OrderView) => {
   const name = displayName(ui, layerInfo.id);
 
   const typeIconEl = dom.el("div", { class: CONST.CLASSES.TYPE_ICON_COL });
@@ -1126,7 +1126,7 @@ const renderLayerItem = (ui: LayerUI, layerInfo: LayerRecord, view?: OrderView) 
 
 /** Current display name for the virtual color basemap: persisted rename if
  *  present, else the locale label. Name is persisted rename or locale label. */
-const colorLayerName = (ui: LayerUI): string => {
+const colorLayerName = (ui: LayerUi): string => {
   return displayName(ui, CONST.SOLID_BASEMAP_ID);
 };
 

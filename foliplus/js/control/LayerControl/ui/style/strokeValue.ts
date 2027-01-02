@@ -27,7 +27,7 @@
 // (the border dimension's write path) owns where the stroke config and the
 // active mode live, and supplies the live readers. The engine paints
 // exactly what it is asked to.
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import { resolveModeByValue } from "./fillValue.js";
 import { FACE, walkStyleLeaves } from "./styleBag.js";
 import { type ValueFaceDecl, paintByValue } from "./valuePaint.js";
@@ -57,7 +57,7 @@ const resolveStrokeMode = (
  *  defaults to the declaration's). The mode collects, builds, writes and
  *  pins — no two-pass machinery lives here. */
 const applyValueStroke = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   valueConfig: ValueConfig,
   /** Resolve a stored config's field against the layer's current fields.

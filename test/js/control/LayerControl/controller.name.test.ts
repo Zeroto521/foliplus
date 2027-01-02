@@ -4,7 +4,7 @@ import { TEST_ENV } from "./ui/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import { LayerUI } from "#control/LayerControl/ui/index.js";
+import { LayerUi } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import { deletePersistedLayerState } from "#control/LayerControl/ui/state.js";
 
@@ -15,7 +15,7 @@ import { deletePersistedLayerState } from "#control/LayerControl/ui/state.js";
 // `LayerInfo.name` is a projection refreshed by `applyIntentState()`. A
 // third-party layer that re-registers itself re-advertises its own metadata,
 // so a re-registration used to reset `name` back to the provider's original
-// and the rename reverted visibly. `attachUI()` applies the persisted names at
+// and the rename reverted visibly. `attachUi()` applies the persisted names at
 // startup, so the rename also survives a reload.
 //
 // The initial registration carries a real layer object: an id-only one makes
@@ -114,8 +114,8 @@ describe("LayerController user-assigned names", () => {
     manager = createController(map, [
       { id: "ext", name: "Provider Layer", role: "overlay", layer: extLayer },
     ]);
-    manager.ui = new LayerUI(manager, TEST_ENV);
-    manager.attachUI(document.createElement("div"));
+    manager.ui = new LayerUi(manager, TEST_ENV);
+    manager.attachUi(document.createElement("div"));
   });
 
   it("keeps a rename when the provider re-registers its own layer", () => {
@@ -143,20 +143,20 @@ describe("LayerController user-assigned names", () => {
   });
 
   it("applies a persisted rename at startup", () => {
-    // `attachUI` reads the record at call time, so the seed has to land
-    // before `attachUI` — but after the LayerController constructor, which has
+    // `attachUi` reads the record at call time, so the seed has to land
+    // before `attachUi` — but after the LayerController constructor, which has
     // already built the registry that loadPersistedState reads against.
     const fresh = createController(map, [
       { id: "ext", name: "Provider Layer", role: "overlay", layer: { options: {} } },
     ]);
-    fresh.ui = new LayerUI(fresh, TEST_ENV);
+    fresh.ui = new LayerUi(fresh, TEST_ENV);
     window.localStorage.setItem(
       CONST.STORAGE.KEY,
       JSON.stringify({ version: 2, intent: { renamedNames: { ext: "My Layer" } } }),
     );
     // A fresh map identity is a fresh mount, so the seeded record is read.
     window.map = { ...window.map };
-    fresh.attachUI(document.createElement("div"));
+    fresh.attachUi(document.createElement("div"));
 
     // The registry is the projection, so the sweep pushes the rename into it
     // too; displayName is the render contract either way.
@@ -167,14 +167,14 @@ describe("LayerController user-assigned names", () => {
   it("keeps a rename for a layer that registers after the UI attaches", () => {
     // A component whose bundle loads after LayerControl registers its layer
     // in its own constructor — HeatmapControl's createCanvas and
-    // MeasureControl's createLayers both run after attachUI has already
+    // MeasureControl's createLayers both run after attachUi has already
     // loaded the persisted names. loadNames filters value types only, so the
     // rename survives the attach and is projected the moment the layer
     // registers. A registry filter here would have reverted it on every reload.
     const fresh = createController(map, [
       { id: "ext", name: "Provider Layer", role: "overlay", layer: { options: {} } },
     ]);
-    fresh.ui = new LayerUI(fresh, TEST_ENV);
+    fresh.ui = new LayerUi(fresh, TEST_ENV);
     window.localStorage.setItem(
       CONST.STORAGE.KEY,
       JSON.stringify({
@@ -183,7 +183,7 @@ describe("LayerController user-assigned names", () => {
       }),
     );
     window.map = { ...window.map };
-    fresh.attachUI(document.createElement("div"));
+    fresh.attachUi(document.createElement("div"));
 
     // The heatmap registers late, still advertising its own title.
     fresh.registerLayer({ id: "heatmap1", name: "Heatmap" });

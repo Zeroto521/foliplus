@@ -280,7 +280,7 @@ const originBindingIndex = sf => {
 
 /** The class a `this.x` reference lives in, so its property is looked up in
  *  the owning class only (a same-named property elsewhere proves nothing). */
-const enclosingClass = node => {
+const enclosingClassOrNull = node => {
   let n = node.parent;
   while (n) {
     if (ts.isClassDeclaration(n) || ts.isClassExpression(n)) return n;
@@ -413,7 +413,7 @@ const propertyAccessEvidence = (node, ctx, seen) => {
   /* v8 ignore next -- a property access always has an expression */
   if (!base) return NO_ORIGIN;
   if (base.kind === ts.SyntaxKind.ThisKeyword) {
-    const cls = enclosingClass(node);
+    const cls = enclosingClassOrNull(node);
     if (!cls) return NO_ORIGIN;
     return anyOrigin(
       cls.members

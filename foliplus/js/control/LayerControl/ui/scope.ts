@@ -58,7 +58,7 @@ interface PanelScope {
   dispose(report?: (failure: FinalizeFailure) => void): FinalizeResult;
 }
 
-/** Create an empty scope. One scope per teardown owner (a LayerUI). */
+/** Create an empty scope. One scope per teardown owner (a LayerUi). */
 const createScope = (): PanelScope => {
   const steps: Array<{ name: string; run: () => void }> = [];
   let isDisposed = false;

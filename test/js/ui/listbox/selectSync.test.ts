@@ -11,12 +11,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
 import { createDropdown, dropdownOf, writeSelectValue } from "#ui/index.js";
 
-const cleanup: (() => void)[] = [];
+const dispose: (() => void)[] = [];
 
 const mockOverlay = () => {
   const map = { on: (_event: string, _handler: () => void) => {} };
   const registry = ensureOverlayRegistry(map);
-  cleanup.push(() => registry.destroy());
+  dispose.push(() => registry.destroy());
   return {
     register: registry.register.bind(registry),
     id: "foliplus-dropdown",
@@ -25,7 +25,7 @@ const mockOverlay = () => {
 };
 
 afterEach(() => {
-  while (cleanup.length > 0) cleanup.pop()?.();
+  while (dispose.length > 0) dispose.pop()?.();
   document.body.innerHTML = "";
 });
 
@@ -42,7 +42,7 @@ const bridgedSelect = (value: string): HTMLSelectElement => {
     overlay: mockOverlay(),
     ...(value === "" ? { placeholder: "Pick one" } : {}),
   });
-  cleanup.push(() => dropdown.destroy());
+  dispose.push(() => dropdown.destroy());
   return select;
 };
 
@@ -75,7 +75,7 @@ describe("ui/selectSync single write path", () => {
       expect(changes, site).not.toHaveBeenCalled();
       expect(refresh, site).toHaveBeenCalledTimes(1);
       expect(labelOf(select), site).toBe("Beta");
-      cleanup.pop()?.();
+      dispose.pop()?.();
     }
   });
 
@@ -83,7 +83,7 @@ describe("ui/selectSync single write path", () => {
     const select = bridgedSelect("a");
     const changes = vi.fn();
     document.addEventListener("change", changes);
-    cleanup.push(() => document.removeEventListener("change", changes));
+    dispose.push(() => document.removeEventListener("change", changes));
     writeSelectValue(select, "b");
     expect(select.value).toBe("b");
     expect(changes).not.toHaveBeenCalled();

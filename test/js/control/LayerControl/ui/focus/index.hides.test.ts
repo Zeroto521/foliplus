@@ -18,7 +18,7 @@ import { type LayerRecord, ROLE } from "#core/layer/index.js";
 import { ensureModes } from "#core/lifecycle/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 
 // ── Interaction-manager teardown ─────────────────────────────────────
 // Every fixture attaches a panel, so LayerControl registers its keyboard
@@ -41,7 +41,7 @@ const trackFixture = <T extends { map?: any }>(fixture: T): T => {
 
 /** Seed the label-field cache the style panel builds from: drop the cached
  *  list, then let the label module's collectFields answer the seeded fields. */
-const seedLabelFields = (ui: LayerUI, id: string, fields: LabelField[]): void => {
+const seedLabelFields = (ui: LayerUi, id: string, fields: LabelField[]): void => {
   ui.invalidateFields(id);
   vi.spyOn(ui.c.label, "collectFields").mockReturnValue(fields);
 };
@@ -78,10 +78,10 @@ vi.mock("#core/lifecycle/mode.js", () => ({
   ModeManager: modeMocks.ModeManager,
 }));
 
-describe("LayerUI focus", () => {
+describe("LayerUi focus", () => {
   let manager: LayerController;
 
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   let map: any;
 
@@ -102,7 +102,7 @@ describe("LayerUI focus", () => {
     ui.listPanel.foldedRoles = {};
     ui.intentStore.seedValues("isVisible", {});
     // Folded-role state is persisted to localStorage, so a fold from one test
-    // would be re-read by the next test's LayerUI constructor and present as
+    // would be re-read by the next test's LayerUi constructor and present as
     // already-folded.
     window.localStorage.removeItem(CONST.STORAGE.KEY);
   });

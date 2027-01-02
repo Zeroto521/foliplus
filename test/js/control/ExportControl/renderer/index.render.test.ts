@@ -290,7 +290,7 @@ describe("ExportRenderer — render passes", () => {
       const proto = ExportRenderer.prototype;
       type SpyName =
         | "renderCanvasElement"
-        | "renderPaneSVG"
+        | "renderPaneSvg"
         | "renderPaneCanvas"
         | "renderTileLayer"
         | "calcTiles"
@@ -302,7 +302,7 @@ describe("ExportRenderer — render passes", () => {
         | "renderRemaining";
       const spy = <K extends SpyName>(name: K) => vi.spyOn(proto, name);
       const canvas = spy("renderCanvasElement");
-      const paneSVG = spy("renderPaneSVG");
+      const paneSVG = spy("renderPaneSvg");
       const paneCanvas = spy("renderPaneCanvas");
       const tileLayer = spy("renderTileLayer");
       // A one-tile fixture would make the batch assertions vacuous: stub the
@@ -689,7 +689,7 @@ describe("ExportRenderer — render passes", () => {
       // The real sweep is used on purpose: it is the filter that decides these
       // passes run at all.  Everything it feeds is stubbed, so the panes are
       // scanned without fetching or drawing in jsdom.
-      vi.spyOn(proto, "renderPaneSVG").mockResolvedValue(undefined);
+      vi.spyOn(proto, "renderPaneSvg").mockResolvedValue(undefined);
       vi.spyOn(proto, "renderPaneCanvas").mockResolvedValue(0);
       const markers = vi.spyOn(proto, "collectPaneRoots");
       const markerPasses = vi.spyOn(proto, "renderMarkers").mockResolvedValue([]);
@@ -736,7 +736,7 @@ describe("ExportRenderer — render passes", () => {
       Object.assign(map, { getPane: () => undefined });
 
       const proto = ExportRenderer.prototype;
-      const paneSVG = vi.spyOn(proto, "renderPaneSVG");
+      const paneSVG = vi.spyOn(proto, "renderPaneSvg");
       const paneCanvas = vi.spyOn(proto, "renderPaneCanvas");
       const markers = vi.spyOn(proto, "collectPaneRoots");
       vi.spyOn(proto, "renderTileLayer").mockResolvedValue(undefined);

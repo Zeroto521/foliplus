@@ -12,7 +12,7 @@
 import type { Projection } from "../type.js";
 import { INTENT, getIntent } from "./intent.js";
 import { createReplayGate } from "./style/replay.js";
-import type { LayerUI } from "./surface.js";
+import type { LayerUi } from "./surface.js";
 import {
   type AuthorZoomRange,
   type LayerRecord,
@@ -37,7 +37,7 @@ import { readDeclaredOpacity } from "#control/LayerControl/declared/index.js";
  *  collapses onto the nearest bound), so they are reported where they happen
  *  and each text stays reachable. One key per layer made the second message
  *  dead as soon as the projection sweep — which runs first — had warned. */
-// One ledger per LayerUI: two LayerControls on one page are independent UI
+// One ledger per LayerUi: two LayerControls on one page are independent UI
 // instances (the manager lifetime IS the control lifetime), so control B must
 // not inherit control A's "already warned" verdict for a shared layer id.
 // The per-UI key-set gate is a shared primitive (the single-source guard pins
@@ -48,7 +48,7 @@ const warnedZoomDeclarations = createReplayGate();
 type ZoomWarningKind = "payload" | "policy" | "row";
 
 const warnZoomOnce = (
-  ui: LayerUI,
+  ui: LayerUi,
   id: string,
   kind: ZoomWarningKind,
   message: string,
@@ -67,7 +67,7 @@ const warnZoomOnce = (
  *  A malformed record warns once and is treated exactly like "no declaration"
  *  (never as "hide the layer"). */
 const authorZoomRangeOf = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerInfo: LayerRecord | null | undefined,
 ): AuthorZoomRange | undefined => {
   const zoomRange = layerInfo?.zoomRange;
@@ -85,7 +85,7 @@ const authorZoomRangeOf = (
  *  Clamping is a policy/display step only — the declared values are never
  *  rewritten, so switching the basemap back restores the declared range
  *  verbatim (the same reversibility rule the stored range follows). */
-const clampZoomRangeToMap = (ui: LayerUI, range: AuthorZoomRange): AuthorZoomRange => ({
+const clampZoomRangeToMap = (ui: LayerUi, range: AuthorZoomRange): AuthorZoomRange => ({
   min: Math.max(range.min, ui.c.map.getMinZoom()),
   max: Math.min(range.max, ui.c.map.getMaxZoom()),
 });
@@ -102,7 +102,7 @@ const clampZoomRangeToMap = (ui: LayerUI, range: AuthorZoomRange): AuthorZoomRan
  *  once. The declared values are never rewritten, so a basemap that widens
  *  later honours the declaration again. */
 const authorZoomPolicyRange = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerInfo: LayerRecord,
 ): AuthorZoomRange | undefined => {
   const declared = authorZoomRangeOf(ui, layerInfo);
@@ -121,7 +121,7 @@ const authorZoomPolicyRange = (
  *  a real hidden interval. The policy is the single place that reports the
  *  degradation, so this path is silent. */
 const authorZoomRowRange = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerInfo: LayerRecord | null | undefined,
 ): AuthorZoomRange | undefined => {
   if (!layerInfo) return undefined;
@@ -161,7 +161,7 @@ type ZoomPolicyFacts = Parameters<typeof coreInZoomRange>[0];
 /** Gather the policy facts once: the map is read only when a range exists, a
  *  common unconstrained layer being the case thin row stubs rely on. */
 const zoomPolicyFactsOf = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerInfo: LayerRecord,
 ): ZoomPolicyFacts | null => {
   const stored = getIntent(ui, layerInfo.id, INTENT.ZOOM_RANGE);
@@ -176,7 +176,7 @@ const zoomPolicyFactsOf = (
   };
 };
 
-const inZoomRange = (ui: LayerUI, layerInfo: LayerRecord): boolean => {
+const inZoomRange = (ui: LayerUi, layerInfo: LayerRecord): boolean => {
   const facts = zoomPolicyFactsOf(ui, layerInfo);
   return facts ? coreInZoomRange(facts) : true;
 };
@@ -184,7 +184,7 @@ const inZoomRange = (ui: LayerUI, layerInfo: LayerRecord): boolean => {
 /** The policy half of the projection: focus suspends the range gate, otherwise
  *  the zoom range decides. One composition for the row face, the carrier
  *  commit and the basemap hatch. */
-const policyOf = (ui: LayerUI, layerInfo: LayerRecord): boolean => {
+const policyOf = (ui: LayerUi, layerInfo: LayerRecord): boolean => {
   const facts = zoomPolicyFactsOf(ui, layerInfo);
   if (!facts) return true;
   return composeVisibilityPolicy({
@@ -206,12 +206,12 @@ const policyOf = (ui: LayerUI, layerInfo: LayerRecord): boolean => {
  *  means "the user chose this" — a caller that records the value (a restored
  *  record, a test fixture, a re-registration replay) must not have it silently
  *  read back as the author's default. */
-const visibilityIntentFactOf = (ui: LayerUI, id: string): VisibilityIntentFact => ({
+const visibilityIntentFactOf = (ui: LayerUi, id: string): VisibilityIntentFact => ({
   value: getIntent(ui, id, INTENT.IS_VISIBLE),
   isOwned: ui.intentStore.isIntentSet(id, INTENT.IS_VISIBLE),
 });
 
-const intentVisibleOf = (ui: LayerUI, id: string): boolean =>
+const intentVisibleOf = (ui: LayerUi, id: string): boolean =>
   resolveShown(visibilityIntentFactOf(ui, id), ui.getAuthorVisible(id), true)
     .isIntentVisible;
 
@@ -227,13 +227,13 @@ const intentVisibleOf = (ui: LayerUI, id: string): boolean =>
  *  "no layer" as "no value". The overload for a known layer drops the
  *  undefined branch so callers with a registry-guaranteed layer (`basePaints`)
  *  read a plain number. */
-function currentOpacity(ui: LayerUI, layerInfo: LayerRecord): number;
+function currentOpacity(ui: LayerUi, layerInfo: LayerRecord): number;
 function currentOpacity(
-  ui: LayerUI,
+  ui: LayerUi,
   layerInfo: LayerRecord | undefined,
 ): number | undefined;
 function currentOpacity(
-  ui: LayerUI,
+  ui: LayerUi,
   layerInfo: LayerRecord | undefined,
 ): number | undefined {
   if (!layerInfo) return undefined;
@@ -252,7 +252,7 @@ function currentOpacity(
 
 /** Build one layer's projection from the persisted intent and the current
  *  policy inputs (focus, map zoom). Read-only. */
-const projectLayer = (ui: LayerUI, layerInfo: LayerRecord): Projection => {
+const projectLayer = (ui: LayerUi, layerInfo: LayerRecord): Projection => {
   const id = layerInfo.id;
   // The author's default is the CONFIG `data[].isShown` fact, seeded into
   // author-default overrides at attach time (initial layers) or

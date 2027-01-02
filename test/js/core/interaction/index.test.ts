@@ -27,11 +27,11 @@ describe("InteractionManager", () => {
   it("register returns a cleanup function", async () => {
     const { ensureInteraction } = await import("#core/interaction/index.js");
     const map = makeMap();
-    const cleanup = ensureInteraction(map).register("Test", [
+    const dispose = ensureInteraction(map).register("Test", [
       { key: "Escape", handler: vi.fn() },
     ]);
-    expect(typeof cleanup).toBe("function");
-    cleanup();
+    expect(typeof dispose).toBe("function");
+    dispose();
   });
 
   it("element-level shortcut fires on matching keydown", async () => {

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { panelContentHTML } from "#control/HeatmapControl/template.js";
+import { panelContentHtml } from "#control/HeatmapControl/template.js";
 
-describe("panelContentHTML", () => {
+describe("panelContentHtml", () => {
   beforeEach(() => {
     vi.stubGlobal("CONFIG", { name: "HeatmapControl" });
   });
@@ -27,7 +27,7 @@ describe("panelContentHTML", () => {
   };
 
   it("returns a string containing the heatmap panel structure", () => {
-    const html = panelContentHTML(translate);
+    const html = panelContentHtml(translate);
     expect(typeof html).toBe("string");
 
     // Section containers
@@ -46,7 +46,7 @@ describe("panelContentHTML", () => {
   });
 
   it("includes the template-owned data-heatmap-* query targets", () => {
-    const html = panelContentHTML(translate);
+    const html = panelContentHtml(translate);
     const expectedAttrs = [
       "data-heatmap-layer",
       "data-heatmap-extra-body",
@@ -60,7 +60,7 @@ describe("panelContentHTML", () => {
   });
 
   it("leaves the shared classification rows to the ramp-rows mount", () => {
-    const html = panelContentHTML(translate);
+    const html = panelContentHtml(translate);
     // Field / Classes / Scheme are ui/rampForm primitives mounted by ui.ts.
     // The template keeps their host only, so the markup cannot be duplicated.
     for (const attr of [
@@ -77,7 +77,7 @@ describe("panelContentHTML", () => {
   });
 
   it("includes translated form labels for its own rows", () => {
-    const html = panelContentHTML(translate);
+    const html = panelContentHtml(translate);
     expect(html).toContain("Layer");
     expect(html).toContain("Method");
     expect(html).toContain("Clear");
@@ -88,14 +88,14 @@ describe("panelContentHTML", () => {
   });
 
   it("includes translated action button text", () => {
-    const html = panelContentHTML(translate);
+    const html = panelContentHtml(translate);
     expect(html).toContain("Clear");
     // Live-updating controls mean there is no confirm/OK action to translate.
     expect(html).not.toContain("OK");
   });
 
   it("includes aggregation method options", () => {
-    const html = panelContentHTML(translate);
+    const html = panelContentHtml(translate);
     expect(html).toContain('value="count"');
     expect(html).toContain('value="sum"');
     expect(html).toContain('value="avg"');
@@ -109,7 +109,7 @@ describe("panelContentHTML", () => {
   });
 
   it("does not duplicate the classification controls markup", () => {
-    const html = panelContentHTML(translate);
+    const html = panelContentHtml(translate);
     // Option lists (method order, 2-9 class counts) and the scheme trigger are
     // built once by ui/rampForm and mounted by ui.ts.
     expect(html).not.toContain('value="jenks"');
@@ -119,12 +119,12 @@ describe("panelContentHTML", () => {
   });
 
   it("includes section divider", () => {
-    const html = panelContentHTML(translate);
+    const html = panelContentHtml(translate);
     expect(html).toContain("foliplus-section-divider");
   });
 
   it("includes action button row (clear only — the panel is live-updating)", () => {
-    const html = panelContentHTML(translate);
+    const html = panelContentHtml(translate);
     expect(html).toContain("foliplus-heatmap-btn-row");
     expect(html).toContain("foliplus-heatmap-btn-clear");
     expect(html).not.toContain("foliplus-heatmap-btn-confirm");
@@ -132,17 +132,17 @@ describe("panelContentHTML", () => {
   });
 
   it("extra body uses shared foliplus-hidden class by default", () => {
-    const html = panelContentHTML(translate);
+    const html = panelContentHtml(translate);
     expect(html).toContain("data-heatmap-extra-body>");
     expect(html).toMatch(/foliplus-heatmap-extra-body\s+foliplus-hidden/);
   });
 
   it("mounts the shared rows inside the style-rows block", () => {
-    const html = panelContentHTML(translate);
+    const html = panelContentHtml(translate);
     expect(html).toMatch(/foliplus-heatmap-section-block"\s+data-heatmap-ramp-rows/);
   });
   it("clear button carries panel-btn and the heatmap clear hook on one element", () => {
-    const html = panelContentHTML(translate);
+    const html = panelContentHtml(translate);
     const doc = new DOMParser().parseFromString(html, "text/html");
     const btn = doc.querySelector("button[data-heatmap-btn-clear]");
     expect(btn).not.toBeNull();
@@ -156,7 +156,7 @@ describe("panelContentHTML", () => {
     // reads the shared chrome from vocabulary constants; the Python rendering
     // test cannot see through those constants without pinning JS internals.
     const dom = new DOMParser().parseFromString(
-      panelContentHTML(translate),
+      panelContentHtml(translate),
       "text/html",
     );
     const rows = Array.from(dom.querySelectorAll(".foliplus-form-row"));

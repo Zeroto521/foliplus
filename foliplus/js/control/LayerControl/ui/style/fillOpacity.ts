@@ -7,7 +7,7 @@
 // same intent without importing fill.ts — fill.ts imports both of those
 // modules, so importing back would close a cycle (import-x/no-cycle maxDepth 10).
 import { INTENT, getIntent } from "../intent.js";
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import { writeDimension } from "./styleDimensionWriter.js";
 import { DIM } from "#core/layer/index.js";
 import { withUnit } from "#platform/format.js";
@@ -26,7 +26,7 @@ const VISIBLE_FILL_OPACITY = 0.2;
  *  storage and setStyle. Called from `bindLiveNumber` on the opacity input.
  *  Writes only the `opacity` patch on DIM.FILL — never FILL_MODE — so an
  *  opacity-only override keeps the #953 invariant (the mode stays ORIGINAL). */
-const commitFillOpacity = (ui: LayerUI, layerId: string, pct: number): void => {
+const commitFillOpacity = (ui: LayerUi, layerId: string, pct: number): void => {
   const opacity = clamp(pct / 100, 0, 1);
   if (getIntent(ui, layerId, INTENT.FILL_OPACITY) === opacity) return;
   writeDimension(DIM.FILL, ui, layerId, { opacity });
@@ -39,7 +39,7 @@ const commitFillOpacity = (ui: LayerUI, layerId: string, pct: number): void => {
  *  stored override, else the authored base, else the 0.2 Leaflet default the
  *  solid row already displays. */
 const buildFillOpacityInput = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   base: { fillOpacity?: number | null } = {},
 ): HTMLElement => {
