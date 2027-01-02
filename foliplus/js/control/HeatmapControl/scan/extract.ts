@@ -61,6 +61,22 @@ const scanMapLayers = (m: HeatmapManager) => {
   }
 };
 
+/** Drop a selection the current scan does not offer, returning the dropped id
+ *  (or null when the selection is still valid). A persisted record can name a
+ *  layer deleted while this control was not mounted; keeping the ghost id
+ *  would make the panel read an empty field list for it — rewriting the
+ *  aggregation to COUNT and writing it back — and register a filter host under
+ *  a source the scan never found. One predicate serves both callers: the panel
+ *  rebuild after a scan and the membership-change departure branch. */
+const reconcileSelection = (m: HeatmapManager): string | null => {
+  const selected = m.selectedLayerId;
+  if (!selected || m.pointLayers.some(pointLayer => pointLayer.id === selected)) {
+    return null;
+  }
+  m.selectedLayerId = null;
+  return selected;
+};
+
 const collectFields = (m: HeatmapManager, layers: Array<{ id: string }>) => {
   const fields: string[] = [];
   const seen = new Set<string>();
@@ -238,6 +254,7 @@ const warnDeclaration = (m: HeatmapManager, kind: "layer" | "field", name: strin
 
 const EXTRACT_METHODS = {
   scanMapLayers,
+  reconcileSelection,
   collectFields,
   getSelectedPoints,
   getPointValue,

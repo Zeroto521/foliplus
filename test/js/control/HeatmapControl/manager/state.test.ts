@@ -1,6 +1,14 @@
 // Unit tests for HeatmapControl/state — the state mixin methods.
 import { asDouble, asInvalidInput } from "#test/fixture.js";
-import { fsGet, fsOwned, fsRestore, makeManager } from "../fixture.js";
+import {
+  fsGet,
+  fsOwned,
+  fsRestore,
+  makeConfig,
+  makeManager,
+  stubFeatures,
+  stubPointLayers,
+} from "../fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { layerDocKeyOf } from "#core/layer/index.js";
 import { CLASS_COUNT, METHOD } from "#core/value/index.js";
@@ -126,6 +134,37 @@ describe("HeatmapManager — source meta for the attrs panel", () => {
 });
 
 describe("resetState — CONTRACT fields", () => {
+  it("clears the points cache so a re-selected source rebuilds from live data", () => {
+    // Clear resets the snapshot pair but used to leave cache.points behind:
+    // re-selecting the same source then hit the points cache and returned
+    // early, leaving the snapshot null and the filter row dead. The points
+    // cache is part of the same derived state and must drop with it.
+    const m = makeManager();
+    stubPointLayers([{ id: "layer1", name: "P", extent: [] }]);
+    stubFeatures([{ lat: 1, lng: 2, properties: { value: 1 } }]);
+    m.scanMapLayers();
+    m.selectedLayerId = "layer1";
+    m.agg = CONST.AGG.COUNT;
+    m.field = "";
+    expect(m.getSelectedPoints()).toHaveLength(1);
+    expect(m.cache.points).not.toBeNull();
+    expect(m.cache.snapshot).not.toBeNull();
+
+    m.resetState(makeConfig({ agg: CONST.AGG.COUNT }));
+
+    expect(m.cache.points).toBeNull();
+    expect(m.cache.snapshot).toBeNull();
+
+    // The source data moved while the selection was cleared; re-selecting the
+    // same source must walk the live layer, not answer from the pre-Clear cache.
+    stubFeatures([{ lat: 3, lng: 4, properties: { value: 1 } }]);
+    m.selectedLayerId = "layer1";
+    const pts = m.getSelectedPoints();
+    expect(pts).toHaveLength(1);
+    expect(pts[0]).toMatchObject({ lat: 3, lng: 4 });
+    expect(m.cache.snapshot).not.toBeNull();
+  });
+
   it("reads the declared config fields directly (no library default)", () => {
     const m = makeManager();
     m.agg = CONST.AGG.SUM;

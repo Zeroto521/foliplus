@@ -3,6 +3,7 @@ import type { HeatmapManager } from "../manager/index.js";
 import {
   FILTER_HOST_CONTRACT_VERSION,
   FILTER_KIND,
+  FILTER_OP,
   FILTER_SOURCE,
   LAYER_COMMAND,
   type LayerFilter,
@@ -161,6 +162,35 @@ const warnDeclaredFilter = (m: HeatmapManager, reason: string) => {
   m.log.warn("declared filter ignored:", reason);
 };
 
+/** The literals a declared atom compares against that fall outside the field
+ *  extent. The range form is tested by intersection — a band that only partly
+ *  overlaps the extent is clamped into it by the normalizer below — while the
+ *  scalar and set forms name exact values, so a literal the data never holds
+ *  is a declaration written against other data: an out-of-extent `eq` or `in`
+ *  keeps zero points and would hide the whole layer. One list feeds both the
+ *  guard and its report.
+ *
+ *  The declaration reader (parsePersistedFilter) has already normalized the
+ *  AST: a between atom carries `range` and an in atom carries `values`, so
+ *  the literals the op reads are always present here. */
+const declaredLiteralsOutside = (
+  declared: Extract<LayerFilter, { readonly kind: typeof FILTER_KIND.ATOM }>,
+  bounds: readonly [number, number],
+): number[] => {
+  const [lo0, hi0] = bounds;
+  const isOutside = (value: number): boolean => value < lo0 || value > hi0;
+  if (declared.op === FILTER_OP.BETWEEN) {
+    const [lo, hi] = declared.range!;
+    return hi < lo0 || lo > hi0 ? [lo, hi] : [];
+  }
+  if (declared.op === FILTER_OP.IN) {
+    return declared.values!.filter(isOutside);
+  }
+  // eq / ne: one scalar literal.
+  const value = declared.value!;
+  return isOutside(value) ? [value] : [];
+};
+
 /** Seed the Python-declared filter as the starting condition.
  *
  *  Called from the layer-list build once the source is settled and before
@@ -238,18 +268,16 @@ const seedDeclaredFilter = (m: HeatmapManager) => {
     m.warnDeclaredFilter(`"${field}" has no usable extent`);
     return;
   }
-  // A range that does not intersect the extent can never keep a point;
-  // normalizing it would collapse it onto one bound and silently hide the
-  // data. Report it and start unfiltered — "declared" must never mean
-  // "filtered to empty".
-  if (declared.range) {
-    const [lo, hi] = declared.range;
-    if (hi < bounds[0] || lo > bounds[1]) {
-      m.warnDeclaredFilter(
-        `[${lo}, ${hi}] is outside "${field}"'s extent [${bounds[0]}, ${bounds[1]}]`,
-      );
-      return;
-    }
+  // A literal the data never holds cannot keep a point (a band that misses the
+  // extent, an out-of-extent eq/in) and would silently hide the layer. Report
+  // it once and start unfiltered — "declared" must never mean "filtered to
+  // empty".
+  const outside = declaredLiteralsOutside(declared, bounds);
+  if (outside.length > 0) {
+    m.warnDeclaredFilter(
+      `[${outside.join(", ")}] is outside "${field}"'s extent [${bounds[0]}, ${bounds[1]}]`,
+    );
+    return;
   }
   const next = normalizeFilter(declared, snapshot);
   // Undefined here means the declaration covers the whole extent: the same

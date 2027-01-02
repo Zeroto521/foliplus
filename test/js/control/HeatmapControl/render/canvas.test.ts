@@ -625,6 +625,30 @@ describe("onOpacity callback (R11 redraw branch)", () => {
 });
 
 describe("redrawHeatmap — preserveCss branch", () => {
+  it("leaves both opacity carriers untouched when the context is missing", () => {
+    // The early return must happen BEFORE the carrier handoff: there is no
+    // draw pass to restore after, so clearing CSS opacity or flattening
+    // layerAlpha to 1 would silently drop the opacity the user set.
+    const m = makeManager();
+    const canvas = document.createElement("canvas");
+    m.overlay = {
+      canvas,
+      context: null,
+      register: vi.fn(),
+      unregister: vi.fn(),
+      setVisible: vi.fn(),
+      hooks: { before: [], after: [] },
+    };
+    m.cache.features = [];
+    canvas.style.opacity = "0.5";
+    setLayerAlpha(canvas, 0.5);
+
+    m.redrawHeatmap();
+
+    expect(canvas.style.opacity).toBe("0.5");
+    expect(getLayerAlpha(canvas)).toBeCloseTo(0.5);
+  });
+
   it("keeps CSS and restores layerAlpha when both carriers are set", () => {
     const m = makeManager();
     const canvas = document.createElement("canvas");

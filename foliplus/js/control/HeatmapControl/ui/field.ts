@@ -8,6 +8,10 @@ import { PANEL_CLASS, dropdownOf, writeSelectValue } from "#ui/index.js";
 
 const buildLayerListItems = (ctrl: HeatmapControlUI, sel: HTMLSelectElement) => {
   ctrl.mgr.scanMapLayers();
+  // A restored record can name a layer the scan no longer offers; drop it
+  // before the field list, the declared-filter seed or the meta publish read
+  // the selection.
+  ctrl.mgr.reconcileSelection();
   // The source list is the scanned layers that actually yield consumable
   // points (m.pointLayers, each with its consumable-point count). It is not
   // restricted to layers whose panel type icon is "point": a mixed layer with

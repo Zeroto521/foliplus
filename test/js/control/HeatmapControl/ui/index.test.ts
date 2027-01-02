@@ -4,7 +4,13 @@
 // therefore prove both the behavior and the per-instance CONFIG injection.
 import { flushMacrotask } from "#test/helper/flush.js";
 import { repoPath } from "#test/path.js";
-import { makeConfig, makeCtrl, makeManager, stubFeatures } from "../fixture.js";
+import {
+  fsSources,
+  makeConfig,
+  makeCtrl,
+  makeManager,
+  stubFeatures,
+} from "../fixture.js";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -1012,6 +1018,53 @@ describe("bindControls — saved-config restore", () => {
     expect(m.scheme).toBe("Blues");
     expect(m.numClasses).toBe(4);
     expect(m.agg).toBe(CONST.AGG.SUM);
+  });
+});
+
+describe("bindControls — ghost restored selection", () => {
+  it("drops a restored layerId the scan no longer offers", () => {
+    // The saved record names a layer that was deleted while the heatmap was
+    // not mounted. Keeping the ghost id makes the rebuild read an empty field
+    // list for it — rewriting the aggregation to COUNT and writing it
+    // back — and registers a filter host under a source the scan never found.
+    window.localStorage.setItem(
+      CONST.STORAGE.KEY,
+      JSON.stringify({
+        version: CONST.RECORD_VERSION,
+        data: { layerId: "ghost", agg: CONST.AGG.SUM, scheme: "Blues", numClasses: 4 },
+      }),
+    );
+    const m = makeManager();
+    m.pointLayers = [{ id: "real", name: "Real", extent: [], count: 2 }];
+    const ctrl = makeCtrl(m, makeConfig());
+    const panel = document.createElement("div");
+    bindControls(ctrl, panel);
+    expect(m.selectedLayerId).toBe("ghost");
+    expect(m.agg).toBe(CONST.AGG.SUM);
+
+    const save = vi.spyOn(m, "saveConfig");
+    const stored = window.localStorage.getItem(CONST.STORAGE.KEY);
+    // scanMapLayers is a no-op here (see the sibling describe blocks): the
+    // seeded pointLayers are the scan result.
+    vi.spyOn(HeatmapManager.prototype, "scanMapLayers").mockImplementation(() => {});
+    rebuildLayerDropdown(ctrl);
+
+    expect(m.selectedLayerId).toBeNull();
+    expect(m.agg).toBe(CONST.AGG.SUM);
+    expect(save).not.toHaveBeenCalled();
+    expect(window.localStorage.getItem(CONST.STORAGE.KEY)).toBe(stored);
+    expect(fsSources(m, m.layerId)).toEqual([]);
+  });
+
+  it("keeps a restored selection the scan still offers", () => {
+    const m = makeManager();
+    m.pointLayers = [{ id: "real", name: "Real", extent: [], count: 2 }];
+    m.selectedLayerId = "real";
+    const ctrl = makeCtrl(m, makeConfig());
+    vi.spyOn(HeatmapManager.prototype, "scanMapLayers").mockImplementation(() => {});
+    rebuildLayerDropdown(ctrl);
+
+    expect(m.selectedLayerId).toBe("real");
   });
 });
 

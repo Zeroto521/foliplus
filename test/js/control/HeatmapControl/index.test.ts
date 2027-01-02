@@ -30,6 +30,8 @@ type CapturedControl = {
   log: { warn: (...args: unknown[]) => void };
   manager: unknown;
   mgr: unknown;
+  timers: { isDisposed: boolean };
+  startScan: () => void;
   destroy: () => void;
 };
 
@@ -204,6 +206,44 @@ describe("HeatmapControl entry — half-initialised manager", () => {
     ctrl.destroy();
     expect(initSpy).toHaveBeenCalledTimes(1);
     expect(ctrl.manager).toBeNull();
+  });
+
+  it("re-add installs a fresh timer owner so the settle scan still runs", async () => {
+    // destroy() disposes the timer owner, and a disposed owner drops every
+    // late schedule. buildDom() calls startScan() on each add, so the re-add
+    // must install a new owner before initScan schedules the settle pass —
+    // otherwise a removed-then-added control never runs its final scan.
+    vi.useFakeTimers();
+    try {
+      // The entry setup installed the real per-map HintManager; spy on its
+      // `set` so the settle pass is observable without building hint DOM.
+      const hintSet = vi
+        .spyOn(
+          asDouble<{ set: (...args: unknown[]) => void }>(mockMap.foliplus.hint),
+          "set",
+        )
+        .mockImplementation(() => {});
+      const before = ctrl.timers;
+      ctrl.destroy();
+      expect(before.isDisposed).toBe(true);
+
+      ctrl.startScan();
+      expect(ctrl.timers).not.toBe(before);
+      expect(ctrl.timers.isDisposed).toBe(false);
+
+      await vi.advanceTimersByTimeAsync(0);
+      // The settle pass ran and reported the empty map (no point layers on the
+      // mock map, no mounted LayerControl).
+      expect(hintSet).toHaveBeenCalledTimes(1);
+      expect(hintSet).toHaveBeenCalledWith(
+        "HeatmapControl",
+        "",
+        "HeatmapControl.no_layercontrol",
+        { duration: 4000 },
+      );
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("keeps the manager reachable when init() throws, so destroy() releases it", () => {
