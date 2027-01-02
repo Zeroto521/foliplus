@@ -368,6 +368,7 @@
   "core/overlay/panelRank",
   "core/overlay/pressInside",
   "core/perMap",
+  "core/persistence/adapter",
   "core/persistence/kernel",
   "core/persistence/queue",
   "core/persistence/record",

@@ -116,7 +116,10 @@ import {
 import * as CONST from "#control/LayerControl/const.js";
 import { readDeclaredBorder } from "#control/LayerControl/declared/index.js";
 import { intentKeysOf } from "#control/LayerControl/domain/dimensionVocabulary.js";
-import type { StyleWriteContext } from "#control/LayerControl/type.js";
+import {
+  CONTENT_CHANGE_KIND,
+  type StyleWriteContext,
+} from "#control/LayerControl/type.js";
 
 /** Shared border-row shell. Two callers — the vector `buildBorderRow`
  *  (which supplies `setStyle` chrome + hooks) and the delegated drawer's
@@ -1402,7 +1405,7 @@ const BORDER_DIMENSION = defineDimension<{
    *  through the same coalesced walk an edit takes. The when-gate mirrors
    *  applyBorderToLayer's own bail, before any scheduler box is allocated. */
   contentChange: {
-    kind: "frame",
+    kind: CONTENT_CHANGE_KIND.FRAME,
     face: FACE.STROKE,
     when: (ui, layerId) =>
       getIntent(ui, layerId, INTENT.BORDER_COLOR) !== undefined ||

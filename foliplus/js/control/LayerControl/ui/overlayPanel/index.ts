@@ -21,12 +21,12 @@ import {
   closeMoreMenu,
   openMoreMenu,
 } from "./menu.js";
-import { type OpenSurface, readSurface } from "./openSurface.js";
+import { type OpenSurface, SURFACE_KIND, readSurface } from "./openSurface.js";
 import { finishRename, renameLayer } from "./rename.js";
 import type { PanelController } from "#control/LayerControl/ui/panelController.js";
 
-type MenuSurface = Extract<OpenSurface, { kind: "menu" }>;
-type AttrsSurface = Extract<OpenSurface, { kind: "attrs" }>;
+type MenuSurface = Extract<OpenSurface, { kind: typeof SURFACE_KIND.MENU }>;
+type AttrsSurface = Extract<OpenSurface, { kind: typeof SURFACE_KIND.ATTRS }>;
 
 /** Floating-surface state. `surface` is the single source for "which surface
  *  is open"; the `active*` / `stylePanelLayerId` getters below are read-only
@@ -43,40 +43,40 @@ class OverlayPanel {
   /** Currently visible overflow menu, or null. Projection of `surface`. */
   get activeMenu(): MenuSurface | null {
     const open = this.surface;
-    return open?.kind === "menu" ? open : null;
+    return open?.kind === SURFACE_KIND.MENU ? open : null;
   }
 
   /** Currently visible attributes panel, or null. Projection of `surface`. */
   get activeAttrsPanel(): AttrsSurface | null {
     const open = this.surface;
-    return open?.kind === "attrs" ? open : null;
+    return open?.kind === SURFACE_KIND.ATTRS ? open : null;
   }
 
   /** Currently visible filter panel, or null. Projection of `surface`. */
   get activeFilterPanel(): FilterPanelState | null {
     const open = this.surface;
-    return open?.kind === "filter" ? open.state : null;
+    return open?.kind === SURFACE_KIND.FILTER ? open.state : null;
   }
 
   /** Layer id whose label is currently an inline rename input, or null. A
    *  folder rename has no layer id — the row below is the shared handle. */
   get activeRenameId(): string | null {
     const open = this.surface;
-    return open?.kind === "rename" ? open.layerId : null;
+    return open?.kind === SURFACE_KIND.RENAME ? open.layerId : null;
   }
 
   /** The row whose label is currently an inline rename input, or null. Both
    *  rename kinds (layer and folder) set it, so one teardown serves both. */
   get activeRenameRow(): HTMLElement | null {
     const open = this.surface;
-    return open?.kind === "rename" ? open.row : null;
+    return open?.kind === SURFACE_KIND.RENAME ? open.row : null;
   }
 
   /** Layer id whose label style panel is open, or null. Projection of
    *  `surface`; the live element and its controller are resources below. */
   get stylePanelLayerId(): string | null {
     const open = this.surface;
-    return open?.kind === "style" ? open.layerId : null;
+    return open?.kind === SURFACE_KIND.STYLE ? open.layerId : null;
   }
 
   /** Unregister for the overflow menu's registry entry (installed while open). */

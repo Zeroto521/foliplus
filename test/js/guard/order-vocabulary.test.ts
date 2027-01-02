@@ -157,42 +157,42 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/style/originalDetail.ts",
-    nearLine: 197,
+    nearLine: 198,
     lineAnchor: '{ role: "group" },',
     contextAnchor: 'CONST.CLASSES.STYLE_FILL_ORIGINAL_METHOD, { role: "group" },',
     reason: 'ARIA role="group" (DOM accessibility), not the order kind',
   },
   {
     rel: "LayerControl/ui/style/originalDetail.ts",
-    nearLine: 214,
+    nearLine: 216,
     lineAnchor: '{ role: "group" },',
     contextAnchor: 'CONST.CLASSES.STYLE_FILL_ORIGINAL_COUNT, { role: "group" },',
     reason: 'ARIA role="group" (DOM accessibility), not the order kind',
   },
   {
     rel: "LayerControl/ui/style/index.ts",
-    nearLine: 457,
+    nearLine: 458,
     lineAnchor: 'owner: "layer",',
     contextAnchor: 'const controller: PanelController = createPanel({ owner: "layer",',
     reason: 'createPanel owner:"layer" — UI panel owner tag, not the order kind',
   },
   {
     rel: "LayerControl/ui/overlayPanel/attr.ts",
-    nearLine: 281,
+    nearLine: 288,
     lineAnchor: 'owner: "layer",',
     contextAnchor: "const controller: PanelController = createPanel({",
     reason: 'createPanel owner:"layer" — UI panel owner tag',
   },
   {
     rel: "LayerControl/ui/overlayPanel/filter.ts",
-    nearLine: 536,
+    nearLine: 552,
     lineAnchor: 'owner: "layer",',
     contextAnchor: 'owner: "layer",',
     reason: 'createPanel owner:"layer" — UI panel owner tag',
   },
   {
     rel: "LayerControl/ui/overlayPanel/menu.ts",
-    nearLine: 201,
+    nearLine: 209,
     lineAnchor: 'owner: "layer",',
     contextAnchor: 'const controller: PanelController = createPanel({ owner: "layer",',
     reason: 'createPanel owner:"layer" — UI panel owner tag',
@@ -883,7 +883,7 @@ describe("node-record membership tests use own keys", () => {
   // to platform/math.ts, so the two moves net zero; main's
   // core/leaflet/tileSnap.ts and core/leaflet/tileSnapClassName.ts are the two
   // modules that bring the merged tree to 488 production TS files.
-  const PRODUCTION_FILES = 488;
+  const PRODUCTION_FILES = 489;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };
   /** Reviewed prototype-chain reads: capability probes. Keyed by file + exact

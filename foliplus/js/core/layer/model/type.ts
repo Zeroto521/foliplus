@@ -477,9 +477,17 @@ type LayerDimKey = (typeof DIM)[keyof typeof DIM];
  *  pair such as area / area_ha) cannot be told apart by any color check: the
  *  first caption in render order keeps the scale, and the second layer ships
  *  its colors without a field. */
+/** The two author-scale shapes. The table is the only source of the strings:
+ *  the record union indexes it and every consumer compares against its
+ *  members. Python `_spec.py` keeps the same Literal set (twin-literal-sync). */
+const FILL_SCALE_KIND = {
+  CONTINUOUS: "continuous",
+  STEPPED: "stepped",
+} as const;
+
 interface FillAuthorScale {
   /** A continuous ``LinearColormap``, or a classified ``StepColormap``. */
-  kind: "continuous" | "stepped";
+  kind: typeof FILL_SCALE_KIND.CONTINUOUS | typeof FILL_SCALE_KIND.STEPPED;
   /** The column the caption names. A paired scale always carries it (a scale
    *  is only shipped when its caption is a property of the layer); the
    *  optional shape keeps a hand-built record safe, and the panel then draws
@@ -648,6 +656,7 @@ interface LabelAwareLayer extends Leaflet.Layer {
   isLabel?: boolean;
 }
 
+export { FILL_SCALE_KIND };
 export type {
   PaneRole,
   LayerStylePatch,

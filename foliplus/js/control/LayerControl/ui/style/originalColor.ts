@@ -25,6 +25,7 @@
 // Colors are kept verbatim — an explore layer's `missing_kwds` can put a CSS
 // keyword such as `lightgrey` among hex stops, and rewriting it to a hex we
 // guessed would paint something the author did not declare.
+import { FILL_SCALE_KIND } from "#core/layer/index.js";
 import type { LayerData } from "#foliplus/config-schema.js";
 import { parseColorAlpha } from "#platform/color.js";
 
@@ -220,7 +221,7 @@ const originalGradient = (stops: readonly string[], scale?: OriginalScale): stri
       return ramp(sample(byLightness(colors), MAX_STOPS));
     }
     const sampled = sample(colors, MAX_STOPS);
-    return scale.kind === "stepped" ? bands(sampled) : ramp(sampled);
+    return scale.kind === FILL_SCALE_KIND.STEPPED ? bands(sampled) : ramp(sampled);
   }
   return ramp(sample(categorical(colors), MAX_STOPS));
 };

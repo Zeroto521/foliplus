@@ -746,6 +746,34 @@ const TWIN_SUBJECTS: TwinSubject[] = [
     ],
   },
   {
+    name: "fill scale kinds",
+    reason:
+      "the Python AuthorScale Literal and the JS FILL_SCALE_KIND table name the same author-scale shapes",
+    py: {
+      file: PY_SPEC,
+      locator: /kind:\s*Literal\[([^\]]+)\]/,
+    },
+    js: {
+      file: "foliplus/js/core/layer/model/type.ts",
+      locator: /const FILL_SCALE_KIND = \{([^}]+)\} as const;/,
+    },
+    compare: (py, js) => {
+      assertCrossLangLiteral(
+        JSON.stringify(pyLiteralWords(py)),
+        JSON.stringify(jsObjectValues(js)),
+        "fill scale kinds",
+      );
+    },
+    extras: [
+      {
+        name: "keeps the two author-scale kinds",
+        run: py => {
+          expect(pyLiteralWords(py)).toEqual(["continuous", "stepped"]);
+        },
+      },
+    ],
+  },
+  {
     name: "heatmap aggregation words",
     reason:
       "the Python Heatmap AGG literal and the JS AGG table name the same aggregates",

@@ -55,7 +55,7 @@ describe("PaneLedger", () => {
   describe("release", () => {
     it("answers absent for a name that was never claimed", () => {
       expect(ledger.retire("foliplus-pane-a", "surface-a")).toEqual({
-        status: "absent",
+        kind: "absent",
       });
       expect(ledger.size).toBe(0);
     });
@@ -64,7 +64,7 @@ describe("PaneLedger", () => {
       ledger.claim("foliplus-pane-a", "surface-a", true);
 
       expect(ledger.retire("foliplus-pane-a", "surface-b")).toEqual({
-        status: "not-owner",
+        kind: "not-owner",
       });
       expect(ledger.leasedBy("foliplus-pane-a", "surface-a")).toBe(true);
       expect(ledger.size).toBe(1);
@@ -74,7 +74,7 @@ describe("PaneLedger", () => {
       ledger.claim("foliplus-pane-a", "surface-a", true);
 
       expect(ledger.retire("foliplus-pane-a", "surface-a")).toEqual({
-        status: "released",
+        kind: "released",
         isCreated: true,
       });
       expect(ledger.get("foliplus-pane-a")).toBeUndefined();
@@ -85,7 +85,7 @@ describe("PaneLedger", () => {
       ledger.claim("foliplus-pane-a", "surface-a", false);
 
       expect(ledger.retire("foliplus-pane-a", "surface-a")).toEqual({
-        status: "released",
+        kind: "released",
         isCreated: false,
       });
     });

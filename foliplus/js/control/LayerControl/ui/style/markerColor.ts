@@ -65,6 +65,7 @@ import {
   readDeclaredMarkerColor,
   readDeclaredMarkerColorOpacity,
 } from "#control/LayerControl/declared/index.js";
+import { CONTENT_CHANGE_KIND } from "#control/LayerControl/type.js";
 
 /** The panel's FontAwesome family. A chassis write re-derives the WHOLE icon,
  *  so it must carry the same family the glyph / icon-color dimensions paint
@@ -429,7 +430,7 @@ const MARKER_COLOR_DIMENSION = defineDimension<{
   },
   reset: (ui, layerId) => resetLayerMarkerColor(ui, layerId),
   contentChange: {
-    kind: "frame",
+    kind: CONTENT_CHANGE_KIND.FRAME,
     face: FACE.MARKER_COLOR,
     when: (ui, layerId) =>
       ui.intentStore.getString(layerId, INTENT.MARKER_COLOR) !== undefined ||

@@ -15,6 +15,7 @@ const KERNEL = "core/persistence";
 
 /** The kernel's complete module set: five mechanism modules plus the barrel. */
 const KERNEL_FILES = [
+  "adapter.ts",
   "index.ts",
   "kernel.ts",
   "queue.ts",
@@ -159,12 +160,19 @@ const staleErrorAllows = (
     .filter(entry => !(sources.get(entry.file) ?? "").includes(entry.snippet))
     .map(entry => `${entry.file}: stale error allowlist entry ${entry.snippet}`);
 
-/** The LayerControl intent adapter is a projection over the kernel: it reads a
- *  stored slice into panel shape and merges a live panel change back into it.
- *  Storage, timers and flush/teardown entry points belong to core/persistence. */
-const INTENT_ADAPTER = "control/LayerControl/persistence/index.ts";
+/** The LayerControl projection adapters over the kernel: each reads a stored
+ *  slice into a caller's view and patches a live change back into it. Storage,
+ *  timers and flush/teardown entry points belong to core/persistence. */
+const PROJECTION_ADAPTERS = [
+  "control/LayerControl/persistence/index.ts",
+  "control/LayerControl/persistence/controlState.ts",
+] as const;
 
-/** Forbidden in the adapter, as [label, pattern] pairs. */
+/** The projection adapters plus the domain-agnostic factory they share: none
+ *  of them may own storage, a timer or a flush/teardown entry point. */
+const NO_IO_FILES = [...PROJECTION_ADAPTERS, "core/persistence/adapter.ts"] as const;
+
+/** Forbidden in an adapter, as [label, pattern] pairs. */
 const ADAPTER_FORBIDDEN: ReadonlyArray<readonly [string, RegExp]> = [
   ["localStorage", /\blocalStorage\b/],
   ["timer", /\bsetTimeout\b/],
@@ -175,12 +183,13 @@ const ADAPTER_FORBIDDEN: ReadonlyArray<readonly [string, RegExp]> = [
 
 /** Adapter-role violations, judged on code with comments stripped (the class
  *  doc is allowed to name what the kernel owns). */
-const adapterViolations = (sources: ReadonlyMap<string, string>): string[] => {
-  const code = codeOnly(sources.get(INTENT_ADAPTER) ?? "");
-  return ADAPTER_FORBIDDEN.flatMap(([label, pattern]) =>
-    pattern.test(code) ? [`${INTENT_ADAPTER}: ${label}`] : [],
-  );
-};
+const adapterViolations = (sources: ReadonlyMap<string, string>): string[] =>
+  NO_IO_FILES.flatMap(file => {
+    const code = codeOnly(sources.get(file) ?? "");
+    return ADAPTER_FORBIDDEN.flatMap(([label, pattern]) =>
+      pattern.test(code) ? [`${file}: ${label}`] : [],
+    );
+  });
 
 describe("persistence kernel ownership", () => {
   const sources = jsRelativeSources(process.cwd());
@@ -269,26 +278,32 @@ describe("persistence kernel ownership", () => {
     ]);
   });
 
-  it("keeps the LayerControl intent adapter a projection, not a storage owner", () => {
-    expect(sources.has(INTENT_ADAPTER), INTENT_ADAPTER).toBe(true);
+  it("keeps the LayerControl projection adapters projections, not storage owners", () => {
+    for (const file of NO_IO_FILES) {
+      expect(sources.has(file), file).toBe(true);
+    }
     expect(adapterViolations(sources)).toEqual([]);
   });
 
-  it("turns RED on storage, a timer or a flush entry point injected into the adapter", () => {
+  it("turns RED on storage, a timer or a flush entry point injected into an adapter", () => {
     const injected = new Map(sources);
-    injected.set(
-      INTENT_ADAPTER,
-      `${sources.get(INTENT_ADAPTER)}
+    for (const file of NO_IO_FILES) {
+      injected.set(
+        file,
+        `${sources.get(file)}
 window.localStorage; setTimeout(() => {}, 0); Storage.loadRecord("k");
 function flushAll() {}
 function destroy() {}`,
+      );
+    }
+    expect(adapterViolations(injected)).toEqual(
+      NO_IO_FILES.flatMap(file => [
+        `${file}: localStorage`,
+        `${file}: timer`,
+        `${file}: storage helper`,
+        `${file}: flush entry`,
+        `${file}: destroy entry`,
+      ]),
     );
-    expect(adapterViolations(injected)).toEqual([
-      `${INTENT_ADAPTER}: localStorage`,
-      `${INTENT_ADAPTER}: timer`,
-      `${INTENT_ADAPTER}: storage helper`,
-      `${INTENT_ADAPTER}: flush entry`,
-      `${INTENT_ADAPTER}: destroy entry`,
-    ]);
   });
 });

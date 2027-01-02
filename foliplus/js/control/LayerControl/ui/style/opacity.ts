@@ -29,6 +29,7 @@ import { dom } from "#platform/dom.js";
 import { clamp } from "#platform/math.js";
 import { PANEL_CLASS, Slider, sliderOf } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
+import { CONTENT_CHANGE_KIND } from "#control/LayerControl/type.js";
 
 /** Whether the layer's surface can honestly carry an opacity write. Layers with
  *  opacity: "none" (e.g. MarkerCluster, whose cluster icons live in a shared
@@ -184,7 +185,7 @@ const OPACITY_DIMENSION = defineDimension<number>({
   /** No registry replay: the hub's projection block above already re-applies
    *  a stored opacity to newly-finalized geometry, and its delta is the
    *  notify's payload — it cannot ride the frame loop. */
-  contentChange: { kind: "none" },
+  contentChange: { kind: CONTENT_CHANGE_KIND.NONE },
 });
 
 export { OPACITY_DIMENSION, resetLayerOpacity };

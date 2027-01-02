@@ -10,6 +10,15 @@
 import { folderFoldKey, readFolderFold, readRoleFold } from "../fold/index.js";
 import type { ControlStatePersistence } from "../persistence/controlState.js";
 
+/** The three ui-preference write discriminants. The table is the only source of
+ *  these strings: the union's `kind` members index it and the dispatch below
+ *  switches on its members, so callers cannot carry a second literal copy. */
+const UI_PREFERENCE_WRITE_KIND = {
+  FOLD: "fold",
+  PRUNE_FOLDERS: "pruneFolders",
+  IS_PANEL_OPEN: "isPanelOpen",
+} as const;
+
 /** The two fold maps a fold write mutates. ListPanel satisfies it. */
 type FoldMaps = {
   readonly foldedRoles: Record<string, boolean>;
@@ -22,15 +31,21 @@ type FoldMaps = {
  *  the same entry. */
 type UiPreferenceWrite =
   | {
-      readonly kind: "fold";
+      readonly kind: typeof UI_PREFERENCE_WRITE_KIND.FOLD;
       readonly listPanel: FoldMaps;
       readonly role?: string;
       readonly folder?: { readonly role: string; readonly name: string };
       /** Explicit opinion; omitted flips the effective state (the toggle). */
       readonly isFolded?: boolean;
     }
-  | { readonly kind: "pruneFolders"; readonly folders: Record<string, boolean> }
-  | { readonly kind: "isPanelOpen"; readonly value: boolean };
+  | {
+      readonly kind: typeof UI_PREFERENCE_WRITE_KIND.PRUNE_FOLDERS;
+      readonly folders: Record<string, boolean>;
+    }
+  | {
+      readonly kind: typeof UI_PREFERENCE_WRITE_KIND.IS_PANEL_OPEN;
+      readonly value: boolean;
+    };
 
 /** The one ui-domain write entry. */
 const writeUiPreference = (
@@ -38,7 +53,7 @@ const writeUiPreference = (
   write: UiPreferenceWrite,
 ): void => {
   switch (write.kind) {
-    case "fold": {
+    case UI_PREFERENCE_WRITE_KIND.FOLD: {
       const { listPanel } = write;
       if (write.folder) {
         const { role, name } = write.folder;
@@ -54,12 +69,12 @@ const writeUiPreference = (
       });
       return;
     }
-    case "pruneFolders":
+    case UI_PREFERENCE_WRITE_KIND.PRUNE_FOLDERS:
       controlState.schedule({ foldedFolders: () => ({ ...write.folders }) });
       return;
-    case "isPanelOpen":
+    case UI_PREFERENCE_WRITE_KIND.IS_PANEL_OPEN:
       controlState.schedule({ isPanelOpen: () => write.value });
   }
 };
 
-export { writeUiPreference };
+export { UI_PREFERENCE_WRITE_KIND, writeUiPreference };
