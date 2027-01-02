@@ -16,7 +16,7 @@ import { optimize } from "svgo";
 const SVG_RE =
   /`\s*(?:<div[^>]*>\s*<svg[\s\S]*?<\/svg>\s*<\/div>|<svg[\s\S]*?<\/svg>)\s*`/g;
 
-const compressSvg = svg => {
+const compressSvgOrNull = svg => {
   try {
     return optimize(svg, { multipass: true }).data;
   } catch {
@@ -35,11 +35,11 @@ const compressSvgStrings = code => {
     const closeTag = divMatch?.[3];
     const svgMatch = inner?.match(/<svg[\s\S]*?<\/svg>/);
     if (openTag && svgMatch) {
-      const compressed = compressSvg(svgMatch[0]);
+      const compressed = compressSvgOrNull(svgMatch[0]);
       if (compressed) return `\`${openTag}${compressed}${closeTag}\``;
       return match;
     }
-    const compressed = compressSvg(raw);
+    const compressed = compressSvgOrNull(raw);
     return compressed ? `\`${compressed}\`` : match;
   });
 };

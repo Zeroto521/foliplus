@@ -1,13 +1,13 @@
 // test/js/control/LayerControl/ui/listPanel/rowModel.fixture — read-only adapters for the pure row model.
 import type { FolderView, LayerRecord, OrderView } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import type { buildRowsModel } from "#control/LayerControl/ui/listPanel/rowModel.js";
 
 type RowsModelInput = Parameters<typeof buildRowsModel>[0];
 
 /** Read the model inputs off a live UI without touching the DOM. */
-const modelInputOf = (ui: LayerUI): RowsModelInput => ({
+const modelInputOf = (ui: LayerUi): RowsModelInput => ({
   entries: ui.c.orderView().entries,
   layers: ui.c.layers,
   folderView: ui.c.folderView as FolderView,

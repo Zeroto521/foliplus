@@ -14,7 +14,7 @@ import { basename, resolve } from "node:path";
 import { expect, it, vi } from "vitest";
 import { ORDER_KIND, type OrderView } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { buildRowFrame } from "#control/LayerControl/ui/listPanel/rowFrame.js";
 
 const ROOT = process.cwd();
@@ -53,7 +53,7 @@ const scanCode = (src: string): string =>
 
 /** The DOM row ids for one role, in document order. Every row carries a stable
  *  order key; role headers do not, so they are outside the compared sequence. */
-const domIds = (ui: LayerUI, role: string): string[] =>
+const domIds = (ui: LayerUi, role: string): string[] =>
   Array.from(
     attachedPanel(ui).querySelectorAll<HTMLElement>(`[${CONST.DATA.ORDER_KEY}]`),
   )
@@ -67,12 +67,12 @@ const domIds = (ui: LayerUI, role: string): string[] =>
 /** The same sequence from the resolved View: an entry row, then the member rows
  *  the entry projects. Both halves come from one orderView() read, never from
  *  registry order or from a DOM sibling walk. */
-const viewIds = (ui: LayerUI, role: string): string[] =>
+const viewIds = (ui: LayerUi, role: string): string[] =>
   buildRowFrame(ui)
     .filter(row => row.role === role && !row.key.startsWith("role:"))
     .map(row => row.key);
 
-const assertRowOrder = (ui: LayerUI): void => {
+const assertRowOrder = (ui: LayerUi): void => {
   for (const role of ROLES) {
     expect(
       domIds(ui, role),

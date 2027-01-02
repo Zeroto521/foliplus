@@ -5,10 +5,10 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { LayerRegistry } from "#core/layer/index.js";
 import { createStyleQuery } from "#control/LayerControl/domain/styleQuery.js";
 import type { LabelManager } from "#control/LayerControl/label/index.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 
 type Internals = {
-  ui: LayerUI | null;
+  ui: LayerUi | null;
   layerRegistry: LayerRegistry;
   label: LabelManager;
 };

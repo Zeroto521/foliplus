@@ -4,11 +4,11 @@ import { attachedPanel } from "../fixture.js";
 import { expect } from "vitest";
 import { type LayerRole, ORDER_KIND } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 
 /** Folder/layer row tokens in DOM order. Toggle-all and role chrome rows carry
  *  no stable row key and are intentionally absent. */
-const domTokens = (ui: LayerUI): string[] =>
+const domTokens = (ui: LayerUi): string[] =>
   Array.from(attachedPanel(ui).children).flatMap(el => {
     const folderKey = el.getAttribute(CONST.DATA.FOLDER_KEY);
     if (folderKey !== null) return [`folder:${folderKey}`];
@@ -18,7 +18,7 @@ const domTokens = (ui: LayerUI): string[] =>
 
 /** The same tokens from the one View the panel reads. A folder entry is one
  *  row; its members live inside that branch, not as separate top-level rows. */
-const viewTokens = (ui: LayerUI): string[] => {
+const viewTokens = (ui: LayerUi): string[] => {
   const view = ui.c.orderView();
   return (["overlay", "base"] as const satisfies readonly LayerRole[]).flatMap(role =>
     (view.entries[role] ?? []).flatMap((entry: any) =>
@@ -32,7 +32,7 @@ const viewTokens = (ui: LayerUI): string[] => {
   );
 };
 
-const assertPanelMatchesView = (ui: LayerUI): void => {
+const assertPanelMatchesView = (ui: LayerUi): void => {
   expect(
     domTokens(ui),
     "DOM row sequence must equal the resolved View sequence",

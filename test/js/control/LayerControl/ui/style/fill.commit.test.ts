@@ -10,7 +10,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   FILL_DIMENSION,
@@ -23,10 +23,10 @@ import {
   flushStyleDimApply,
 } from "#control/LayerControl/ui/style/styleBag.js";
 
-describe("LayerUI style panel — fill color", () => {
+describe("LayerUi style panel — fill color", () => {
   let manager: LayerController;
 
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   let fillLayer: ReturnType<typeof makeFillableLayer>;
 

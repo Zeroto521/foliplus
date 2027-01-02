@@ -22,7 +22,7 @@ import { createLogger } from "#platform/log.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import { ControlStatePersistence } from "#control/LayerControl/persistence/controlState.js";
-import { LayerUI } from "#control/LayerControl/ui/index.js";
+import { LayerUi } from "#control/LayerControl/ui/index.js";
 
 // LayerControl reads its required author fields directly from CONFIG; seed the
 // generated LayerControl defaults over the shared SearchControl baseline.
@@ -31,7 +31,7 @@ beforeEach(() => {
   w.CONFIG = { ...makeConfig("LayerControl"), ...w.CONFIG };
 });
 
-/** Translator env for LayerUI constructed in tests — mirrors the identity
+/** Translator env for LayerUi constructed in tests — mirrors the identity
  *  translators the old NO_OP_ENV default provided, so `ui.translate("key")` reads
  *  `LayerControl.key` and `ui._("key")` reads `key`. */
 const SYNC_FILTER_FRAME: FrameScheduler = {
@@ -306,9 +306,9 @@ const UI_DATA_PROPS = new Set([
  *  served as-is; only the gaps are auto-stubbed. Data fields stay absent — see
  *  `UI_DATA_PROPS` — so a truthiness guard in the controller answers "there is
  *  no panel here" instead of "the panel is a function". */
-export const makeDerivedUI = (overrides: Record<string, unknown> = {}): LayerUI => {
+export const makeDerivedUI = (overrides: Record<string, unknown> = {}): LayerUi => {
   const target: Record<string, unknown> = { ...overrides };
-  return asDouble<LayerUI>(
+  return asDouble<LayerUi>(
     new Proxy(target, {
       get(t, prop: string) {
         if (prop in t) return t[prop];
@@ -515,19 +515,19 @@ const initFixture = (
     /** The persisted order-tree document, written under its own storage
      *  key before the manager is constructed. */
     seedOrderTree?: Record<string, unknown>;
-    /** Runs once the UI shell exists but before attachUI — the point where a
+    /** Runs once the UI shell exists but before attachUi — the point where a
      *  subscriber can catch the attach sweep's notify. */
-    beforeAttach?: (manager: LayerController, ui: LayerUI) => void;
-    /** Runs after attachUI but before the attach timer fires — the point
+    beforeAttach?: (manager: LayerController, ui: LayerUi) => void;
+    /** Runs after attachUi but before the attach timer fires — the point
      *  where a test can rewire the map so the init pass announces. */
-    afterAttach?: (manager: LayerController, ui: LayerUI) => void;
+    afterAttach?: (manager: LayerController, ui: LayerUi) => void;
     /** Replace the sync test frame scheduler with a controllable one. */
     filterScheduler?: FrameScheduler;
     /** Runs after the map is assembled and before LayerController binds its
      *  adapter: lets a test mount a standalone control/stub runtime first. */
     beforeController?: (map: UiTestMap) => void;
   } = {},
-): { manager: LayerController; ui: LayerUI; map: UiTestMap } => {
+): { manager: LayerController; ui: LayerUi; map: UiTestMap } => {
   window.CONFIG.name = "LayerControl";
   window.CONFIG.localeCode = "en";
   window.CONFIG.data = options.configData ?? [];
@@ -780,12 +780,12 @@ const initFixture = (
     options.filterScheduler ?? SYNC_FILTER_FRAME,
   );
   manager.enforceOrder();
-  manager.ui = new LayerUI(manager, { ...TEST_ENV, eventProducer: owner.events });
+  manager.ui = new LayerUi(manager, { ...TEST_ENV, eventProducer: owner.events });
   const ui = manager.ui!;
   options.beforeAttach?.(manager, ui);
 
   vi.useFakeTimers();
-  manager.attachUI(container);
+  manager.attachUi(container);
   options.afterAttach?.(manager, ui);
   vi.advanceTimersByTime(350);
   vi.useRealTimers();
@@ -797,18 +797,18 @@ const initFixture = (
  *  a subscriber can retire the control inside any notify — so a test that
  *  reaches into the panel says so explicitly and fails loudly when the control
  *  is gone, rather than silently reading a null. */
-const attachedPanel = (ui: LayerUI): HTMLElement => {
+const attachedPanel = (ui: LayerUi): HTMLElement => {
   const container = ui.uiContainer;
   if (!container) throw new Error("fixture: the panel is not attached");
   return container;
 };
 
-const findItem = (ui: LayerUI, id: string): HTMLElement =>
+const findItem = (ui: LayerUi, id: string): HTMLElement =>
   attachedPanel(ui).querySelector(`[${CONST.DATA.LAYER_ID}="${id}"]`) as HTMLElement;
 
 /** Resolve the overlay group's toggle-all row and its chevron, plus a live
  *  read of its child rows. */
-const attachWithGroup = (ui: LayerUI) => {
+const attachWithGroup = (ui: LayerUi) => {
   const row = attachedPanel(ui).querySelector(
     `.${CONST.CLASSES.TOGGLE_ALL}[data-role="${ROLE.OVERLAY}"]`,
   ) as HTMLElement;

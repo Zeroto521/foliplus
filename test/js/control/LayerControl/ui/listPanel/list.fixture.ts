@@ -5,11 +5,11 @@ import { ROLE } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { getNavigableItems } from "#control/LayerControl/ui/listPanel/index.js";
 
 export const makeUi = () =>
-  asDouble<LayerUI>({
+  asDouble<LayerUi>({
     intentStore: new LayerIntentStore(),
     renamedNames: {},
     c: { layerRegistry: { get: () => undefined } },
@@ -30,7 +30,7 @@ export const benchData = (overlays: number, bases: number) => [
   })),
 ];
 
-export const rowOf = (ui: LayerUI, id: string): HTMLElement =>
+export const rowOf = (ui: LayerUi, id: string): HTMLElement =>
   attachedPanel(ui).querySelector(`[${CONST.DATA.LAYER_ID}="${id}"]`) as HTMLElement;
 
 /** Whether this engine refuses `focus()` on a `display: none` subtree.
@@ -58,7 +58,7 @@ export const refusesHiddenFocus = (() => {
 })();
 
 /** Child sequence signature: layer rows by id, anchors by group. */
-export const childKeys = (ui: LayerUI) =>
+export const childKeys = (ui: LayerUi) =>
   Array.from(attachedPanel(ui).children).map(
     el =>
       el.getAttribute(CONST.DATA.LAYER_ID) ?? `role:${el.getAttribute("data-role")}`,
@@ -87,7 +87,7 @@ export const registryKeys = (manager: LayerController): string[] => {
 /** The five cursor ledgers a membership change must keep on one row: the
  *  numeric index, the FOCUSED marker, the one roving tab stop, and where
  *  DOM focus actually is. All read as row identities, not positions. */
-export const cursorLedger = (ui: LayerUI) => {
+export const cursorLedger = (ui: LayerUi) => {
   const idOf = (el: Element | null | undefined) =>
     el
       ? (el.getAttribute(CONST.DATA.LAYER_ID) ?? `role:${el.getAttribute("data-role")}`)

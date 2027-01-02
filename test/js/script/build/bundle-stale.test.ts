@@ -179,7 +179,7 @@ describe("baselineStaleProblems", () => {
   });
 });
 
-describe("readManifest (no deps.manifest seam)", () => {
+describe("readManifestOrNull (no deps.manifest seam)", () => {
   // Covers the real filesystem read path: when deps.manifest is not injected,
   // the detector reads <root>/foliplus/dist/manifest.json directly.
   it("returns the parsed manifest when the file exists and is valid JSON", () => {
@@ -189,7 +189,7 @@ describe("readManifest (no deps.manifest seam)", () => {
     const manifest = { sourceHash: "a".repeat(64), buildVersion: "1.0.0" };
     writeFileSync(join(dir, "manifest.json"), JSON.stringify(manifest), "utf-8");
     // Driven through baselineStaleProblems without deps.manifest override, so
-    // readManifest reads the real file we just wrote.
+    // readManifestOrNull reads the real file we just wrote.
     const problems = baselineStaleProblems(
       { files: { "a.min.js": 10 } },
       { "a.min.js": 10 },
@@ -215,7 +215,7 @@ describe("readManifest (no deps.manifest seam)", () => {
   });
 
   it("returns null (and is silent) when the manifest is malformed JSON", () => {
-    // A partial/interrupted build can leave a truncated manifest — readManifest
+    // A partial/interrupted build can leave a truncated manifest — readManifestOrNull
     // catches the JSON.parse throw and returns null, which the detector treats
     // as "no manifest" rather than as a hard failure.
     const root = mkTmp();

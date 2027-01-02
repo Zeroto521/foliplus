@@ -7,7 +7,7 @@ import { EVENTS, VIEW_CHANGE_HINT_KIND } from "#core/event/index.js";
 import { ensureModes } from "#core/lifecycle/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 
-describe("LayerUI menu view hints", () => {
+describe("LayerUi menu view hints", () => {
   let manager: ReturnType<typeof initFixture>["manager"];
   let ui: ReturnType<typeof initFixture>["ui"];
   let map: ReturnType<typeof initFixture>["map"];

@@ -56,7 +56,7 @@ afterEach(() => {
   // hub) alive into the next case, so a later add/remove count would start
   // from a non-zero baseline.
   for (const map of maps.splice(0)) unloadOf(map)?.();
-  for (const cleanup of cleanups.splice(0)) cleanup();
+  for (const dispose of cleanups.splice(0)) dispose();
   document.body.innerHTML = "";
   vi.restoreAllMocks();
 });

@@ -498,17 +498,17 @@ class TestPanelBrowser(LayerControlBrowserBase):
                     f"leak: {cycle}"
                 )
                 assert cycle["after"]["rendererNull"] is True, cycle
-            teardown = result["teardown"]
-            assert teardown["svgAtRemove"] == 1, (
+            after_remove = result["afterRemove"]
+            assert after_remove["svgAtRemove"] == 1, (
                 f"an in-flight focus must hold one SVG at the moment of "
-                f"removeControl: {teardown}"
+                f"removeControl: {after_remove}"
             )
-            assert teardown["svgAfterRemove"] == 0, (
+            assert after_remove["svgAfterRemove"] == 0, (
                 f"removeControl must dismiss the in-flight focus, leaving no "
-                f"leaked renderer: {teardown}"
+                f"leaked renderer: {after_remove}"
             )
-            assert teardown["svgAfterAdd"] == 0, (
-                f"addControl must not resurrect the removed renderer: {teardown}"
+            assert after_remove["svgAfterAdd"] == 0, (
+                f"addControl must not resurrect the removed renderer: {after_remove}"
             )
             assert not errors, f"JS errors: {errors}"
 

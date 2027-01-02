@@ -9,7 +9,7 @@ import type {
   SelectedPoint,
   StyleDefaults,
 } from "../type.js";
-import type { HeatmapControlUI } from "../ui/index.js";
+import type { HeatmapControlUi } from "../ui/index.js";
 import {
   createHeatmapCanvas,
   createHeatmapExtract,
@@ -105,12 +105,12 @@ class HeatmapManager {
    */
   sourceMeta: Record<string, string | number>;
   /**
-   * This manager viewed as a `HeatmapControlUI`: the UI helpers take the
+   * This manager viewed as a `HeatmapControlUi`: the UI helpers take the
    * manager and read/write sibling fields through that shape, so it is typed
    * here as the partial it actually holds (only `ctrl` at construction) rather
-   * than cast to `HeatmapControlUI` at every use site.
+   * than cast to `HeatmapControlUi` at every use site.
    */
-  declare ui: HeatmapControlUI | null;
+  declare ui: HeatmapControlUi | null;
   /** Cache of the bin map (h3 cell → point-index list) keyed by the source
    *  layer + resolution. Independent of the filter: `binPoints` is the only
    *  h3 call, so a filter change reuses the bins and only reruns the pure

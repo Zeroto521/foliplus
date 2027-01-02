@@ -1,6 +1,6 @@
 // test/js/ui/listbox/listbox.picker.fixture — picker-specific listbox factories, split from listbox.fixture to keep the shared fixture under the size ceiling.
 import { makeCell } from "../fixture.js";
-import { cleanup, mockOverlay, stubOverlay } from "./listbox.shared.fixture.js";
+import { dispose, mockOverlay, stubOverlay } from "./listbox.shared.fixture.js";
 import { vi } from "vitest";
 import {
   type Dropdown,
@@ -20,7 +20,7 @@ export const bridged = (
     nativeSelect: select,
     ...extra,
   });
-  cleanup.push(() => dropdown.destroy());
+  dispose.push(() => dropdown.destroy());
   return { select, cell, dropdown };
 };
 
@@ -93,7 +93,7 @@ export const makeRowPicker = (
       activated.push(index);
     },
   });
-  cleanup.push(() => listbox.destroy());
+  dispose.push(() => listbox.destroy());
   return { cell, trigger, listbox, activated };
 };
 

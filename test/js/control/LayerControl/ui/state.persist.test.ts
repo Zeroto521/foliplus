@@ -18,7 +18,7 @@ import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import { effectiveRoleFolded } from "#control/LayerControl/fold/index.js";
 import type { LayerOverride } from "#control/LayerControl/type.js";
-import { LayerUI } from "#control/LayerControl/ui/index.js";
+import { LayerUi } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   applyIntentState,
@@ -33,7 +33,7 @@ import {
 
 describe("ui/state intentStore and per-layer state persistence", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
   let map: any;
 
   beforeEach(() => {
@@ -54,7 +54,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // records that distinction: without it, reload would drop the id and the
     // layer would come back visible, undoing the user's last choice.
     const schedule = vi.fn();
-    const bare = asDouble<LayerUI>({
+    const bare = asDouble<LayerUi>({
       intentStore: makeStore(),
       bumpPanelVersion: vi.fn(),
       c: {
@@ -81,7 +81,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // dropping it would fall back to the author's show=False default, so the
     // unhide would only be visible for the current session.
     const schedule = vi.fn();
-    const bare = asDouble<LayerUI>({
+    const bare = asDouble<LayerUi>({
       intentStore: makeStore(
         { overlay1: { isVisible: false } },
         { overlay1: ["isVisible"] },
@@ -111,7 +111,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // back as a declaration and dropped, and the user's drag would not survive
     // a reload.
     const schedule = vi.fn();
-    const bare = asDouble<LayerUI>({
+    const bare = asDouble<LayerUi>({
       bumpPanelVersion: vi.fn(),
       intentStore: makeStore(
         { overlay1: { zoomRange: [4, 10] } },
@@ -138,7 +138,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // provenance with no live value must never be persisted -- the record cannot
     // say "the user reset this", so absence is what restores the declared value.
     const schedule = vi.fn();
-    const bare = asDouble<LayerUI>({
+    const bare = asDouble<LayerUi>({
       bumpPanelVersion: vi.fn(),
       intentStore: makeStore({}, { overlay1: ["zoomRange"] }),
       c: {
@@ -177,7 +177,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // would discard anyway. Failing closed here keeps the invariant that every
     // persisted marker has a value.
     const schedule = vi.fn();
-    const bare = asDouble<LayerUI>({
+    const bare = asDouble<LayerUi>({
       bumpPanelVersion: vi.fn(),
       intentStore: makeStore({}, { overlay1: ["opacity"] }),
       c: {
@@ -222,7 +222,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
   it("skips label configs that are not objects", () => {
     // The label config rides `layers[id].label`; a corrupt entry
     // must not seed an intent, and an id with only a bad config drops out.
-    const bare = asDouble<LayerUI>({
+    const bare = asDouble<LayerUi>({
       bumpPanelVersion: vi.fn(),
       intentStore: makeStore(),
       listPanel: { foldedRoles: {}, checkedCount: {} },
@@ -251,7 +251,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
   it("ignores an override whose stored value has the wrong type", () => {
     // Defensive read: persistence normally pairs value + provenance, but a
     // direct record (or a future writer) can declare a marker with a bad value.
-    const bare = asDouble<LayerUI>({
+    const bare = asDouble<LayerUi>({
       bumpPanelVersion: vi.fn(),
       intentStore: makeStore(),
       listPanel: { foldedRoles: {}, checkedCount: {} },
@@ -275,7 +275,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
 
   it("saveNamesState keeps only intents that carry a name", () => {
     const schedule = vi.fn();
-    const bare = asDouble<LayerUI>({
+    const bare = asDouble<LayerUi>({
       bumpPanelVersion: vi.fn(),
       intentStore: makeStore({
         a: { opacity: 0.5 },
@@ -297,7 +297,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // walks — an empty store reads as no user choice, and an intent without a
     // name simply contributes nothing to the saved names.
     const schedule = vi.fn();
-    const bare = asDouble<LayerUI>({
+    const bare = asDouble<LayerUi>({
       bumpPanelVersion: vi.fn(),
       intentStore: makeStore(),
       c: {
@@ -476,7 +476,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
 
   it("persists an opacity change together with its provenance", () => {
     const schedule = vi.fn();
-    const bare = asDouble<LayerUI>({
+    const bare = asDouble<LayerUi>({
       bumpPanelVersion: vi.fn(),
       intentStore: makeStore({ overlay1: { opacity: 0.6 } }, { overlay1: ["opacity"] }),
       c: {
@@ -504,7 +504,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // isHexColor, so a truthy carve-out in buildLayerStates would only make
     // this layer disagree with applyBorderToLayer's `!== undefined` reads.
     const schedule = vi.fn();
-    const bare = asDouble<LayerUI>({
+    const bare = asDouble<LayerUi>({
       bumpPanelVersion: vi.fn(),
       intentStore: makeStore(
         {
@@ -647,7 +647,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // that reaches it, the function stays uncovered even though the read
     // path (applyIntentState) is exercised.
     const schedule = vi.fn();
-    const bare = asDouble<LayerUI>({
+    const bare = asDouble<LayerUi>({
       bumpPanelVersion: vi.fn(),
       intentStore: makeStore({ overlay1: { name: "Renamed" } }),
       c: {
@@ -670,14 +670,14 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // The value and the provenance write in one call; a reload must derive the
     // same intents.visible back from the stored record so the choice survives the
     // round trip in both directions.
-    const first = new LayerUI(manager, TEST_ENV);
+    const first = new LayerUi(manager, TEST_ENV);
     vi.useFakeTimers();
     first.setVisibleIntent("overlay1", false);
     vi.advanceTimersByTime(CONST.SAVE_DEBOUNCE_MS + 50);
     vi.useRealTimers();
 
     // Reload pass 1: the hide comes back as intent, not as the author default.
-    const u2 = new LayerUI(manager, TEST_ENV);
+    const u2 = new LayerUi(manager, TEST_ENV);
     u2.loadPersistedState();
     expect(u2.intentStore.dumpIntents()).toEqual({ overlay1: { isVisible: false } });
     expect(u2.intentVisible("overlay1")).toBe(false);
@@ -689,7 +689,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     vi.advanceTimersByTime(CONST.SAVE_DEBOUNCE_MS + 50);
     vi.useRealTimers();
 
-    const u3 = new LayerUI(manager, TEST_ENV);
+    const u3 = new LayerUi(manager, TEST_ENV);
     u3.loadPersistedState();
     expect(u3.intentStore.dumpIntents()).toEqual({ overlay1: { isVisible: true } });
     expect(u3.intentVisible("overlay1")).toBe(true);
@@ -746,7 +746,7 @@ describe("ui/state intentStore and per-layer state persistence", () => {
     // A restored record or a test fixture can write the value without the
     // marker. The projection reads either half as "the user chose this" — a
     // bare intents.visible entry must never fall back to the author default.
-    const u = new LayerUI(manager, TEST_ENV);
+    const u = new LayerUi(manager, TEST_ENV);
     u.intentStore.seedValues("isVisible", {});
     setIntent(u, "overlay1", "isVisible", false);
     u.intentStore.seedProvenance("overlay1", []);
@@ -909,7 +909,7 @@ describe("deletePersistedLayerState version funnel", () => {
   it("does not bump when the id has no stored row", () => {
     // The false arm of the funnel's if(dropped) guard: nothing was erased,
     // so no aggregate input changed and no rebuild should be paid for.
-    const bare = asDouble<LayerUI>({
+    const bare = asDouble<LayerUi>({
       intentStore: makeStore(),
       bumpPanelVersion: vi.fn(),
     });

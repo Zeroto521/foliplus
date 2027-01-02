@@ -1,6 +1,6 @@
 import { asInvalidInput } from "#test/fixture.js";
 import {
-  cleanup,
+  dispose,
   drainCleanup,
   makePicker,
   rows,
@@ -304,7 +304,7 @@ describe("listbox engine: bare shape and edge states", () => {
         activated.push(index);
       },
     });
-    cleanup.push(() => listbox.destroy());
+    dispose.push(() => listbox.destroy());
     return { trigger, cell, listbox, activated, surfaceCbs };
   };
 
@@ -439,7 +439,7 @@ describe("listbox engine: bare shape and edge states", () => {
         else selected.add(value);
       },
     });
-    cleanup.push(() => listbox.destroy());
+    dispose.push(() => listbox.destroy());
     listbox.open();
     const rows = Array.from(
       listbox.getList()?.querySelectorAll<HTMLElement>(".bare-row") ?? [],
@@ -595,7 +595,7 @@ describe("listbox engine: bare shape and edge states", () => {
         else selected.add(value);
       },
     });
-    cleanup.push(() => listbox.destroy());
+    dispose.push(() => listbox.destroy());
     listbox.open();
     const rows = Array.from(
       listbox.getList()?.querySelectorAll<HTMLElement>(".bare-row") ?? [],
@@ -646,7 +646,7 @@ describe("listbox engine: focusOnOpen selection (last row)", () => {
       focusOnOpen: "last",
       onRowActivate: () => {},
     });
-    cleanup.push(() => listbox.destroy());
+    dispose.push(() => listbox.destroy());
     listbox.open();
     const rows = Array.from(
       listbox.getList()?.querySelectorAll<HTMLElement>(".last-row") ?? [],
@@ -686,7 +686,7 @@ describe("listbox engine: focusOnOpen selection (last row)", () => {
       focusOnOpen: "selected",
       onRowActivate: () => {},
     });
-    cleanup.push(() => listbox.destroy());
+    dispose.push(() => listbox.destroy());
     listbox.open();
     const rows = Array.from(
       listbox.getList()?.querySelectorAll<HTMLElement>(".last-row") ?? [],
@@ -727,7 +727,7 @@ describe("listbox engine: focusOnOpen selection (last row)", () => {
       focusOnOpen: "first",
       onRowActivate: () => {},
     });
-    cleanup.push(() => listbox.destroy());
+    dispose.push(() => listbox.destroy());
     listbox.open();
     const rows = Array.from(
       listbox.getList()?.querySelectorAll<HTMLElement>(".last-row") ?? [],
@@ -772,7 +772,7 @@ describe("listbox engine: focusOnOpen selection (last row)", () => {
         activated.push(index);
       },
     });
-    cleanup.push(() => listbox.destroy());
+    dispose.push(() => listbox.destroy());
     // Closed state: ArrowDown cycles the selection. b is disabled, so the
     // engine walks past it to c (index 2), not activating b.
     trigger.dispatchEvent(
@@ -818,7 +818,7 @@ describe("listbox engine: focusOnOpen selection (last row)", () => {
         activated.push(index);
       },
     });
-    cleanup.push(() => listbox.destroy());
+    dispose.push(() => listbox.destroy());
     // Closed state: ArrowUp from c (index 2) walks back past the disabled
     // b to a (index 0), never activating b.
     trigger.dispatchEvent(
@@ -872,7 +872,7 @@ describe("listbox engine: focusOnOpen with a row that has no value", () => {
       focusOnOpen: "selected",
       onRowActivate: () => {},
     });
-    cleanup.push(() => listbox.destroy());
+    dispose.push(() => listbox.destroy());
     listbox.open();
     const rows = Array.from(
       listbox.getList()?.querySelectorAll<HTMLElement>(".fv-row") ?? [],
@@ -918,7 +918,7 @@ describe("listbox engine: focusOnOpen with every row disabled", () => {
       focusOnOpen: "first",
       onRowActivate: () => {},
     });
-    cleanup.push(() => listbox.destroy());
+    dispose.push(() => listbox.destroy());
     listbox.open();
     const rows = Array.from(
       listbox.getList()?.querySelectorAll<HTMLElement>(".fd-row") ?? [],

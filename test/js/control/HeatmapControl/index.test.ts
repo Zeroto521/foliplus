@@ -219,10 +219,10 @@ describe("HeatmapControl entry — half-initialised manager", () => {
     // A later read reuses the stored manager instead of retrying init().
     expect(ctrl.mgr).toBe(mgr);
 
-    const release = vi.spyOn(mgr!, "removeExportListener");
+    const dispose = vi.spyOn(mgr!, "removeExportListener");
     expect(() => ctrl.destroy()).not.toThrow();
     expect(
-      release,
+      dispose,
       "the export subscription init() made must be released",
     ).toHaveBeenCalledTimes(1);
     // Teardown ran to the tail: the overlay created before the throw is gone.

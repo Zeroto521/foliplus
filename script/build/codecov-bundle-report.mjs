@@ -53,7 +53,7 @@ const compareTriples = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
 /** One comparator's lowest admissible version as `[major, minor, patch]`, or
  *  null when it constrains only from above (`<2`, `<=2.0.0`) or names no
  *  version at all (`*`, `1.x`, a tag). */
-const comparatorFloor = text => {
+const comparatorFloorOrNull = text => {
   const match = COMPARATOR_RE.exec(text.trim());
   if (!match) return null;
   const [, operator = "=", major, minor, patch] = match;
@@ -96,7 +96,7 @@ const comparatorFloor = text => {
  * @param {string} range the declared range
  * @returns {string | null}
  */
-const versionFromRange = range => {
+const versionFromRangeOrNull = range => {
   if (typeof range !== "string" || !range.trim()) return null;
   const floors = [];
   for (const alternative of range.split("||")) {
@@ -108,7 +108,7 @@ const versionFromRange = range => {
     if (comparators.length === 0) return null;
     let floor = null;
     for (const comparator of comparators) {
-      const parts = comparatorFloor(comparator);
+      const parts = comparatorFloorOrNull(comparator);
       if (!parts) continue;
       // A conjunction admits what its strictest lower bound admits.
       if (!floor || compareTriples(parts, floor) > 0) floor = parts;
@@ -131,7 +131,7 @@ const versionFromRange = range => {
  * The installed package is the exact truth (it is what esbuild wrote into the
  * metafile); the declared range is the fallback for a checkout whose
  * `node_modules` is not installed, reduced to its lowest admissible version by
- * `versionFromRange` because a payload field holding a range is not a version.
+ * `versionFromRangeOrNull` because a payload field holding a range is not a version.
  *
  * @param {string} root project root holding package.json / node_modules
  * @returns {string} a version string, or "unknown" when neither source exists
@@ -146,7 +146,7 @@ const readEsbuildVersion = root => {
   const pkg = readJsonOrNull(resolve(root, "package.json"));
   const declared = pkg?.devDependencies?.[BUNDLER] ?? pkg?.dependencies?.[BUNDLER];
   if (typeof declared === "string") {
-    const version = versionFromRange(declared);
+    const version = versionFromRangeOrNull(declared);
     if (version) return version;
   }
   return "unknown";
@@ -313,5 +313,5 @@ export {
   normalizeModulePath,
   payloadToJson,
   readEsbuildVersion,
-  versionFromRange,
+  versionFromRangeOrNull,
 };

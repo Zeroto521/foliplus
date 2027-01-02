@@ -135,11 +135,11 @@ describe("Slider middle-segment pan", () => {
   it("releases pointer capture when the pan is released", () => {
     const { host } = make({ min: 0, max: 100, value: [20, 80], label: "x" });
     const track = stubTrack(host);
-    const release = vi.fn();
-    track.releasePointerCapture = release;
+    const dispose = vi.fn();
+    track.releasePointerCapture = dispose;
     track.dispatchEvent(pointer("pointerdown", 50));
     track.dispatchEvent(pointer("pointerup", 50));
-    expect(release).toHaveBeenCalled();
+    expect(dispose).toHaveBeenCalled();
   });
 
   it("still drags a single thumb when pressed on it", () => {

@@ -29,7 +29,7 @@
  * entry, and source-hash.test.ts fails if a script/build file is neither
  * reachable nor classified as a gate.
  *
- * GATE_SCRIPTS are the checks and reporters AROUND the build (bundle gates,
+ * GATE_SCRIPT_FILES are the checks and reporters AROUND the build (bundle gates,
  * codecov upload, dist verification, schema emission). They are not reachable
  * from the entry, so editing one must NOT churn sourceHash and force a rebuild.
  * The two sets are disjoint and jointly cover every script/build/*.mjs —
@@ -53,7 +53,7 @@ import { dirname, join, resolve, sep } from "node:path";
 const BUILD_ENTRY = "script/build/build.mjs";
 
 /** Source trees whose content defines a bundle. */
-const SOURCE_TREES = ["foliplus/js", "foliplus/css"];
+const SOURCE_DIRS = ["foliplus/js", "foliplus/css"];
 
 /** Checks and reporters around the build; not reachable from BUILD_ENTRY, so
  *  excluded from sourceHash. No script is in both lists, and together they
@@ -61,7 +61,7 @@ const SOURCE_TREES = ["foliplus/js", "foliplus/css"];
  *  script has to be reachable from the entry or listed here, and a listed
  *  script that becomes reachable fails the guard instead of silently changing
  *  what a rebuild means. */
-const GATE_SCRIPTS = [
+const GATE_SCRIPT_FILES = [
   "script/build/bundle-fuse.mjs",
   "script/build/bundle-size-check.mjs",
   "script/build/bundle-size-lib.mjs",
@@ -135,7 +135,7 @@ const buildInputScripts = root => {
 /** The build's inputs for `root`: the source trees plus the derived build
  *  scripts. Derived per root, never a module-level constant, so a temp root in
  *  a test is hashed from its own graph. */
-const buildInputs = root => [...SOURCE_TREES, ...buildInputScripts(root)].sort();
+const buildInputs = root => [...SOURCE_DIRS, ...buildInputScripts(root)].sort();
 
 /** Root config files read by the build (browserslist/deps, TS settings).
  *  Hand-maintained by design: unlike the script inputs there is no single
@@ -193,8 +193,8 @@ export {
   CONFIG_FILES,
   EXCLUDED_DIRS,
   EXCLUDED_FILE_RE,
-  GATE_SCRIPTS,
-  SOURCE_TREES,
+  GATE_SCRIPT_FILES,
+  SOURCE_DIRS,
   buildInputScripts,
   buildInputs,
   computeSourceHash,

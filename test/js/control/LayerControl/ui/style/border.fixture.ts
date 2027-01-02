@@ -5,7 +5,7 @@ import type { ValueConfig } from "#core/layer/index.js";
 import { DEFAULT_SCHEMES, METHOD } from "#core/value/index.js";
 import { normalizeHexColor } from "#platform/color.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { INTENT, getIntent } from "#control/LayerControl/ui/intent.js";
 import { BORDER_DIMENSION } from "#control/LayerControl/ui/style/border.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
@@ -100,7 +100,7 @@ export const makeHighlightLeaf = (color = "#ff0000", weight = 2): any => {
 /** Commit then force the deferred apply to land — the commit channel is
  *  rAF-coalesced, so a test that asserts the write must flush first. */
 export const commitBorderNow = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   kind: "color" | "weight",
   value: string | number,
@@ -198,7 +198,7 @@ export const countRamp = (overrides: Partial<ValueConfig> = {}): ValueConfig => 
 /** Register a feature group + seed its numeric field cache. */
 export const registerFeatureLayer = (
   manager: LayerController,
-  ui: LayerUI,
+  ui: LayerUi,
   id: string,
   leaves: any[],
 ): void => {

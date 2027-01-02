@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import { DIM, ICON_KIND, STYLE_MODE } from "#core/layer/index.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { BORDER_DIMENSION } from "#control/LayerControl/ui/style/border.js";
 import { FILL_DIMENSION, resetLayerFill } from "#control/LayerControl/ui/style/fill.js";
 import { ICON_DIMENSION } from "#control/LayerControl/ui/style/icon.js";
@@ -201,8 +201,8 @@ describe("restoreStyleDim", () => {
 });
 
 describe("styleBaseOf", () => {
-  // Minimal LayerUI mock: styleBaseOf only touches ui.c.findLayer.
-  const mockUi = (layer: unknown): LayerUI =>
+  // Minimal LayerUi mock: styleBaseOf only touches ui.c.findLayer.
+  const mockUi = (layer: unknown): LayerUi =>
     makeDerivedUI({ c: { findLayer: () => layer } });
 
   // A Path-like leaf that also declares areal geometry, so the fill walk
@@ -672,7 +672,7 @@ try {
   /* not exported yet */
 }
 
-/** Minimal LayerUI for solidColorOf: a live registry + findLayer. */
+/** Minimal LayerUi for solidColorOf: a live registry + findLayer. */
 const contractUI = (entries: Array<[string, unknown]>): any => ({
   c: {
     layerRegistry: new Map(entries),
@@ -837,7 +837,7 @@ const familyOf = (dim: string): Family =>
       ? "marker"
       : "vector";
 
-const boot = (family: Family): { manager: LayerController; ui: LayerUI } => {
+const boot = (family: Family): { manager: LayerController; ui: LayerUi } => {
   installLeafletGlobals();
   const layer =
     family === "vector"
@@ -871,7 +871,7 @@ beforeEach(() => {
 
 /** One real commit for one dimension key — the same entry point the panel
  *  row takes, then a flush for the frame-coalesced faces. */
-const commit = (ui: LayerUI, dim: string): void => {
+const commit = (ui: LayerUi, dim: string): void => {
   const id = "overlay1";
   switch (dim) {
     case DIM.FILL:
@@ -1162,7 +1162,7 @@ describe("authorFaceOf — priority chain", () => {
 // ────────────────────────────────────────────────────────────────────────
 
 describe("isDerivationNeeded — per-feature gate", () => {
-  /** Minimal LayerUI mock for isDerivationNeeded: a live registry + findLayer.
+  /** Minimal LayerUi mock for isDerivationNeeded: a live registry + findLayer.
    *  Same shape as contractUI above — isDerivationNeeded only touches
    *  ui.c.layerRegistry.get. */
   const layerReg = (fillAuthor?: unknown): any => ({
@@ -1202,7 +1202,7 @@ describe("isDerivationNeeded — per-feature gate", () => {
 });
 
 describe("style replay bridge", () => {
-  const ui: LayerUI = makeDerivedUI({ id: "ui-1" });
+  const ui: LayerUi = makeDerivedUI({ id: "ui-1" });
 
   beforeEach(() => {
     vi.clearAllMocks();

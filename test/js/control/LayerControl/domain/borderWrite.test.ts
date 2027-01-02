@@ -5,7 +5,7 @@ import { EVENT_ORIGIN } from "#core/event/index.js";
 import type { LayerRegistry } from "#core/layer/index.js";
 import { createBorderWritePart } from "#control/LayerControl/domain/borderWrite.js";
 import type { LayerDimension } from "#control/LayerControl/type.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import * as registry from "#control/LayerControl/ui/style/dimensionRegistry.js";
 
 const OWNER = {
@@ -13,7 +13,7 @@ const OWNER = {
   styleApply: vi.fn(() => true),
 };
 
-const uiOf = (publish = vi.fn()) => asDouble<LayerUI>({ events: { publish } });
+const uiOf = (publish = vi.fn()) => asDouble<LayerUi>({ events: { publish } });
 
 describe("createBorderWritePart", () => {
   beforeEach(() => vi.restoreAllMocks());

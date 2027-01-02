@@ -137,7 +137,7 @@ const buildServiceParams = (env = process.env, event = null) => {
 };
 
 /** Load the PR event JSON GHA writes for `pull_request` runs, if any. */
-const loadEvent = (env = process.env) => {
+const loadEventOrNull = (env = process.env) => {
   const path = env.GITHUB_EVENT_PATH;
   if (!path) return null;
   try {
@@ -216,7 +216,7 @@ const runUpload = async ({
   apiUrl = DEFAULT_API_URL,
   token = process.env.CODECOV_TOKEN,
   env = process.env,
-  event = loadEvent(env),
+  event = loadEventOrNull(env),
   fetchImpl = fetch,
 } = {}) => {
   const metafilePath = resolve(root, metafile);
@@ -321,7 +321,7 @@ export {
   buildServiceParams,
   encodeSlug,
   getPreSignedUrl,
-  loadEvent,
+  loadEventOrNull,
   main,
   preProcessBody,
   runUpload,

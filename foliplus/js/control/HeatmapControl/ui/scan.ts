@@ -1,6 +1,6 @@
 // control/HeatmapControl/ui/scan — initial map scan with control-attached and settle passes.
 import { rebuildLayerDropdown, updateFieldSelector } from "./field.js";
-import type { HeatmapControlUI } from "./type.js";
+import type { HeatmapControlUi } from "./type.js";
 import { EVENTS, ensureEvents } from "#core/event/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
 
@@ -13,7 +13,7 @@ import { HINT_DURATION } from "#core/overlay/index.js";
  * final (dynamic layer changes after that flow through the core change channel in the
  * manager). Returns a cleanup that unsubscribes.
  */
-const initScan = (ctrl: HeatmapControlUI): (() => void) => {
+const initScan = (ctrl: HeatmapControlUi): (() => void) => {
   let isDone = false;
 
   const scan = (isFinal: boolean): void => {

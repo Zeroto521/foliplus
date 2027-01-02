@@ -9,7 +9,7 @@
 //
 // Signature contract: modules that exclusively touch focus state (focus.ts,
 // focusMarquee.ts) receive a FocusController. Cross-subsystem code takes
-// LayerUI and reaches into `ui.focusController.*`.
+// LayerUi and reaches into `ui.focusController.*`.
 import type { FinalizeStep } from "#platform/finalize.js";
 
 class FocusController {

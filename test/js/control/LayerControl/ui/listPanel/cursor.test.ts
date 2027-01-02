@@ -5,7 +5,7 @@ import { ensureModes } from "#core/lifecycle/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import { folderFoldKey } from "#control/LayerControl/fold/index.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import {
   blurActiveItem,
   clearActiveItem,
@@ -23,9 +23,9 @@ import {
   syncListCursor,
 } from "#control/LayerControl/ui/listPanel/cursor.js";
 
-describe("LayerUI cursor (pure cursor primitives)", () => {
+describe("LayerUi cursor (pure cursor primitives)", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
   let map: any;
 
   beforeEach(() => {
@@ -510,7 +510,7 @@ describe("LayerUI cursor (pure cursor primitives)", () => {
 
 describe("folder refs (refOf / rowByRef / restoreCursor)", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   const layoutFromRoles = (sections: Record<string, string[]>) => {
     const keys = new Set<string>();
@@ -589,7 +589,7 @@ describe("folder refs (refOf / rowByRef / restoreCursor)", () => {
 
 describe("reconcileCursorByIdentity edges", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   beforeEach(() => {
     ({ manager, ui } = initFixture());
@@ -657,7 +657,7 @@ describe("foldedAwayOf defensive reads", () => {
     return { ...f, row, header };
   };
 
-  const litRow = (ui: LayerUI): HTMLElement | null =>
+  const litRow = (ui: LayerUi): HTMLElement | null =>
     attachedPanel(ui).querySelector<HTMLElement>(`.${CONST.CLASSES.FOCUSED}`);
 
   it("keeps a row with no role identity navigable even when the role is folded", () => {

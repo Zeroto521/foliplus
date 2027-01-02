@@ -87,7 +87,7 @@ describe("LayerController", () => {
     });
 
     it("refuses before the panel is attached — there is no row to sync", () => {
-      // The hidden set lives on LayerUI, and destroy() clears the registry too,
+      // The hidden set lives on LayerUi, and destroy() clears the registry too,
       // so a "success" with no panel would be a state change nothing can show.
       manager.ui = null;
       const warn = vi.spyOn(console, "warn").mockImplementation(() => {});

@@ -1,6 +1,6 @@
 import { asInvalidInput } from "#test/fixture.js";
 import { afterEach, describe, expect, it } from "vitest";
-import { BUTTON_CLASS, PANEL_CLASS } from "#ui/index.js";
+import { BUTTON_CLASS, PANEL_CLASS, STATE } from "#ui/index.js";
 import * as CONST from "#control/ExportControl/const.js";
 
 // ===========================================================================
@@ -167,7 +167,11 @@ describe("MIME_LOSSLESS", () => {
 describe("CLASSES", () => {
   it("defines CSS class constants", () => {
     expect(PANEL_CLASS.COLLAPSED).toBe("foliplus-is-collapsed");
-    expect(CONST.CLASSES.LOCKED).toBe("foliplus-locked");
+    expect(CONST.CLASSES.LOCKED).toBe("foliplus-is-locked");
+    // LOCKED is the shared state token, not a component-local spelling.
+    expect(CONST.CLASSES.LOCKED).toBe(STATE.LOCKED);
+    expect(CONST.CLASSES.CONFIRM).toBe("foliplus-export-confirm");
+    expect(CONST.CLASSES.CANCEL).toBe("foliplus-export-cancel");
     expect(CONST.CLASSES.DRAGGING).toBe("foliplus-is-dragging");
     // Hit-testing identity stays a single token — `classList.contains` does
     // not split a multi-token lookup.

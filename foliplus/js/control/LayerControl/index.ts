@@ -2,7 +2,7 @@ import { withBringToFrontPatch } from "./bringToFrontGuard.js";
 import * as CONST from "./const.js";
 import { LayerController } from "./controller.js";
 import * as SVGs from "./icon.js";
-import { LayerUI } from "./ui/index.js";
+import { LayerUi } from "./ui/index.js";
 import { panelOpenOptions } from "./ui/panelOpen.js";
 import { coreOwnerNamespace } from "#core/controlIdentity.js";
 import { EVENTS, EVENT_POLICY_KIND } from "#core/event/index.js";
@@ -50,7 +50,7 @@ const LayerControl = defineControl<LayerController, ConfigLayer>({
       log: env.log,
       config: env.config,
     });
-    manager.ui = new LayerUI(manager, {
+    manager.ui = new LayerUi(manager, {
       config: env.config,
       translate: env.translate,
       _: env._,
@@ -87,7 +87,7 @@ const LayerControl = defineControl<LayerController, ConfigLayer>({
       // class for teardown on remove.
       this.effect(() => destroy);
 
-      this.mgr.attachUI(panelContent);
+      this.mgr.attachUi(panelContent);
 
       return container;
     });

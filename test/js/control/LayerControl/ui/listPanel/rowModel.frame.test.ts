@@ -4,11 +4,11 @@ import { describe, expect, it } from "vitest";
 import { NODE_KEY_PREFIX, ORDER_KIND } from "#core/layer/index.js";
 import { ROW_KIND } from "#control/LayerControl/ui/listPanel/railVocabulary.js";
 import { buildRowsModel } from "#control/LayerControl/ui/listPanel/rowModel.js";
-import type { LayerUI } from "#control/LayerControl/ui/surface.js";
+import type { LayerUi } from "#control/LayerControl/ui/surface.js";
 
 type RowsModelInput = Parameters<typeof buildRowsModel>[0];
 
-const inputOf = (ui: LayerUI): RowsModelInput => ({
+const inputOf = (ui: LayerUi): RowsModelInput => ({
   entries: ui.c.orderView().entries,
   layers: ui.c.layers,
   folderView: ui.c.folderView,

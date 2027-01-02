@@ -20,7 +20,7 @@ import {
   type IconKind,
   getIntent,
 } from "../intent.js";
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import { declaredIconOf, declaredIconSizeOf } from "./declaredFace.js";
 import {
   defineDimension,
@@ -72,7 +72,7 @@ const layerCanIcon = capabilityGate(DIM.ICON);
 /** Apply the layer's stored glyph to every marker leaf, capturing each
  *  leaf's author icon on first write. A missing intent is a no-op — a layer
  *  the user never touched keeps exactly what the author declared. */
-const applyIconToLayer = (ui: LayerUI, layerId: string): void => {
+const applyIconToLayer = (ui: LayerUi, layerId: string): void => {
   const intent = getIntent(ui, layerId, INTENT.ICON);
   if (!intent) return;
   const layer = ui.c.findLayer(layerId);
@@ -109,7 +109,7 @@ const applyIconToLayer = (ui: LayerUI, layerId: string): void => {
   syncColorRowVisibility(ui, layerId);
 };
 /** Write the layer's glyph and replay the walk. */
-const commitGlyph = (ui: LayerUI, layerId: string, glyph: string): void => {
+const commitGlyph = (ui: LayerUi, layerId: string, glyph: string): void => {
   writeIntentKeys(ui, layerId, [
     [INTENT.ICON, { kind: ICON_KIND.GLYPH, value: glyph }],
   ]);
@@ -122,7 +122,7 @@ const commitGlyph = (ui: LayerUI, layerId: string, glyph: string): void => {
  *  re-read — a re-read would restore the user's own choice, and a layer that
  *  never wrote has nothing to restore anyway. A walk queued by a trailing
  *  edit is cancelled before the leaves are touched. */
-const resetLayerIcon = (ui: LayerUI, layerId: string): void => {
+const resetLayerIcon = (ui: LayerUi, layerId: string): void => {
   if (!ui.c.layerRegistry.has(layerId)) return;
   resetIntentKeys(ui, layerId, [INTENT.ICON]);
   cancelStyleDimApply(FACE.ICON, layerId, ui);
@@ -170,7 +170,7 @@ const resetLayerIcon = (ui: LayerUI, layerId: string): void => {
 };
 /** The current glyph name for the row, or null when the layer still shows
  *  the author's icon (uncovered). */
-const currentGlyph = (ui: LayerUI, layerId: string): string | null => {
+const currentGlyph = (ui: LayerUi, layerId: string): string | null => {
   const intent = getIntent(ui, layerId, INTENT.ICON);
   return intent?.kind === ICON_KIND.GLYPH ? intent.value : null;
 };
@@ -194,16 +194,16 @@ type ColorRowHiddenInUrlMode = (typeof COLOR_ROWS_HIDDEN_IN_URL_MODE)[number];
 /** The live icon row element, per UI. The sync calls that recover the panel
  *  root (applyIconToLayer, buildIconRow, the glyph-grid commit) hold no panel
  *  root of their own, so they walk up from the row stored here — keyed by the
- *  LayerUI rather than a single module-level element, since two LayerControls
+ *  LayerUi rather than a single module-level element, since two LayerControls
  *  on one page each own a row and a shared slot would let the second read the
  *  first's row and hide the first panel's color rows. The color rows are
  *  siblings of the icon row in the style-panel content, so walking up from the
  *  icon row to the panel root reaches them all. Mirrors fill's per-UI
  *  `declaredReplayed` slot. */
-const iconRowByUi = new WeakMap<LayerUI, HTMLElement>();
+const iconRowByUi = new WeakMap<LayerUi, HTMLElement>();
 
 const syncColorRowVisibility = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   panelRoot?: HTMLElement | null,
 ): void => {
@@ -224,7 +224,7 @@ const syncColorRowVisibility = (
  *  The picker reads this to highlight the active source and to seed the URL /
  *  shape inputs. */
 const currentIcon = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
 ): { kind: IconKind; value: string } | null => {
   const intent = getIntent(ui, layerId, INTENT.ICON);
@@ -238,7 +238,7 @@ const currentIcon = (
  *  declared name with its syntax verdict (a valid name wins, else the first
  *  invalid declaration so a typo is never silently dropped), or null when no
  *  leaf declares a string icon name. */
-const declaredAuthorGlyphName = (ui: LayerUI, layerId: string): AuthorGlyph | null => {
+const declaredAuthorGlyphName = (ui: LayerUi, layerId: string): AuthorGlyph | null => {
   const layer = ui.c.findLayer(layerId);
   if (!layer) return null;
   // The declared glyph is the read-time default the row shows and Reset
@@ -254,7 +254,7 @@ const declaredAuthorGlyphName = (ui: LayerUI, layerId: string): AuthorGlyph | nu
  *  layer has one, else the author's marker prefix (authorGlyphPrefixOnLayer).
  *  Returns null when the layer declares no prefix — callers then fall back to
  *  the control's `icon_prefix` family (solid by default), never a hardcoded one. */
-const declaredAuthorGlyphPrefix = (ui: LayerUI, layerId: string): string | null => {
+const declaredAuthorGlyphPrefix = (ui: LayerUi, layerId: string): string | null => {
   const layer = ui.c.findLayer(layerId);
   if (!layer) return null;
   return authorGlyphPrefixOnLayer(layer);
@@ -265,7 +265,7 @@ const declaredAuthorGlyphPrefix = (ui: LayerUI, layerId: string): string | null 
  *  click / a glyph click close it. The grid is a 2D keyboard-accessible
  *  matrix (arrows + Enter), independent of the listbox engine's vertical
  *  list. */
-const buildIconRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
+const buildIconRow = (ui: LayerUi, layerId: string): HTMLElement | null => {
   if (!styleCapability(ui, layerId).dims.icon) return null;
   const trigger = dom.el("button", {
     class: `${CONST.CLASSES.STYLE_ICON_TRIGGER} ${FORM_CLASS.INPUT_SKIN} ${FORM_CLASS.FORM_SELECT}`,
@@ -377,7 +377,7 @@ const buildIconRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
  *  The grid is built lazily on first open and re-rendered on every open so
  *  the current selection stays highlighted. */
 const bindGlyphGrid = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   trigger: HTMLButtonElement,
   row: HTMLElement,
@@ -443,7 +443,7 @@ const bindGlyphGrid = (
 /** Build the glyph grid popup DOM: a 2D matrix of cells, current highlighted,
  *  hover tooltip = name, click applies + closes, arrows + Enter navigate. */
 const buildGlyphGrid = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   trigger: HTMLButtonElement,
   close: () => void,

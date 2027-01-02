@@ -19,7 +19,7 @@
 // intent keys, style face, or geometry directly. Every channel difference
 // arrives through the adapter (PaintDimension), so adding a third paint
 // channel cannot fork the engine.
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import {
   type DisplayModeSpec,
   resolveDisplayAndDetail,
@@ -75,69 +75,69 @@ interface PaintDimension {
   /** The style face this channel paints (FACE.FILL / FACE.STROKE). */
   face: StyleFace;
   /** Two-layer gate: layer existence + capability (capabilities.{dim} !== "none"). */
-  gate: (ui: LayerUI, layerId: string) => boolean;
+  gate: (ui: LayerUi, layerId: string) => boolean;
   /** Author-face reader bound to this channel's face (authorFaceOf). */
   authorFace: <K extends keyof StyleBag>(
-    ui: LayerUI,
+    ui: LayerUi,
     layerId: string,
     key: K,
   ) => StyleBag[K] | undefined;
   /** Whether the channel needs a per-feature base derivation (isDerivationNeeded
    *  bound to this face). */
-  isDerivationNeeded: (ui: LayerUI, layerId: string) => boolean;
+  isDerivationNeeded: (ui: LayerUi, layerId: string) => boolean;
   /** The resolution spec the engine parses — the single source of truth for
    *  which mode this channel currently shows. */
-  displaySpec: (ui: LayerUI, layerId: string) => DisplayModeSpec;
+  displaySpec: (ui: LayerUi, layerId: string) => DisplayModeSpec;
   /** The allowed-option subset for the row select. MUST derive from (or
    *  share) displaySpec's spec — never build a second one. */
-  modes: (ui: LayerUI, layerId: string) => StyleMode[];
+  modes: (ui: LayerUi, layerId: string) => StyleMode[];
   /** The channel the INHERIT mode follows (border: { from: "fill" }). */
   inherits?: { from: "fill" };
   /** The channel's sub-dimensions (fill: opacity; border: weight) — they ride
    *  every mode and never sink it. */
   subs: PaintSubDimension[];
   /** Build the active mode's detail rows. */
-  detailBuilder: (mode: StyleMode) => (ui: LayerUI, layerId: string) => HTMLElement[];
+  detailBuilder: (mode: StyleMode) => (ui: LayerUi, layerId: string) => HTMLElement[];
   /** Bind the active mode's detail controls. */
   detailBinder: (
     mode: StyleMode,
-  ) => (ui: LayerUI, layerId: string, detail: HTMLElement) => void;
+  ) => (ui: LayerUi, layerId: string, detail: HTMLElement) => void;
   /** The apply skeleton's channel hooks (VALUE delegate / ORIGINAL walk /
    *  SOLID derived write). */
   applyHooks: {
-    value: (ui: LayerUI, layerId: string) => void;
-    original: (ui: LayerUI, layerId: string) => void;
-    solid: (ui: LayerUI, layerId: string, base: string | undefined) => void;
+    value: (ui: LayerUi, layerId: string) => void;
+    original: (ui: LayerUi, layerId: string) => void;
+    solid: (ui: LayerUi, layerId: string, base: string | undefined) => void;
     /** FOLLOW_FILL: the derived per-leaf walk (border only; fill has no such
      *  mode, so the engine falls back to solid(ui, layerId, undefined)). */
-    followFill?: (ui: LayerUI, layerId: string) => void;
+    followFill?: (ui: LayerUi, layerId: string) => void;
   };
   /** Whether a value config is actually in force (fill: effectiveFillValue
    *  !== undefined; border: borderValueActive). */
-  hasValue: (ui: LayerUI, layerId: string) => boolean;
+  hasValue: (ui: LayerUi, layerId: string) => boolean;
   /** The intent key the solid base derives from (fill: FILL_COLOR /
    *  border: BORDER_COLOR). */
-  derivedKey: (ui: LayerUI, layerId: string) => keyof StyleBag;
+  derivedKey: (ui: LayerUi, layerId: string) => keyof StyleBag;
   /** Persist a mode switch + seed the value when switching to by-value. */
-  writeMode: (ui: LayerUI, layerId: string, mode: StyleMode) => boolean;
+  writeMode: (ui: LayerUi, layerId: string, mode: StyleMode) => boolean;
   /** The mode the apply dispatch reads, when it differs from the display mode
    *  the row's select shows. Border's old apply read effectiveBorderMode
    *  (resolveStrokeMode), which is SOLID for an uncommitted layer while the
    *  display mode reads ORIGINAL — a weight-only commit paints { weight } in
    *  SOLID, not the original walk. Defaults to the display mode. */
-  applyMode?: (ui: LayerUI, layerId: string) => StyleMode;
+  applyMode?: (ui: LayerUi, layerId: string) => StyleMode;
   /** Dispose the channel's scheme-picker state (each channel owns its
    *  WeakMap — the engine never merges them). */
-  dispose: (ui: LayerUI) => void;
+  dispose: (ui: LayerUi) => void;
   /** Optional basemap early-out (fill only): a color basemap's fill is the
    *  pane paint, routed to a separate row. */
-  isBasemap?: (ui: LayerUI, layerId: string) => boolean;
+  isBasemap?: (ui: LayerUi, layerId: string) => boolean;
   /** Optional basemap row builder (fill only). */
-  buildBasemapRow?: (ui: LayerUI, layerId: string) => HTMLElement;
+  buildBasemapRow?: (ui: LayerUi, layerId: string) => HTMLElement;
   /** Optional row decoration: the channel's own tooltip/aria on the mode
    *  select (fill: the per-feature note on the control + its original-colors
    *  option). Called after buildModeRow, with the select in hand. */
-  modeRowHint?: (ui: LayerUI, layerId: string, select: HTMLSelectElement) => void;
+  modeRowHint?: (ui: LayerUi, layerId: string, select: HTMLSelectElement) => void;
 }
 
 /** One channel's sub-dimension — a value that rides every mode and never
@@ -145,15 +145,15 @@ interface PaintDimension {
  *  (the consumer wiring step); the commit path is the channel's own. */
 interface PaintSubDimension {
   key: "opacity" | "weight";
-  buildInput: (ui: LayerUI, layerId: string) => HTMLElement;
-  bindInput: (ui: LayerUI, layerId: string, input: HTMLElement) => void;
-  commit: (ui: LayerUI, layerId: string, value: number) => void;
+  buildInput: (ui: LayerUi, layerId: string) => HTMLElement;
+  bindInput: (ui: LayerUi, layerId: string, input: HTMLElement) => void;
+  commit: (ui: LayerUi, layerId: string, value: number) => void;
 }
 
 /** The row chrome the mode row needs, resolved from the adapter. The chrome
  *  is a function of the UI because the row label is translated (each channel
  *  owns its label key); the classes are static, the label is not. */
-type PaintRowChrome = (ui: LayerUI) => {
+type PaintRowChrome = (ui: LayerUi) => {
   /** Class on the block root (each channel owns its block vocabulary). */
   blockClass: string;
   selectClass: string;
@@ -177,12 +177,12 @@ const modeKeyOf = (mode: StyleMode): string => {
 };
 
 /** The display mode the engine parses from the adapter's spec. */
-const displayMode = (dim: PaintDimension, ui: LayerUI, layerId: string): StyleMode =>
+const displayMode = (dim: PaintDimension, ui: LayerUi, layerId: string): StyleMode =>
   resolveDisplayMode(dim.displaySpec(ui, layerId));
 
 /** The detail mode the engine parses for the active display mode (the one
  *  deliberate collapse: border ORIGINAL → SOLID detail). */
-const detailMode = (dim: PaintDimension, ui: LayerUI, layerId: string): StyleMode =>
+const detailMode = (dim: PaintDimension, ui: LayerUi, layerId: string): StyleMode =>
   resolveDisplayAndDetail(dim.displaySpec(ui, layerId), {
     collapseOriginalDetail: dim.key === "border",
   }).detail;
@@ -192,7 +192,7 @@ const detailMode = (dim: PaintDimension, ui: LayerUI, layerId: string): StyleMod
  *  field) renders the solid detail without a select. */
 const buildPaintRow = (
   dim: PaintDimension,
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
 ): HTMLElement => {
   const chrome = dim.chrome(ui);
@@ -243,7 +243,7 @@ const buildPaintRow = (
  *  picker state, clear the slot, then build the mode's rows. */
 const renderPaintDetail = (
   dim: Pick<PaintDimension, "dispose" | "detailBuilder">,
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   detail: HTMLElement,
   mode: StyleMode,
@@ -256,7 +256,7 @@ const renderPaintDetail = (
 /** Bind the active mode's detail controls. */
 const bindPaintDetail = (
   dim: Pick<PaintDimension, "detailBinder" | "subs">,
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   detail: HTMLElement,
   mode: StyleMode,
@@ -273,7 +273,7 @@ const bindPaintDetail = (
  *  write path. */
 const bindPaintRow = (
   dim: PaintDimension,
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   row: HTMLElement,
 ): void => {
@@ -301,7 +301,7 @@ const bindPaintRow = (
 
 /** The apply skeleton: resolve the mode, then dispatch to the channel hook
  *  (VALUE delegate / ORIGINAL walk / INHERIT follow / SOLID derived write). */
-const applyPaintToLayer = (dim: PaintDimension, ui: LayerUI, layerId: string): void => {
+const applyPaintToLayer = (dim: PaintDimension, ui: LayerUi, layerId: string): void => {
   const mode = dim.applyMode
     ? dim.applyMode(ui, layerId)
     : displayMode(dim, ui, layerId);
