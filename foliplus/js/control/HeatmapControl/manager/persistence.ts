@@ -15,6 +15,7 @@ import {
   isFiniteNumber,
 } from "#core/value/index.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
+import { NUMBER_FORMAT } from "#platform/format.js";
 import { clamp } from "#platform/math.js";
 import { asObject } from "#platform/object.js";
 import { isNonEmptyString, isString } from "#platform/string.js";
@@ -34,10 +35,10 @@ const AGGS: readonly string[] = Object.values(AGG).filter((value): value is stri
  *  the union fails typecheck here instead of silently being dropped on
  *  reload. */
 const LABEL_FORMATS: Record<NumberStyle, true> = {
-  auto: true,
-  int: true,
-  comma: true,
-  percent: true,
+  [NUMBER_FORMAT.AUTO]: true,
+  [NUMBER_FORMAT.INT]: true,
+  [NUMBER_FORMAT.COMMA]: true,
+  [NUMBER_FORMAT.PERCENT]: true,
 };
 
 /** Adopt a method name only when it is one of the four the classifier

@@ -15,6 +15,7 @@
 import { sourceFile } from "./kit/ast.js";
 import { productionSources } from "./kit/sourceScan.js";
 import { VALUE_ALLOWLIST, type ValueAllowlistEntry } from "./kit/valueAllowlist.js";
+import { bareLookupKeyProblem } from "./kit/valueLookupKeys.js";
 import { VALUE_TABLES } from "./kit/valueTables.js";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -414,6 +415,7 @@ type UnionScan = {
   readonly valueLiteralSites: number;
   readonly valueCoverViolations: readonly string[];
   readonly valueSiteViolations: readonly string[];
+  readonly valueKeyViolations: readonly string[];
   readonly valueAllowlistViolations: readonly string[];
 };
 
@@ -493,6 +495,7 @@ const scanRoot = (
   let kindGroups = 0;
   const discriminantViolations: string[] = [];
   const bareLiteralViolations: string[] = [];
+  const valueKeyViolations: string[] = [];
 
   for (const rel of sources.keys()) {
     const sf = program.getSourceFile(join(root, rel));
@@ -656,6 +659,11 @@ const scanRoot = (
 
       const visitValue = (node: ts.Node): void => {
         if (tableNodes.has(node)) return;
+        const problem = ts.isPropertyAssignment(node)
+          ? bareLookupKeyProblem(node, checker, valueTableSets)
+          : null;
+        if (problem !== null)
+          valueKeyViolations.push(`${rel}:${lineOf(node)} ${problem}`);
         if (
           (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) &&
           node.text.length > 0
@@ -862,6 +870,7 @@ const scanRoot = (
     valueLiteralSites,
     valueCoverViolations,
     valueSiteViolations,
+    valueKeyViolations,
     valueAllowlistViolations,
   };
 };
@@ -1070,7 +1079,28 @@ describe("value-union drift", () => {
     const scan = productionScan();
     expect(scan.valueCoverViolations).toEqual([]);
     expect(scan.valueSiteViolations).toEqual([]);
+    expect(scan.valueKeyViolations).toEqual([]);
     expect(scan.valueAllowlistViolations).toEqual([]);
+  });
+
+  it("flags bare object keys in a table-keyed lookup and accepts computed keys", () => {
+    const probe = (lookup: string) =>
+      scanSource({
+        "probe.ts": [
+          'const MODE = { A: "a", B: "b" } as const;',
+          "type Mode = (typeof MODE)[keyof typeof MODE];",
+          lookup,
+        ].join("\n"),
+      });
+    const raw = probe(
+      "const l: Record<Mode, () => void> = { a: () => {}, b: () => {} };",
+    );
+    expect(raw.valueKeyViolations).toHaveLength(2);
+    expect(raw.valueKeyViolations.join("\n")).toContain("MODE");
+    const computed = probe(
+      "const l: Record<Mode, () => void> = { [MODE.A]: () => {}, [MODE.B]: () => {} };",
+    );
+    expect(computed.valueKeyViolations).toEqual([]);
   });
 
   it("turns RED on a bare alias covered by an as const table", () => {

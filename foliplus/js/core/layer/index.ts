@@ -281,6 +281,7 @@ export {
   DIMENSION_REGISTRY,
   PUBLIC_STYLE_PATCH,
   dimensionOfIntentKey,
+  LIVE_RULE,
 } from "./command/dimensionRegistry.js";
 export type { IntentSpec, LiveRule } from "./command/dimensionRegistry.js";
 export type { IconKind } from "./intent.js";

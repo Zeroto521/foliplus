@@ -8,7 +8,7 @@
 // surface: callers describe the write, this switch is the only place schedule
 // is called, and derived-field-write-points pins that shape.
 import { folderFoldKey, readFolderFold, readRoleFold } from "../fold/index.js";
-import type { ControlStatePersistence } from "../persistence/controlState.js";
+import { type ControlStatePersistence, UI_FIELD } from "../persistence/controlState.js";
 
 /** The three ui-preference write discriminants. The table is the only source of
  *  these strings: the union's `kind` members index it and the dispatch below
@@ -64,16 +64,18 @@ const writeUiPreference = (
           write.isFolded ?? !readRoleFold(listPanel, write.role);
       }
       controlState.schedule({
-        foldedRoles: () => ({ ...listPanel.foldedRoles }),
-        foldedFolders: () => ({ ...listPanel.foldedFolders }),
+        [UI_FIELD.FOLDED_ROLES]: () => ({ ...listPanel.foldedRoles }),
+        [UI_FIELD.FOLDED_FOLDERS]: () => ({ ...listPanel.foldedFolders }),
       });
       return;
     }
     case UI_PREFERENCE_WRITE_KIND.PRUNE_FOLDERS:
-      controlState.schedule({ foldedFolders: () => ({ ...write.folders }) });
+      controlState.schedule({
+        [UI_FIELD.FOLDED_FOLDERS]: () => ({ ...write.folders }),
+      });
       return;
     case UI_PREFERENCE_WRITE_KIND.IS_PANEL_OPEN:
-      controlState.schedule({ isPanelOpen: () => write.value });
+      controlState.schedule({ [UI_FIELD.IS_PANEL_OPEN]: () => write.value });
   }
 };
 

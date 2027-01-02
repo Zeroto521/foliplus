@@ -1232,11 +1232,12 @@ const BORDER_ADAPTER: PaintDimension = {
   detailBuilder: borderDetailBuilder,
   detailBinder: borderDetailBinder,
   applyHooks: {
-    value: applyValueStrokeToLayer,
-    original: (ui, layerId) => applySolidStrokeToLayer(ui, layerId, true),
-    solid: (ui, layerId, base) =>
+    [STYLE_MODE.VALUE]: applyValueStrokeToLayer,
+    [STYLE_MODE.ORIGINAL]: (ui, layerId) => applySolidStrokeToLayer(ui, layerId, true),
+    [STYLE_MODE.SOLID]: (ui, layerId, base) =>
       applySolidStrokeToLayer(ui, layerId, false, false, base),
-    followFill: (ui, layerId) => applySolidStrokeToLayer(ui, layerId, false, true),
+    [STYLE_MODE.FOLLOW_FILL]: (ui, layerId) =>
+      applySolidStrokeToLayer(ui, layerId, false, true),
   },
   hasValue: (ui, layerId) => borderValueActive(ui, layerId),
   derivedKey: () => "color" as const,

@@ -229,5 +229,5 @@ const PUBLIC_STYLE_PATCH: ReadonlyMap<StylePatchDomain, DimensionSpec["key"]> = 
   }),
 );
 
-export { DIMENSION_REGISTRY, PUBLIC_STYLE_PATCH, dimensionOfIntentKey };
+export { DIMENSION_REGISTRY, PUBLIC_STYLE_PATCH, dimensionOfIntentKey, LIVE_RULE };
 export type { IntentSpec, LiveRule };
