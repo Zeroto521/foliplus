@@ -132,7 +132,7 @@ const finishRename = (ui: LayerUI, restoreText = true): void => {
   // behind.
   const item = ui.overlayPanel.activeRenameRow;
   const layerId = ui.overlayPanel.activeRenameId;
-  clearSurface(ui, "rename");
+  clearSurface(ui, SURFACE_KIND.RENAME);
   ui.overlayPanel.renameTearDownUnsub?.();
   ui.overlayPanel.renameTearDownUnsub = null;
   if (!item) return;
@@ -171,6 +171,6 @@ const finishRename = (ui: LayerUI, restoreText = true): void => {
 // The state machine's close dispatch for this kind: a replacement commits the
 // in-flight edit (finishRename's default restoreText=true), matching the old
 // CONTROL_OVERLAY_CLEAR subscription.
-registerSurfaceCloser("rename", ui => finishRename(ui));
+registerSurfaceCloser(SURFACE_KIND.RENAME, ui => finishRename(ui));
 
 export { renameLayer, finishRename };

@@ -612,7 +612,7 @@ const closeFilterPanel = (ui: LayerUI, setFocus: boolean): void => {
   const { item, panel } = state;
   // Clear the state before the DOM goes: a slider's finish below can publish,
   // and a subscriber that re-enters this close must see no surface.
-  clearSurface(ui, "filter");
+  clearSurface(ui, SURFACE_KIND.FILTER);
   // A live drag has already produced a value; finish it before the DOM
   // goes, or its change event is lost with the node (style-panel recipe).
   finishSlidersIn(panel);
@@ -624,7 +624,7 @@ const closeFilterPanel = (ui: LayerUI, setFocus: boolean): void => {
 
 // The state machine's close dispatch for this kind. setFocus stays false:
 // being replaced by another surface is not a user dismissal.
-registerSurfaceCloser("filter", ui => closeFilterPanel(ui, false));
+registerSurfaceCloser(SURFACE_KIND.FILTER, ui => closeFilterPanel(ui, false));
 
 export { closeFilterPanel, filterCapabilityOf, isFilterCapable, openFilterPanel };
 export type { FilterPanelState };

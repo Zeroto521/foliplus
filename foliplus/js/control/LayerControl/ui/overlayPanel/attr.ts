@@ -350,7 +350,7 @@ const closeAttrsPanel = (ui: LayerUI, setFocus: boolean) => {
   // Clear the state before removing the DOM: the removal can fire a focusout
   // that re-enters this close, and that pass must see no surface (the same
   // ordering the menu close needs for its focusout).
-  clearSurface(ui, "attrs");
+  clearSurface(ui, SURFACE_KIND.ATTRS);
   unpinRowPanel(open.item);
   open.panel.remove();
   if (setFocus) open.item.focus();
@@ -368,6 +368,6 @@ const closeAttrsPanel = (ui: LayerUI, setFocus: boolean) => {
 
 // The state machine's close dispatch for this kind. setFocus stays false:
 // being replaced by another surface is not a user dismissal.
-registerSurfaceCloser("attrs", ui => closeAttrsPanel(ui, false));
+registerSurfaceCloser(SURFACE_KIND.ATTRS, ui => closeAttrsPanel(ui, false));
 
 export { openAttrsPanel, closeAttrsPanel };

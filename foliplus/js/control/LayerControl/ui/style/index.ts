@@ -559,7 +559,7 @@ const closeStylePanel = (ui: LayerUI, setFocus: boolean): void => {
   // Clear the surface before the DOM work: a rebuild calls this close even when
   // the panel was already detached, and a detached panel is still a closed
   // surface.
-  clearSurface(ui, "style");
+  clearSurface(ui, SURFACE_KIND.STYLE);
   // Flushing the panel's live slider sessions can announce, and a subscriber
   // that destroys the manager mid-notify has already nulled the container.
   // Skip the lookup rather than deref null; the DOM is gone either way.
@@ -588,7 +588,7 @@ const closeStylePanel = (ui: LayerUI, setFocus: boolean): void => {
 
 // The state machine's close dispatch for this kind. setFocus stays false:
 // being replaced by another surface is not a user dismissal.
-registerSurfaceCloser("style", ui => closeStylePanel(ui, false));
+registerSurfaceCloser(SURFACE_KIND.STYLE, ui => closeStylePanel(ui, false));
 
 export { closeStylePanel, openStylePanel };
 

@@ -659,7 +659,7 @@ const closeMoreMenu = (ui: LayerUI, setFocus: boolean) => {
   // Clear the state before removing: the removal can trigger the menu's own
   // focusout, which calls closeMoreMenu again — that re-entrant pass must see
   // null, not call remove() on a detached menu (NotFoundError).
-  clearSurface(ui, "menu");
+  clearSurface(ui, SURFACE_KIND.MENU);
   disconfirmDelete(ui);
   open.menu.remove();
   if (setFocus) open.item.focus();
@@ -1048,7 +1048,7 @@ const openRoleMenu = (ui: LayerUI, item: HTMLElement) => {
 // The state machine's close dispatch for this kind. setFocus stays true: the
 // menu returns focus to its anchor row (a cursor parked on <body> makes Escape
 // unreachable) — the same flag its CONTROL_OVERLAY_CLEAR subscription used.
-registerSurfaceCloser("menu", ui => closeMoreMenu(ui, true));
+registerSurfaceCloser(SURFACE_KIND.MENU, ui => closeMoreMenu(ui, true));
 
 export { activateDeleteItem, closeMoreMenu, openMoreMenu, openRoleMenu, runMenuAction };
 export type { PendingDelete };

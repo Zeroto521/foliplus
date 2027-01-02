@@ -781,3 +781,105 @@ describe("write-kind discriminants", () => {
     expect(scanWriteKindDefinitionSource(uiRel, injectedKind)).not.toEqual([]);
   });
 });
+
+// ---------------------------------------------------------------------------
+// The surface-kind discriminants are also a closed table. `clearSurface` and
+// `registerSurfaceCloser` take a SurfaceKind, so a literal argument would be a
+// second spelling of a value SURFACE_KIND already owns. The scan below covers
+// both call families in the production tree, including the argument position
+// each helper uses, and has a RED fixture for each family.
+
+const SURFACE_KIND_CALLS = {
+  clearSurface: { argIndex: 1, table: "SURFACE_KIND" },
+  registerSurfaceCloser: { argIndex: 0, table: "SURFACE_KIND" },
+} as const;
+
+interface SurfaceKindScan {
+  files: number;
+  calls: number;
+  problems: string[];
+}
+
+/** Every surface call in one source, and the kind argument of each. */
+const scanSurfaceKindSource = (
+  rel: string,
+  source: string,
+): { calls: number; problems: string[] } => {
+  const sf = sourceFile(rel, source);
+  const problems: string[] = [];
+  let calls = 0;
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isCallExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      Object.prototype.hasOwnProperty.call(SURFACE_KIND_CALLS, node.expression.text)
+    ) {
+      const call =
+        SURFACE_KIND_CALLS[node.expression.text as keyof typeof SURFACE_KIND_CALLS];
+      calls += 1;
+      const arg = node.arguments[call.argIndex];
+      const kind = arg?.getText(sf) ?? "";
+      const { line } = sf.getLineAndCharacterOfPosition(node.getStart(sf));
+      if (!new RegExp(`^${call.table}\\.[A-Z][A-Z0-9_]*$`).test(kind)) {
+        problems.push(
+          `${rel}:${line + 1}: ${node.expression.text} passes kind ${kind || "(missing)"} instead of a ${call.table} member`,
+        );
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return { calls, problems };
+};
+
+/** Every production surface call and its kind problems. */
+const scanSurfaceKindCalls = (root: string): SurfaceKindScan => {
+  const scan: SurfaceKindScan = { files: 0, calls: 0, problems: [] };
+  for (const file of walkFiles(join(root, "foliplus/js"), { extensions: [".ts"] })) {
+    scan.files += 1;
+    const rel = relative(root, file).replace(/\\/g, "/");
+    const source = readFileSync(file, "utf8");
+    const found = scanSurfaceKindSource(rel, source);
+    scan.calls += found.calls;
+    scan.problems.push(...found.problems);
+  }
+  return scan;
+};
+
+describe("surface-kind call sites", () => {
+  const scan = scanSurfaceKindCalls(REPO);
+
+  it("scans the production tree and finds both surface call families", () => {
+    expect(scan.files).toBeGreaterThan(300);
+    expect(scan.calls).toBeGreaterThanOrEqual(10);
+    expect(
+      scanSurfaceKindSource("probe.ts", 'clearSurface(ui, "attrs");').problems,
+    ).not.toEqual([]);
+    expect(
+      scanSurfaceKindSource("probe.ts", 'registerSurfaceCloser("attrs", close);')
+        .problems,
+    ).not.toEqual([]);
+  }, 60_000);
+
+  it("names every surface call kind through SURFACE_KIND, never a literal", () => {
+    expect(scan.problems).toEqual([]);
+  });
+
+  it("turns RED on a literal clearSurface or registerSurfaceCloser argument", () => {
+    const rel = "foliplus/js/control/LayerControl/ui/overlayPanel/attr.ts";
+    const source = readFileSync(join(REPO, rel), "utf8");
+    const clearInjected = source.replace(
+      /clearSurface\(ui, SURFACE_KIND\.ATTRS\)/,
+      'clearSurface(ui, "attrs")',
+    );
+    expect(clearInjected).not.toBe(source);
+    expect(scanSurfaceKindSource(rel, clearInjected).problems).not.toEqual([]);
+
+    const closerInjected = source.replace(
+      /registerSurfaceCloser\(SURFACE_KIND\.ATTRS/,
+      'registerSurfaceCloser("attrs"',
+    );
+    expect(closerInjected).not.toBe(source);
+    expect(scanSurfaceKindSource(rel, closerInjected).problems).not.toEqual([]);
+  });
+});
