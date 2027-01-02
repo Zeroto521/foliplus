@@ -608,5 +608,10 @@
     "file": "script/check/merge-fidelity-allowlist.json",
     "reason": "Main #2699's allowlist is kept verbatim; this branch adds only its reviewed listener-guard entry above (the merged listener pins follow lifecycle.ts after this PR's own line removal). The merged allowlist is a strict superset of main's, so the fidelity delta is the reviewed new entry, not a reverted main hunk; the self pin follows main's current blob so a later main change resurfaces.",
     "mainBlob": "6a8564b3b4de605bdfc3500be2f0806818f5f530"
+  },
+  {
+    "file": "script/build/bundle-fuse.mjs",
+    "reason": "Main #2699 raised the foliplus-common.min.js cap from 85,000 to 90,000 (measured 85,123) inside bundle-fuse.mjs's FUSE_CAPS object literal, adding a four-line kind-dictionary provenance note and the new object entry. This PR moves FUSE_CAPS to script/budget.json (bundle.fuse.caps) and reads it through BUDGETS, so the merge keeps main's new cap value 90,000, the measured 85,123 figure and the kind-dictionary rationale in budget.json and the comment above FUSE_CAPS, while the object-literal line itself no longer exists. The fidelity delta is the reviewed budget single-source move, not a reverted main change; the pin follows main's current blob so a later main hunk in this file resurfaces.",
+    "mainBlob": "dffa59fbd602c2b8c13619297af3c0ab65808e35"
   }
 ]

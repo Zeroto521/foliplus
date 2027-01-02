@@ -17,7 +17,10 @@ describe("budgets loader", () => {
   it("deep-freezes the table so a consumer cannot mutate it", () => {
     expect(Object.isFrozen(BUDGETS)).toBe(true);
     expect(Object.isFrozen(BUDGETS.bundle)).toBe(true);
+    expect(Object.isFrozen(BUDGETS.bundle.fuse)).toBe(true);
+    expect(Object.isFrozen(BUDGETS.bundle.fuse.caps)).toBe(true);
     expect(Object.isFrozen(BUDGETS.perf)).toBe(true);
     expect(Object.isFrozen(BUDGETS.perf.collision)).toBe(true);
+    expect(Object.isFrozen(BUDGETS.perf.reads)).toBe(true);
   });
 });

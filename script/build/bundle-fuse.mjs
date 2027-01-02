@@ -15,12 +15,13 @@
  * were derived from the current measured size, the fuse would never fire
  * on exactly the "accidental inline" cases it exists to catch.
  *
- * The caps below are each `2 * <measured brotli size>`, rounded up to the
- * nearest 5 KB. The CAP VALUES are the reviewed ceilings and only move when a
- * human raises them; the trailing `// measured N` comment on each line is
- * refreshed to the current minified build so a reader can see how much
- * headroom is left. They are the numbers you should be raising — one at a
- * time, with a review note — when they trip.
+ * The caps live in `script/budget.json` (`bundle.fuse.caps`). Each was set as
+ * `2 * <measured brotli size>` at the commit that introduced it, rounded up to
+ * the nearest 5 KB. The CAP VALUES are the reviewed ceilings and only move
+ * when a human raises them; the table below prints the measured size and the
+ * remaining headroom for every artifact on each run, so the current margin is
+ * always visible. They are the numbers you should be raising — one at a time,
+ * with a review note — when they trip.
  *
  * Usage:
  *   node script/build/bundle-fuse.mjs                       # print table, exit 0
@@ -44,6 +45,7 @@
  * reporting breaches that do not exist in what ships.
  */
 import { runCli, usageText } from "../arg-parser.mjs";
+import { BUDGETS } from "../budget.mjs";
 import {
   BASE_SPEC,
   EXIT_FUSE,
@@ -58,34 +60,18 @@ import {
 import { FAIL, OK, STATUS_GLYPH, WARN } from "./glyph.mjs";
 import { resolve } from "node:path";
 
-// Absolute brotli-byte ceiling per artifact. Each value is `2 * measured`
-// at the commit that set it (50d0723d), rounded up to the nearest 5 KB.
-// Raising one here is a review event — the PR should name the change that
-// made the current value too tight.
-const FUSE_CAPS = {
-  "foliplus-LayerControl.min.js": 85_000, // measured 46,996
-  // Raised from 85,000 after the kind-dictionary batch added the five shared
-  // tables (FILL_SCALE_KIND, LAYER_MUTATION_KIND, PANE_RELEASE_KIND,
-  // VALIDATION_KIND, TIMER_KIND); the previous cap had less than 1 KB of
-  // headroom and the growth is deliberate, not an accidental inline.
-  "foliplus-common.min.js": 90_000, // measured 85,123
-  "foliplus-MeasureControl.min.js": 50_000, // measured 13,992
-  "foliplus-ExportControl.min.js": 40_000, // measured 12,272
-  "foliplus-HeatmapControl.min.js": 30_000, // measured 10,286
-  "foliplus-SearchControl.min.js": 15_000, // measured 5,114
-  "foliplus-common.min.css": 10_000, // measured 6,273
-  "foliplus-LayerControl.min.css": 10_000, // measured 3,570
-  "foliplus-FullscreenControl.min.js": 5_000, // measured 1,312
-  "foliplus-LocateControl.min.js": 5_000, // measured 1,039
-  "foliplus-ExportControl.min.css": 5_000, // measured 933
-  "foliplus-MeasureControl.min.css": 5_000, // measured 709
-  "foliplus-HeatmapControl.min.css": 5_000, // measured 303
-  "foliplus-ScaleControl.min.js": 5_000, // measured 402
-  "foliplus-SearchControl.min.css": 5_000, // measured 460
-  "foliplus-FullscreenControl.min.css": 5_000, // measured 230
-  "foliplus-ScaleControl.min.css": 5_000, // measured 196
-  "foliplus-LocateControl.min.css": 5_000, // measured 105
-};
+// Absolute brotli-byte ceiling per artifact, read from script/budget.json
+// (`bundle.fuse.caps`). Each value was `2 * measured` at the commit that set
+// it, rounded up to the nearest 5 KB. Raising one is a review event — the PR
+// should name the change that made the current value too tight.
+//
+// The common bundle cap was raised from 85,000 to 90,000 after the
+// kind-dictionary batch added the five shared tables (FILL_SCALE_KIND,
+// LAYER_MUTATION_KIND, PANE_RELEASE_KIND, VALIDATION_KIND, TIMER_KIND);
+// the previous cap had less than 1 KB of headroom and the growth is
+// deliberate, not an accidental inline. Measured 85,123 at that raise; every
+// run prints the current measured size and remaining headroom per artifact.
+const FUSE_CAPS = BUDGETS.bundle.fuse.caps;
 
 const renderTable = rows => {
   const lines = [];
@@ -120,13 +106,14 @@ const renderTable = rows => {
   return lines.join("\n");
 };
 
-/** One 5 KB rounding step: a cap is `2 * measured` rounded UP to 5 KB. */
-const CAP_ROUNDING_BYTES = 5_000;
+/** One 5 KB rounding step (`bundle.fuse.capRoundingBytes`): a cap is
+ *  `2 * measured` rounded UP to 5 KB. */
+const CAP_ROUNDING_BYTES = BUDGETS.bundle.fuse.capRoundingBytes;
 
 /** The cap must leave at least this much room over the measured size: a cap
  *  equal to the current size is already a silent ceiling, and the next byte
  *  turns a green build red without a reviewable number. */
-const MIN_HEADROOM_BYTES = 1_024;
+const MIN_HEADROOM_BYTES = BUDGETS.bundle.fuse.minHeadroomBytes;
 
 /** Caps that no longer look like `2 * measured` rounded up to 5 KB, as
  *  human-readable lines. Raising a cap is a review event, so this only warns:
@@ -205,7 +192,7 @@ const fuse = (options, root = ROOT, deps = {}) => {
   }
   if (unknowns.length > 0) {
     console.error(
-      `\n${STATUS_GLYPH.missing} ${unknowns.length} bundle(s) with no fuse cap:\n${unknowns.map(r => `  ${r.file}: ${fmtBytes(r.measured)}`).join("\n")}\n${WARN} add a cap in script/build/bundle-fuse.mjs after review, or rename the bundle so it matches an existing cap.`,
+      `\n${STATUS_GLYPH.missing} ${unknowns.length} bundle(s) with no fuse cap:\n${unknowns.map(r => `  ${r.file}: ${fmtBytes(r.measured)}`).join("\n")}\n${WARN} add a cap in script/budget.json (bundle.fuse.caps) after review, or rename the bundle so it matches an existing cap.`,
     );
     return EXIT_UNKNOWN;
   }

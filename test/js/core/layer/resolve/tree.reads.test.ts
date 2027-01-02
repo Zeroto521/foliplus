@@ -21,6 +21,7 @@ import {
   isBranchKind,
   resolveOrderView,
 } from "#core/layer/index.js";
+import { BUDGETS } from "#script/budget.mjs";
 
 /** The composition perf/viewParser.bench.test.ts times, so the two guards
  *  describe the same 2,000-node document. */
@@ -39,8 +40,9 @@ const NODE_TOTAL = 2000;
  *  full-scan walk it replaced ~213, so this number separates them by a wide
  *  margin on both sides; it is a structure budget, not a time budget, so it
  *  does not need recalibrating per machine. Update it only when the resolve
- *  pipeline's own read shape changes. */
-const READS_PER_NODE_CEILING = 25;
+ *  pipeline's own read shape changes. The value lives in script/budget.json
+ *  (perf.reads.perNodeCeiling). */
+const READS_PER_NODE_CEILING = BUDGETS.perf.reads.perNodeCeiling;
 
 /** The same doc with every node-map read counted. The map is the only place the
  *  resolve asks "which node is this", so the counter sees the real work. */
@@ -104,10 +106,11 @@ describe("the resolve reads the node map a linear number of times", () => {
     const large = measure(COMPOSITION);
     expect(small.nodes).toBe(500);
     // A full-scan resolve grows with the parent count, so its per-node read
-    // count climbs as the doc grows; an indexed one stays put. 1.5x is a
-    // margin over noise in a deterministic count, not a tuned threshold.
+    // count climbs as the doc grows; an indexed one stays put. The ratio cap
+    // is a margin over noise in a deterministic count, not a tuned threshold;
+    // it lives in script/budget.json (perf.reads.perNodeRatioMax).
     expect(large.reads / large.nodes).toBeLessThanOrEqual(
-      (small.reads / small.nodes) * 1.5,
+      (small.reads / small.nodes) * BUDGETS.perf.reads.perNodeRatioMax,
     );
   });
 
