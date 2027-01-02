@@ -3,7 +3,11 @@
 // Pure relocation from controller.ts (G10 reorder + G14 folder/order + row step).
 // Every write is a Command handed to the injected apply port: the controller's
 // applyCommand remains the single order-doc funnel. This part holds no state.
-import type { FolderCreateResult, FolderRenameResult } from "../folderRefusal.js";
+import {
+  FOLDER_REFUSAL_REASON,
+  type FolderCreateResult,
+  type FolderRenameResult,
+} from "../folderRefusal.js";
 import type { LayerUi } from "../ui/index.js";
 import {
   COMMAND_TYPES,
@@ -223,14 +227,14 @@ const createOrderCommands = (deps: OrderCommandDeps) => {
       opts?: { persist?: boolean },
     ): FolderCreateResult {
       const key = normalizeFolderName(name);
-      if (key === "") return { ok: false, reason: "blank" };
+      if (key === "") return { ok: false, reason: FOLDER_REFUSAL_REASON.BLANK };
       // The same cap the author's declaration is held to: a name the panel
       // could create would be unreadable on its own row.
       if (isFolderNameTooLong(name)) {
         warn(
           `createFolder refused a ${folderNameLength(name)} code point folder name; expected at most ${FOLDER_NAME_MAX} - ignored`,
         );
-        return { ok: false, reason: "too-long" };
+        return { ok: false, reason: FOLDER_REFUSAL_REASON.TOO_LONG };
       }
       // Duplicate: a folder already DISPLAYING this name in the role, or a
       // layer already showing in that folder. The doc key is the folder's
@@ -243,7 +247,7 @@ const createOrderCommands = (deps: OrderCommandDeps) => {
         registryOf().layers.some(
           l => l.role === role && folderOf(folderViewOf(), l) === key,
         );
-      if (duplicate) return { ok: false, reason: "duplicate" };
+      if (duplicate) return { ok: false, reason: FOLDER_REFUSAL_REASON.DUPLICATE };
       // Materialise the empty folder at the root tail through the doc (the
       // single order source). A renamed folder may still hold the canonical
       // key, so a taken spelling gets a deterministic suffix instead of
@@ -380,21 +384,23 @@ const createOrderCommands = (deps: OrderCommandDeps) => {
     ): FolderRenameResult {
       const oldKey = key;
       const newKey = normalizeFolderName(newName);
-      if (newKey === "") return { ok: false, reason: "blank" };
+      if (newKey === "") return { ok: false, reason: FOLDER_REFUSAL_REASON.BLANK };
       // Held to the same cap before the no-op check, so a name that is too
       // long cannot be retained by renaming it to itself.
       if (isFolderNameTooLong(newName)) {
         warn(
           `renameFolder refused a ${folderNameLength(newName)} code point folder name; expected at most ${FOLDER_NAME_MAX} - ignored`,
         );
-        return { ok: false, reason: "too-long" };
+        return { ok: false, reason: FOLDER_REFUSAL_REASON.TOO_LONG };
       }
       // The doc key is the folder's identity and a rename keeps it: only the
       // display name changes. The old reference is resolved key-first (the
       // panel hands back a stored key), name-second (a caller holding the
       // display spelling).
       const oldDocKey = folderKeyOfRef(docOf(), role, oldKey);
-      if (oldDocKey === null) return { ok: false, reason: "missing" };
+      if (oldDocKey === null) {
+        return { ok: false, reason: FOLDER_REFUSAL_REASON.MISSING };
+      }
       // One display name per role: the NAME decides a duplicate, not the
       // canonical key (a renamed folder can hold a key another folder's name
       // would spell, and the reverse). Renaming to the folder's own displayed
@@ -407,7 +413,7 @@ const createOrderCommands = (deps: OrderCommandDeps) => {
       // rather than silently changed.
       const clash = folderKeyByName(docOf(), role, newKey);
       if (clash !== null && clash !== oldDocKey) {
-        return { ok: false, reason: "duplicate" };
+        return { ok: false, reason: FOLDER_REFUSAL_REASON.DUPLICATE };
       }
       // A rename updates only the display name: the folder key is stable under
       // rename (the row's identity and every member's parent reference hold).

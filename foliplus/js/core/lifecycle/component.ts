@@ -17,16 +17,21 @@ const COMPONENT_NAMES: ReadonlySet<string> = new Set(Object.keys(COMPONENTS));
  *  table exhaustive over the roster (a new component without a role is a
  *  typecheck error, a role naming an unregistered component too), so the
  *  three sets can be a projection instead of three hand-kept memberships. */
-type ModeRole = "owner" | "consumer" | "exempt";
+const MODE_ROLE_KIND = {
+  OWNER: "owner",
+  CONSUMER: "consumer",
+  EXEMPT: "exempt",
+} as const;
+type ModeRole = (typeof MODE_ROLE_KIND)[keyof typeof MODE_ROLE_KIND];
 const MODE_ROLE = {
-  ExportControl: "owner",
-  FullscreenControl: "exempt",
-  HeatmapControl: "exempt",
-  LayerControl: "owner",
-  LocateControl: "consumer",
-  MeasureControl: "owner",
-  ScaleControl: "exempt",
-  SearchControl: "consumer",
+  ExportControl: MODE_ROLE_KIND.OWNER,
+  FullscreenControl: MODE_ROLE_KIND.EXEMPT,
+  HeatmapControl: MODE_ROLE_KIND.EXEMPT,
+  LayerControl: MODE_ROLE_KIND.OWNER,
+  LocateControl: MODE_ROLE_KIND.CONSUMER,
+  MeasureControl: MODE_ROLE_KIND.OWNER,
+  ScaleControl: MODE_ROLE_KIND.EXEMPT,
+  SearchControl: MODE_ROLE_KIND.CONSUMER,
 } as const satisfies Record<keyof typeof COMPONENTS, ModeRole>;
 
 /** The roster split by role. `owner` takes exclusive map ownership; a
@@ -40,13 +45,13 @@ const componentsWithRole = (role: ModeRole): ReadonlySet<string> =>
   );
 
 /** A component in one of these modes takes exclusive ownership of the map. */
-const MAP_OWNING_COMPONENTS = componentsWithRole("owner");
+const MAP_OWNING_COMPONENTS = componentsWithRole(MODE_ROLE_KIND.OWNER);
 
 /** Components whose primary map-facing action is blocked by a map owner. */
-const MODE_CONSUMER_COMPONENTS = componentsWithRole("consumer");
+const MODE_CONSUMER_COMPONENTS = componentsWithRole(MODE_ROLE_KIND.CONSUMER);
 
 /** Components with no map-facing primary action to guard (display or internal). */
-const MODE_EXEMPT_COMPONENTS = componentsWithRole("exempt");
+const MODE_EXEMPT_COMPONENTS = componentsWithRole(MODE_ROLE_KIND.EXEMPT);
 
 const MODE_PARTICIPANTS = new Set<string>([
   ...MAP_OWNING_COMPONENTS,

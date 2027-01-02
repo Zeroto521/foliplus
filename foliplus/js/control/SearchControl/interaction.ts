@@ -16,6 +16,7 @@ import { ensureInteraction } from "#core/interaction/index.js";
 import { type ControlEnv, guardBlocked } from "#core/lifecycle/index.js";
 import type { ConfigSearch } from "#foliplus/config-schema.js";
 import {
+  LIST_CURSOR_MODE,
   ListCursor,
   PANEL_CLASS,
   bindFoldToggle,
@@ -46,7 +47,7 @@ const ensureListCursor = (ctrl: InteractionCtrl): ListCursor | null => {
     root: ctrl.panelWrap,
     itemSelector: `.${CLASSES.RESULT_ITEM}`,
     activeClass: PANEL_CLASS.ACTIVE,
-    mode: "active-descendant",
+    mode: LIST_CURSOR_MODE.ACTIVE_DESCENDANT,
     input: ctrl.inp,
     // Rows already carry the option contract from renderResults
     // (ui/optionRow): the cursor only paints focus + aria-activedescendant.

@@ -148,9 +148,15 @@ type SliderValue = number | [number, number];
 
 /** A readout dot on the rail. Its ring reports coverage: accent where the
  *  selected span reaches it, gray where it does not. */
+const SLIDER_MARK_TONE = {
+  LIMIT: "limit",
+  CURRENT: "current",
+} as const;
+type SliderMarkTone = (typeof SLIDER_MARK_TONE)[keyof typeof SLIDER_MARK_TONE];
+
 interface SliderMark {
   at: number;
-  tone?: "limit" | "current";
+  tone?: SliderMarkTone;
 }
 
 /** The "where am I" readout under the rail (map zoom, playback position...).
@@ -226,4 +232,4 @@ export type {
   SliderOptions,
 };
 
-export { SIDE };
+export { SIDE, SLIDER_MARK_TONE };

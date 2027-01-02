@@ -15,6 +15,7 @@ import { PANEL_CLASS } from "../className/panel.js";
 import {
   DEFAULT_LABEL_COLOR,
   LABEL_SIZE,
+  UNIT_KIND,
   bindLiveColor,
   bindLiveNumber,
   colorInput as formColorInput,
@@ -119,7 +120,7 @@ const renderLabelControls = (opts: RenderLabelControlsOptions): LabelControlsRes
           step: LABEL_SIZE.SIZE_STEP,
           className: LABEL_CLASS.STYLE_LABEL_SIZE_INPUT,
           ariaLabel: translate("foliplus.label_size"),
-          unitSuffix: unitOf(translate, "px"),
+          unitSuffix: unitOf(translate, UNIT_KIND.PX),
         })
       : null;
     // Live on input, clamp on commit — same bindLive* recipe as the

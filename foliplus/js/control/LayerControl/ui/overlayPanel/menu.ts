@@ -22,7 +22,7 @@ import {
   isGroupRow,
   nextFolderDefaultName as nextFolderDefaultNameInLayout,
 } from "#core/layer/index.js";
-import { HINT_DURATION } from "#core/overlay/index.js";
+import { HINT_DURATION, OVERLAY_EXCLUSIVE_GROUP } from "#core/overlay/index.js";
 import { createInlineEditInput, dom } from "#platform/dom.js";
 import * as Icons from "#platform/icon.js";
 import { throttleRaf } from "#platform/throttle.js";
@@ -211,7 +211,7 @@ const attachMenuController = (
     // The menu is a map surface: opening it closes the open sibling panels of
     // its exclusive group, so a Heatmap/Measure/Search fold panel
     // cannot stay open beside the menu.
-    exclusiveGroup: "map:panel",
+    exclusiveGroup: OVERLAY_EXCLUSIVE_GROUP.MAP_PANEL,
     clearsCursorOnClose: true,
     dismiss: { outsidePress: "click" } satisfies Partial<Dismiss>,
     root: () => ui.overlayPanel.activeMenu?.menu ?? null,
@@ -453,7 +453,7 @@ const openMoreMenu = (ui: LayerUi, item: HTMLElement) => {
   // by mode — "Delete Layer" for real deletion, "Clear Data" for component
   // clear — so the action name matches the effect.
   const deleteMode = deleteModeFor(ui, layerId);
-  if (deleteMode !== "absent") {
+  if (deleteMode !== DELETE_MODE.ABSENT) {
     menu.appendChild(
       dom.el("li", {
         class: `${CONST.CLASSES.MENU_DIVIDER} ${PANEL_CLASS.SECTION_DIVIDER}`,
@@ -470,7 +470,12 @@ const openMoreMenu = (ui: LayerUi, item: HTMLElement) => {
 /** Why the ⋮ menu shows a delete/clear entry for `item`. `absent` means render
  *  nothing — see the comment at the call site for why a component layer is
  *  not "disabled delete". */
-type DeleteMode = "clear" | "delete" | "absent";
+const DELETE_MODE = {
+  CLEAR: "clear",
+  DELETE: "delete",
+  ABSENT: "absent",
+} as const;
+type DeleteMode = (typeof DELETE_MODE)[keyof typeof DELETE_MODE];
 
 /** How long an pending delete entry waits for its confirming click. Anything
  *  that closes the menu disconfirms it anyway, so this only covers the case where
@@ -493,19 +498,19 @@ interface PendingDelete {
 }
 
 const deleteModeFor = (ui: LayerUi, layerId: string): DeleteMode => {
-  if (!layerId) return "absent";
+  if (!layerId) return DELETE_MODE.ABSENT;
   // The solid color basemap uses delete semantics (row disappears, id stays
   // registerable so the color can be re-picked) — same as a user data layer.
-  if (layerId === CONST.SOLID_BASEMAP_ID) return "delete";
+  if (layerId === CONST.SOLID_BASEMAP_ID) return DELETE_MODE.DELETE;
   // Component-owned layers (Measure, Heatmap) clear their data instead of being
   // retired. The id stays registerable so the component can re-draw.
-  if (isComponentLayer(ui, layerId)) return "clear";
+  if (isComponentLayer(ui, layerId)) return DELETE_MODE.CLEAR;
   // `findLayer`, not `registry.get(id).layer`: folium registers its own layers
   // by id only, so the entry's `layer` stays null until something resolves it.
   // Testing the field would read every layer on a real folium map as a component
   // layer and render no delete entry at all. `findLayer` walks the map's own
   // layer registry to find the object.
-  return ui.c.findLayer(layerId) ? "delete" : "absent";
+  return ui.c.findLayer(layerId) ? DELETE_MODE.DELETE : DELETE_MODE.ABSENT;
 };
 
 /** True when the layer is owned by a foliplus component — Measure, Heatmap
@@ -525,9 +530,9 @@ const menuLabel = (text: string, cls?: string): HTMLElement =>
 
 const buildDeleteItem = (
   ui: LayerUi,
-  mode: Exclude<DeleteMode, "absent">,
+  mode: Exclude<DeleteMode, typeof DELETE_MODE.ABSENT>,
 ): HTMLElement => {
-  const isClear = mode === "clear";
+  const isClear = mode === DELETE_MODE.CLEAR;
   const label = dom.el(
     "span",
     { class: CONST.CLASSES.MENU_DELETE_LABEL },
@@ -555,7 +560,7 @@ const buildDeleteItem = (
  *  idle label is captured from the entry itself, so an idle label carrying a
  *  placeholder (the empty-folder count) restores verbatim. */
 const deleteConfirmKey = (menuItem: HTMLElement): string =>
-  menuItem.dataset.mode === "clear" ? "clear_data_confirm" : "delete_confirm";
+  menuItem.dataset.mode === DELETE_MODE.CLEAR ? "clear_data_confirm" : "delete_confirm";
 
 /** Turn the delete entry into its confirming state: the label swaps to the
  *  confirmation text and the entry fills, so the second click is unambiguous

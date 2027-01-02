@@ -19,7 +19,14 @@ import { FILL_SCALE_KIND } from "#core/layer/index.js";
 import { METHOD } from "#core/value/index.js";
 import { dom } from "#platform/dom.js";
 import { withUnit } from "#platform/format.js";
-import { FORM_CLASS, PANEL_CLASS, formRow, inlineControls, unitOf } from "#ui/index.js";
+import {
+  FORM_CLASS,
+  PANEL_CLASS,
+  UNIT_KIND,
+  formRow,
+  inlineControls,
+  unitOf,
+} from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 
 /** What the author's strip is, in the author's own terms.
@@ -98,12 +105,12 @@ const readOnlyOpacity = (ui: LayerUi, pct: number): HTMLElement => {
     dom.el(
       "span",
       { class: FORM_CLASS.NUMBER_SUFFIX, "aria-hidden": "true" },
-      unitOf(ui._, "pct"),
+      unitOf(ui._, UNIT_KIND.PCT),
     ),
   );
   box.setAttribute(
     "aria-label",
-    withUnit(ui.translate("style_fill_opacity"), unitOf(ui._, "pct")),
+    withUnit(ui.translate("style_fill_opacity"), unitOf(ui._, UNIT_KIND.PCT)),
   );
   return box;
 };

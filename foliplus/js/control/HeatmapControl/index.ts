@@ -10,6 +10,7 @@ import {
   panelOverlayFor,
 } from "#core/leaflet/index.js";
 import { defineControl } from "#core/lifecycle/index.js";
+import { OVERLAY_EXCLUSIVE_GROUP } from "#core/overlay/index.js";
 import type { ConfigHeatmap } from "#foliplus/config-schema.js";
 import { finalize } from "#platform/finalize.js";
 import { createTimers } from "#platform/timer.js";
@@ -100,7 +101,7 @@ class HeatmapControl extends defineControl<never, ConfigHeatmap>({
       overlay: panelOverlayFor(this.mgr.map),
       container: ctrl,
       id: "heatmap.panel",
-      exclusiveGroup: "map:panel",
+      exclusiveGroup: OVERLAY_EXCLUSIVE_GROUP.MAP_PANEL,
       canClose: () => this.config.isCollapsedOnOutside !== false,
     });
     // See LayerControl.buildDom: keeps the factory's document-level listeners

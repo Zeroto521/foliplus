@@ -8,7 +8,7 @@ import {
   openSearchHistoryRecord,
 } from "../record.js";
 import type { ResultItem, SearchHistoryEntry, SearchType } from "../type.js";
-import { ownLayer } from "./owned.js";
+import { OWNED_SLOT, ownLayer } from "./owned.js";
 import { attachSearchDelIcon, removePanel, renderResults } from "./panel.js";
 import type { SearchControlContext } from "./util.js";
 import { fromWgs84 } from "#core/geo/index.js";
@@ -132,7 +132,7 @@ const renderHistory = (ctrl: SearchControlContext, mode: SearchType) => {
         map.flyTo([lat, lng], ctrl.config.zoom);
         ownLayer(
           ctrl,
-          "marker",
+          OWNED_SLOT.MARKER,
           createLocationMarker(
             map,
             lng,

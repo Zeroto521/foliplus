@@ -104,6 +104,7 @@ import { isString } from "#platform/string.js";
 import {
   BORDER_WEIGHT,
   PANEL_CLASS,
+  UNIT_KIND,
   bindLiveColor,
   bindLiveNumber,
   colorInput,
@@ -872,8 +873,11 @@ const buildBorderWidthOnlyRow = (
     className: CONST.CLASSES.STYLE_BORDER_COLOR_INPUT,
     weightClassName: CONST.CLASSES.STYLE_BORDER_WEIGHT_INPUT,
     colorAria: ui.translate("style_border_color"),
-    weightAria: withUnit(ui.translate("style_border_weight"), unitOf(ui._, "px")),
-    weightUnit: unitOf(ui._, "px"),
+    weightAria: withUnit(
+      ui.translate("style_border_weight"),
+      unitOf(ui._, UNIT_KIND.PX),
+    ),
+    weightUnit: unitOf(ui._, UNIT_KIND.PX),
   });
 };
 /** The solid mode's border detail: color swatch + width number, one row.
@@ -930,8 +934,11 @@ const buildSolidBorderDetail = (ui: LayerUi, layerId: string): HTMLElement[] => 
         className: CONST.CLASSES.STYLE_BORDER_COLOR_INPUT,
         weightClassName: CONST.CLASSES.STYLE_BORDER_WEIGHT_INPUT,
         colorAria: ui.translate("style_border_color"),
-        weightAria: withUnit(ui.translate("style_border_weight"), unitOf(ui._, "px")),
-        weightUnit: unitOf(ui._, "px"),
+        weightAria: withUnit(
+          ui.translate("style_border_weight"),
+          unitOf(ui._, UNIT_KIND.PX),
+        ),
+        weightUnit: unitOf(ui._, UNIT_KIND.PX),
         colorReadOnly: true,
       }),
     ];
@@ -949,8 +956,11 @@ const buildSolidBorderDetail = (ui: LayerUi, layerId: string): HTMLElement[] => 
       className: CONST.CLASSES.STYLE_BORDER_COLOR_INPUT,
       weightClassName: CONST.CLASSES.STYLE_BORDER_WEIGHT_INPUT,
       colorAria: ui.translate("style_border_color"),
-      weightAria: withUnit(ui.translate("style_border_weight"), unitOf(ui._, "px")),
-      weightUnit: unitOf(ui._, "px"),
+      weightAria: withUnit(
+        ui.translate("style_border_weight"),
+        unitOf(ui._, UNIT_KIND.PX),
+      ),
+      weightUnit: unitOf(ui._, UNIT_KIND.PX),
     }),
   ];
 };
@@ -1222,11 +1232,12 @@ const BORDER_ADAPTER: PaintDimension = {
   detailBuilder: borderDetailBuilder,
   detailBinder: borderDetailBinder,
   applyHooks: {
-    value: applyValueStrokeToLayer,
-    original: (ui, layerId) => applySolidStrokeToLayer(ui, layerId, true),
-    solid: (ui, layerId, base) =>
+    [STYLE_MODE.VALUE]: applyValueStrokeToLayer,
+    [STYLE_MODE.ORIGINAL]: (ui, layerId) => applySolidStrokeToLayer(ui, layerId, true),
+    [STYLE_MODE.SOLID]: (ui, layerId, base) =>
       applySolidStrokeToLayer(ui, layerId, false, false, base),
-    followFill: (ui, layerId) => applySolidStrokeToLayer(ui, layerId, false, true),
+    [STYLE_MODE.FOLLOW_FILL]: (ui, layerId) =>
+      applySolidStrokeToLayer(ui, layerId, false, true),
   },
   hasValue: (ui, layerId) => borderValueActive(ui, layerId),
   derivedKey: () => "color" as const,

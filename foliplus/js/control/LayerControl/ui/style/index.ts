@@ -44,6 +44,7 @@ import {
   borderPatchFromProvider,
   labelPatchFromProvider,
 } from "#core/layer/index.js";
+import { OVERLAY_EXCLUSIVE_GROUP } from "#core/overlay/index.js";
 import type { NumberStyle } from "#foliplus/config-schema.js";
 import { normalizeHexColor } from "#platform/color.js";
 import {
@@ -457,7 +458,7 @@ const openStylePanel = (ui: LayerUi, layerId: string): void => {
   const controller: PanelController = createPanel({
     owner: "layer",
     localId: "style",
-    exclusiveGroup: "map:panel",
+    exclusiveGroup: OVERLAY_EXCLUSIVE_GROUP.MAP_PANEL,
     clearsCursorOnClose: true,
     dismiss: { outsidePress: "mousedown" } satisfies Partial<Dismiss>,
     root: () => ui.overlayPanel.stylePanelEl ?? null,

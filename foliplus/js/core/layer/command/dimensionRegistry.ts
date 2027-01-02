@@ -22,18 +22,20 @@ import type { LayerCapabilities } from "../runtime/type.js";
 /** Typed-presence rule tag for one intent key. The predicate itself lives
  *  control-side; the tag is data so the shared runtime does not carry the
  *  closures for keys only the panel reads. */
-type LiveRule =
-  | "any"
-  | "boolean"
-  | "string"
-  | "number"
-  | "finiteNumber"
-  | "array"
-  | "valueConfig"
-  | "styleMode"
-  | "icon"
-  | "hex7"
-  | "percent";
+const LIVE_RULE = {
+  ANY: "any",
+  BOOLEAN: "boolean",
+  STRING: "string",
+  NUMBER: "number",
+  FINITE_NUMBER: "finiteNumber",
+  ARRAY: "array",
+  VALUE_CONFIG: "valueConfig",
+  STYLE_MODE: "styleMode",
+  ICON: "icon",
+  HEX7: "hex7",
+  PERCENT: "percent",
+} as const;
+type LiveRule = (typeof LIVE_RULE)[keyof typeof LIVE_RULE];
 
 /** One intent key owned by a dimension. A key with provenance also owns a
  *  persisted override slot and a control-side disk parser. */
@@ -94,7 +96,7 @@ const DIMENSION_REGISTRY = [
   {
     key: "isVisible",
     capability: null,
-    intent: [{ key: INTENT.IS_VISIBLE, provenance: true, live: "boolean" }],
+    intent: [{ key: INTENT.IS_VISIBLE, provenance: true, live: LIVE_RULE.BOOLEAN }],
     read: { module: "visibility", functionName: "visibilityOf" },
   },
   {
@@ -103,10 +105,10 @@ const DIMENSION_REGISTRY = [
     snapshot: true,
     read: { module: "fill", functionName: "fillOf" },
     intent: [
-      { key: INTENT.FILL_COLOR, provenance: true, live: "string" },
-      { key: INTENT.FILL_OPACITY, provenance: true, live: "number" },
-      { key: INTENT.FILL_VALUE, provenance: true, live: "valueConfig" },
-      { key: INTENT.FILL_MODE, provenance: true, live: "styleMode" },
+      { key: INTENT.FILL_COLOR, provenance: true, live: LIVE_RULE.STRING },
+      { key: INTENT.FILL_OPACITY, provenance: true, live: LIVE_RULE.NUMBER },
+      { key: INTENT.FILL_VALUE, provenance: true, live: LIVE_RULE.VALUE_CONFIG },
+      { key: INTENT.FILL_MODE, provenance: true, live: LIVE_RULE.STYLE_MODE },
     ],
   },
   {
@@ -116,10 +118,18 @@ const DIMENSION_REGISTRY = [
     publicPatch: DIM.BORDER,
     read: { module: "border", functionName: "borderOf" },
     intent: [
-      { key: INTENT.BORDER_COLOR, provenance: true, live: "string" },
-      { key: INTENT.BORDER_WEIGHT, provenance: true, live: "number" },
-      { key: INTENT.BORDER_VALUE, provenance: true, live: "valueConfig" },
-      { key: INTENT.BORDER_STYLE_MODE, provenance: true, live: "styleMode" },
+      { key: INTENT.BORDER_COLOR, provenance: true, live: LIVE_RULE.STRING },
+      { key: INTENT.BORDER_WEIGHT, provenance: true, live: LIVE_RULE.NUMBER },
+      {
+        key: INTENT.BORDER_VALUE,
+        provenance: true,
+        live: LIVE_RULE.VALUE_CONFIG,
+      },
+      {
+        key: INTENT.BORDER_STYLE_MODE,
+        provenance: true,
+        live: LIVE_RULE.STYLE_MODE,
+      },
     ],
   },
   {
@@ -127,28 +137,28 @@ const DIMENSION_REGISTRY = [
     capability: "opacity",
     snapshot: true,
     read: { module: "opacity", functionName: "opacityOf" },
-    intent: [{ key: INTENT.OPACITY, provenance: true, live: "number" }],
+    intent: [{ key: INTENT.OPACITY, provenance: true, live: LIVE_RULE.NUMBER }],
   },
   {
     key: DIM.ZOOM_RANGE,
     capability: "zoomRange",
     snapshot: true,
     read: { module: "zoomRange", functionName: "zoomRangeOf" },
-    intent: [{ key: INTENT.ZOOM_RANGE, provenance: true, live: "array" }],
+    intent: [{ key: INTENT.ZOOM_RANGE, provenance: true, live: LIVE_RULE.ARRAY }],
   },
   {
     key: DIM.SIZE,
     capability: "size",
     snapshot: true,
     read: { module: "size", functionName: "sizeOf" },
-    intent: [{ key: INTENT.SIZE, provenance: true, live: "finiteNumber" }],
+    intent: [{ key: INTENT.SIZE, provenance: true, live: LIVE_RULE.FINITE_NUMBER }],
   },
   {
     key: DIM.ICON,
     capability: "icon",
     snapshot: true,
     read: { module: "icon", functionName: "glyphColorOf" },
-    intent: [{ key: INTENT.ICON, provenance: true, live: "icon" }],
+    intent: [{ key: INTENT.ICON, provenance: true, live: LIVE_RULE.ICON }],
   },
   {
     key: DIM.ICON_COLOR,
@@ -156,8 +166,12 @@ const DIMENSION_REGISTRY = [
     snapshot: true,
     read: { module: "iconColor", functionName: "iconColorOf" },
     intent: [
-      { key: INTENT.ICON_COLOR, provenance: true, live: "hex7" },
-      { key: INTENT.ICON_COLOR_OPACITY, provenance: true, live: "percent" },
+      { key: INTENT.ICON_COLOR, provenance: true, live: LIVE_RULE.HEX7 },
+      {
+        key: INTENT.ICON_COLOR_OPACITY,
+        provenance: true,
+        live: LIVE_RULE.PERCENT,
+      },
     ],
   },
   {
@@ -166,22 +180,26 @@ const DIMENSION_REGISTRY = [
     snapshot: true,
     read: { module: "markerColor", functionName: "markerColorOf" },
     intent: [
-      { key: INTENT.MARKER_COLOR, provenance: true, live: "hex7" },
-      { key: INTENT.MARKER_COLOR_OPACITY, provenance: true, live: "percent" },
+      { key: INTENT.MARKER_COLOR, provenance: true, live: LIVE_RULE.HEX7 },
+      {
+        key: INTENT.MARKER_COLOR_OPACITY,
+        provenance: true,
+        live: LIVE_RULE.PERCENT,
+      },
     ],
   },
   {
     key: DIM.LABEL,
     capability: "label",
     publicPatch: DIM.LABEL,
-    intent: [{ key: INTENT.LABEL, provenance: false, live: "any" }],
+    intent: [{ key: INTENT.LABEL, provenance: false, live: LIVE_RULE.ANY }],
     read: { module: "label", functionName: "labelOf" },
   },
   {
     key: "name",
     capability: null,
     read: { module: null, reason: "name is a doc-to-author value, not a panel read" },
-    intent: [{ key: INTENT.NAME, provenance: false, live: "string" }],
+    intent: [{ key: INTENT.NAME, provenance: false, live: LIVE_RULE.STRING }],
   },
 ] as const satisfies readonly DimensionSpec[];
 
@@ -211,5 +229,5 @@ const PUBLIC_STYLE_PATCH: ReadonlyMap<StylePatchDomain, DimensionSpec["key"]> = 
   }),
 );
 
-export { DIMENSION_REGISTRY, PUBLIC_STYLE_PATCH, dimensionOfIntentKey };
+export { DIMENSION_REGISTRY, PUBLIC_STYLE_PATCH, dimensionOfIntentKey, LIVE_RULE };
 export type { IntentSpec, LiveRule };

@@ -8,7 +8,11 @@
 // added later is released by construction rather than by remembering a line.
 
 /** The layer slots the control paints into; each holds at most one layer. */
-type OwnedSlot = "marker" | "delIcon";
+const OWNED_SLOT = {
+  MARKER: "marker",
+  DEL_ICON: "delIcon",
+} as const;
+type OwnedSlot = (typeof OWNED_SLOT)[keyof typeof OWNED_SLOT];
 
 /** Control state the owned-layer helpers read and write. */
 interface OwnedLayers {
@@ -48,7 +52,7 @@ const ownLayer = <T extends L.Marker>(
 /** Remove both marker layers from the map and clear their slots. */
 const removeMarkerLayers = (ctrl: OwnedLayers): void => {
   const owned = registry(ctrl);
-  for (const slot of ["marker", "delIcon"] as const) {
+  for (const slot of Object.values(OWNED_SLOT)) {
     const layer = ctrl[slot];
     if (!layer) continue;
     owned.delete(layer);
@@ -66,5 +70,5 @@ const removeOwnedLayers = (ctrl: OwnedLayers): void => {
   ctrl.delIcon = null;
 };
 
-export { ownLayer, removeMarkerLayers, removeOwnedLayers };
+export { OWNED_SLOT, ownLayer, removeMarkerLayers, removeOwnedLayers };
 export type { OwnedLayers };

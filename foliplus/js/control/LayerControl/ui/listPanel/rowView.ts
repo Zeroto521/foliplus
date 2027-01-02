@@ -25,7 +25,7 @@ import {
   countVisibleChildLayers,
   isGroupRow,
 } from "#core/layer/index.js";
-import { formatNumber } from "#platform/format.js";
+import { NUMBER_FORMAT, formatNumber } from "#platform/format.js";
 import * as Icons from "#platform/icon.js";
 import { isString } from "#platform/string.js";
 import * as CONST from "#control/LayerControl/const.js";
@@ -279,18 +279,23 @@ const buildRowCell = (ui: LayerUi, layerInfo: LayerRecord): RowCell => {
     isString(groupCount)
       ? groupCount
       : rawCount != null
-        ? formatNumber(rawCount as number, "auto", ui.config.localeCode)
+        ? formatNumber(rawCount as number, NUMBER_FORMAT.AUTO, ui.config.localeCode)
         : "";
   const filterTitle = isFiltered
     ? ui
         .translate("filter_row_title")
         .replace(
           "{kept}",
-          formatNumber(filterModel!.kept, "comma", ui.config.localeCode, 0),
+          formatNumber(filterModel!.kept, NUMBER_FORMAT.COMMA, ui.config.localeCode, 0),
         )
         .replace(
           "{total}",
-          formatNumber(filterModel!.total, "comma", ui.config.localeCode, 0),
+          formatNumber(
+            filterModel!.total,
+            NUMBER_FORMAT.COMMA,
+            ui.config.localeCode,
+            0,
+          ),
         )
         .replace("{type}", titleTypeLabel)
     : "";

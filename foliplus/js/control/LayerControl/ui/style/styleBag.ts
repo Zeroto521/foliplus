@@ -59,12 +59,6 @@ type StyleSetter = StyleCarrier & {
   setStyle: (style: Record<string, unknown>) => void;
 };
 
-/** Which visibility bit a style face owns. `"fill"` and `"stroke"` are the
- *  Leaflet Path write faces — the option keys `setStyle` lights. Not the
- *  same vocabulary as `DIM` (that is dimension registry keys, where border
- *  is `"border"`): keep the two apart, one definition per vocabulary. */
-type StyleFace = "fill" | "stroke";
-
 /** The write faces, as a named vocabulary. Same convention as `INTENT` /
  *  `DIM`: callers pass `FACE.FILL` / `FACE.STROKE` / `FACE.SIZE` /
  *  `FACE.LABEL`, never a bare literal, so the string cannot drift from the
@@ -87,6 +81,12 @@ const FACE = {
   MARKER_COLOR: DIM.MARKER_COLOR,
   LABEL: DIM.LABEL,
 } as const;
+
+/** Which visibility bit a style face owns. `"fill"` and `"stroke"` are the
+ *  Leaflet Path write faces — the option keys `setStyle` lights. Not the
+ *  same vocabulary as `DIM` (that is dimension registry keys, where border
+ *  is `"border"`): keep the two apart, one definition per vocabulary. */
+type StyleFace = typeof FACE.FILL | typeof FACE.STROKE;
 
 /** Every face the coalescer keys on, derived from `FACE` so a new member
  *  there cannot be missed by the per-id sweeps further down — a face the

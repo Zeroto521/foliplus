@@ -9,7 +9,7 @@
 // same mechanism as ./search.ts; declared in type/global.d.ts.
 import { CLASSES } from "../const.js";
 import type { ResultItem } from "../type.js";
-import { ownLayer, removeMarkerLayers } from "./owned.js";
+import { OWNED_SLOT, ownLayer, removeMarkerLayers } from "./owned.js";
 import type { SearchControlContext } from "./util.js";
 import { DEL_ICON_MARKER_ANCHOR, mountDelIcon } from "#core/leaflet/index.js";
 import { cssVar } from "#platform/cssvar.js";
@@ -49,7 +49,7 @@ const attachSearchDelIcon = (
   // matching MeasureControl / LocateControl marker UX.
   ownLayer(
     ctrl,
-    "delIcon",
+    OWNED_SLOT.DEL_ICON,
     mountDelIcon(
       latlng,
       { title: ctrl._("foliplus.close_label"), iconAnchor: DEL_ICON_MARKER_ANCHOR },

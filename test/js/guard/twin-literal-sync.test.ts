@@ -17,7 +17,12 @@ import {
   readSource,
   runTwinSubjects,
 } from "./crossLangLiteral.js";
-import { NORMALIZER_TWIN_SUBJECTS, pyLiteralWords } from "./normalizerTwins.js";
+import {
+  NORMALIZER_TWIN_SUBJECTS,
+  jsObjectValues,
+  pyLiteralWords,
+} from "./normalizerTwins.js";
+import { TABLE_TWIN_SUBJECTS } from "./tableTwins.js";
 import { describe, expect, it } from "vitest";
 import { FOLDER_NAME_MAX } from "#core/layer/index.js";
 import { CLASS_COUNT } from "#core/value/index.js";
@@ -147,28 +152,6 @@ const HEX_SAMPLES: unknown[] = [
  *  a ``str`` subclass, so the values are the twin words. */
 const pyEnumBodyWords = (body: string): string[] =>
   [...body.matchAll(/^\s+([A-Z_][A-Z0-9_]*)\s*=\s*"([^"]+)"/gm)].map(m => m[2]);
-
-/** Quoted values out of a JS const object body, in declaration order.
- *  A non-literal entry (e.g. ``DEFAULT: CONFIG.agg``) is a runtime default,
- *  not a vocabulary word, so it is excluded — but only when its key is in
- *  `skipNonLiteral`. A non-literal under any other key is a RED: a value the
- *  author meant to be part of the twin vocabulary would silently vanish from
- *  the comparison. */
-const jsObjectValues = (block: string, skipNonLiteral: string[] = []): string[] => {
-  const skip = new Set(skipNonLiteral);
-  const values: string[] = [];
-  for (const entry of block.matchAll(/(\w+):\s*([^,}]+)/g)) {
-    const key = entry[1];
-    const value = entry[2].trim();
-    const literal = value.match(/^["']([^"']+)["']$/);
-    if (literal) {
-      values.push(literal[1]);
-    } else if (!skip.has(key)) {
-      throw new Error(`jsObjectValues: ${key} has a non-literal value ${value}`);
-    }
-  }
-  return values;
-};
 
 /** Top-level keys of a JS const object body: entries indented by exactly two
  *  spaces, so a nested record's keys (mime/ext/...) are not mistaken for the
@@ -936,6 +919,7 @@ const TWIN_SUBJECTS: TwinSubject[] = [
       },
     ],
   },
+  ...TABLE_TWIN_SUBJECTS,
   {
     name: "declaration shell keys",
     reason:

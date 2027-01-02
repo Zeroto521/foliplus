@@ -26,6 +26,7 @@ import {
   type DropdownOverlay,
   type DropdownSurface,
   PANEL_CLASS,
+  SLIDER_MARK_TONE,
   Slider,
   createDropdown,
   selectInput,
@@ -199,8 +200,8 @@ const renderRangeBody = (
     // Same appearance as the visible-range slider: a limit dot at each rail
     // end, no middle "current value" dot (a filter has no current readout).
     marks: [
-      { at: dim.range[0], tone: "limit" },
-      { at: dim.range[1], tone: "limit" },
+      { at: dim.range[0], tone: SLIDER_MARK_TONE.LIMIT },
+      { at: dim.range[1], tone: SLIDER_MARK_TONE.LIMIT },
     ],
     // The filter's two end values stay visible at all times (not just during
     // a drag/focus). The shared bubble is portaled to the document body, so

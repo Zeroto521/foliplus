@@ -11,6 +11,7 @@ import {
   ICON_KIND,
   type IntentKey,
   type IntentSpec,
+  LIVE_RULE,
   type LabelConfig,
   type LayerOverride,
   type LiveRule,
@@ -134,17 +135,17 @@ const intentKeysOf = (dimKey: string): readonly IntentKey[] =>
 
 /** Typed-presence predicate per rule tag; one closure per rule, not per key. */
 const LIVE_BY: Record<LiveRule, (value: unknown) => boolean> = {
-  any: value => value != null,
-  boolean: value => typeof value === "boolean",
-  string: isString,
-  number: value => typeof value === "number",
-  finiteNumber: isFiniteNumber,
-  array: value => Array.isArray(value),
-  valueConfig: isValueConfig,
-  styleMode: isStyleMode,
-  icon: isIconIntent,
-  hex7: value => isHexColor(value) && value.length === 7,
-  percent: isPercent,
+  [LIVE_RULE.ANY]: value => value != null,
+  [LIVE_RULE.BOOLEAN]: value => typeof value === "boolean",
+  [LIVE_RULE.STRING]: isString,
+  [LIVE_RULE.NUMBER]: value => typeof value === "number",
+  [LIVE_RULE.FINITE_NUMBER]: isFiniteNumber,
+  [LIVE_RULE.ARRAY]: value => Array.isArray(value),
+  [LIVE_RULE.VALUE_CONFIG]: isValueConfig,
+  [LIVE_RULE.STYLE_MODE]: isStyleMode,
+  [LIVE_RULE.ICON]: isIconIntent,
+  [LIVE_RULE.HEX7]: value => isHexColor(value) && value.length === 7,
+  [LIVE_RULE.PERCENT]: isPercent,
 };
 
 /** Typed-presence rules, derived: one entry per INTENT key. */

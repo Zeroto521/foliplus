@@ -17,7 +17,7 @@ import { rankBetween, rankStart } from "../model/order.js";
 import type { OrderDoc, OrderNode } from "../model/type.js";
 import { childrenOf } from "../resolve/tree.js";
 import type { LayerRole } from "../role.js";
-import { presenceStateOf } from "./presenceState.js";
+import { PRESENCE_STATE, presenceStateOf } from "./presenceState.js";
 
 type ReconcileState = "tombstone" | "role-changed" | "no-op" | "present";
 
@@ -68,7 +68,7 @@ const reconcileOf = (
   if (node === undefined) {
     return { state: "present", folderKey: fKey };
   }
-  if (presenceStateOf(node, true)?.kind === "tombstone") {
+  if (presenceStateOf(node, true)?.kind === PRESENCE_STATE.TOMBSTONE) {
     return { state: "tombstone", folderKey: fKey };
   }
   const currentRole = declaredRoleOf(doc, key, registryRole);

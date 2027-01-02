@@ -52,6 +52,7 @@ import * as coreLayer from "#core/layer/index.js";
 import { type PixelRadiusLeaf, isPixelRadiusLeaf } from "#core/leafletAdapter.js";
 import { withUnit } from "#platform/format.js";
 import {
+  UNIT_KIND,
   bindLiveNumber,
   formRow,
   inlineControls,
@@ -184,8 +185,8 @@ const buildSizeRow = (ui: LayerUi, layerId: string): HTMLElement | null => {
         max: CONST.SIZE.MAX,
         step: CONST.SIZE.STEP,
         className: CONST.CLASSES.STYLE_SIZE_INPUT,
-        ariaLabel: withUnit(label, unitOf(ui._, "px")),
-        unitSuffix: unitOf(ui._, "px"),
+        ariaLabel: withUnit(label, unitOf(ui._, UNIT_KIND.PX)),
+        unitSuffix: unitOf(ui._, UNIT_KIND.PX),
       }),
     ),
     // STYLE_SIZE_ROW is reused by fill-opacity / border-width rows for CSS

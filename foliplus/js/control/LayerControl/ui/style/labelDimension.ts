@@ -33,6 +33,7 @@ import {
   FORM_CLASS,
   LABEL_SIZE,
   PANEL_CLASS,
+  UNIT_KIND,
   clampLabelSize,
   createDropdown,
   dropdownOverlay,
@@ -115,8 +116,8 @@ const buildLabelBlock = (ui: LayerUi, layerId: string): HTMLElement => {
     max: LABEL_SIZE.SIZE_MAX,
     step: LABEL_SIZE.SIZE_STEP,
     className: CONST.CLASSES.STYLE_LABEL_SIZE_INPUT,
-    ariaLabel: withUnit(ui._("foliplus.label_size"), unitOf(ui._, "px")),
-    unitSuffix: unitOf(ui._, "px"),
+    ariaLabel: withUnit(ui._("foliplus.label_size"), unitOf(ui._, UNIT_KIND.PX)),
+    unitSuffix: unitOf(ui._, UNIT_KIND.PX),
   }) as HTMLInputElement;
 
   const formatOptions = numberFormatOptions(fmtLabel);

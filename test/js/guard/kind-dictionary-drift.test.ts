@@ -14,6 +14,9 @@
 //      data-column names because its columns are not tags.
 import { sourceFile } from "./kit/ast.js";
 import { productionSources } from "./kit/sourceScan.js";
+import { VALUE_ALLOWLIST, type ValueAllowlistEntry } from "./kit/valueAllowlist.js";
+import { bareLookupKeyProblem } from "./kit/valueLookupKeys.js";
+import { VALUE_TABLES } from "./kit/valueTables.js";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -95,6 +98,9 @@ const unwrapConstObject = (
   expression: ts.Expression,
   sf: ts.SourceFile,
 ): ConstObject | null => {
+  if (ts.isSatisfiesExpression(expression)) {
+    return unwrapConstObject(expression.expression, sf);
+  }
   if (ts.isObjectLiteralExpression(expression)) {
     return { object: expression, hasAsConst: false };
   }
@@ -316,6 +322,87 @@ const bareStringValues = (typeNode: ts.TypeNode): string[] | null => {
   return values.length > 0 ? [...new Set(values)].sort() : null;
 };
 
+type RawValueAlias = {
+  readonly file: string;
+  readonly name: string;
+  readonly values: readonly string[];
+  readonly line: number;
+  readonly generated: boolean;
+};
+
+type ValueLiteralSite = {
+  readonly file: string;
+  readonly line: number;
+  readonly text: string;
+  readonly how: string;
+};
+
+const valueAliasKey = (file: string, name: string): string => `${file}:${name}`;
+
+const checkerStringEntriesOf = (
+  object: ts.ObjectLiteralExpression,
+  checker: ts.TypeChecker,
+): [string, string][] | null => {
+  const entries: [string, string][] = [];
+  for (const property of object.properties) {
+    if (!ts.isPropertyAssignment(property)) return null;
+    const name =
+      ts.isIdentifier(property.name) ||
+      ts.isStringLiteral(property.name) ||
+      ts.isNoSubstitutionTemplateLiteral(property.name)
+        ? property.name.text
+        : null;
+    if (name === null) return null;
+    const values = literalValues(checker.getTypeAtLocation(property.initializer));
+    if (values === null || values.length !== 1) return null;
+    entries.push([name, values[0]!]);
+  }
+  return entries.length > 0 ? entries : null;
+};
+
+const rawValueAliasesOf = (
+  rel: string,
+  sf: ts.SourceFile,
+  generated: boolean,
+): RawValueAlias[] => {
+  const aliases: RawValueAlias[] = [];
+  for (const statement of sf.statements) {
+    if (!ts.isTypeAliasDeclaration(statement)) continue;
+    const values = bareStringValues(statement.type);
+    if (values === null || values.length < 2) continue;
+    aliases.push({
+      file: rel,
+      name: statement.name.text,
+      values,
+      line: sf.getLineAndCharacterOfPosition(statement.getStart(sf)).line + 1,
+      generated,
+    });
+  }
+  return aliases;
+};
+
+const memberCountsOf = (
+  alias: RawValueAlias,
+  sites: readonly ValueLiteralSite[],
+): Record<string, number> => {
+  const counts: Record<string, number> = {};
+  for (const value of alias.values) counts[value] = 0;
+  for (const site of sites) counts[site.text] = (counts[site.text] ?? 0) + 1;
+  return counts;
+};
+
+const sameCounts = (
+  left: Readonly<Record<string, number>>,
+  right: Readonly<Record<string, number>>,
+): boolean => {
+  const leftKeys = Object.keys(left);
+  const rightKeys = Object.keys(right);
+  return (
+    leftKeys.length === rightKeys.length &&
+    leftKeys.every(key => Object.hasOwn(right, key) && left[key] === right[key])
+  );
+};
+
 type UnionScan = {
   readonly stringTables: number;
   readonly unionAliases: number;
@@ -323,6 +410,13 @@ type UnionScan = {
   readonly kindGroups: number;
   readonly discriminantViolations: readonly string[];
   readonly bareLiteralViolations: readonly string[];
+  readonly valueTables: number;
+  readonly valueAliases: number;
+  readonly valueLiteralSites: number;
+  readonly valueCoverViolations: readonly string[];
+  readonly valueSiteViolations: readonly string[];
+  readonly valueKeyViolations: readonly string[];
+  readonly valueAllowlistViolations: readonly string[];
 };
 
 const compilerOptionsFor = (root: string): ts.CompilerOptions => {
@@ -342,7 +436,10 @@ const compilerOptionsFor = (root: string): ts.CompilerOptions => {
   return parsed.options;
 };
 
-const scanRoot = (root: string): UnionScan => {
+const scanRoot = (
+  root: string,
+  allowlist: readonly ValueAllowlistEntry[] = VALUE_ALLOWLIST,
+): UnionScan => {
   const sources = productionSources(root);
   const stringTables: ConstTable[] = [];
   for (const [rel, source] of sources) {
@@ -351,11 +448,54 @@ const scanRoot = (root: string): UnionScan => {
   const files = [...sources.keys()].map(rel => join(root, rel));
   const program = ts.createProgram(files, compilerOptionsFor(root));
   const checker = program.getTypeChecker();
+  const valueTables: ConstTable[] = [];
+  const rawAliases: RawValueAlias[] = [];
+  for (const rel of sources.keys()) {
+    const sf = program.getSourceFile(join(root, rel));
+    if (sf === undefined) continue;
+    const generated = (sources.get(rel) ?? "")
+      .split("\n")
+      .slice(0, 4)
+      .some(line => line.includes("AUTO-GENERATED"));
+    rawAliases.push(...rawValueAliasesOf(rel, sf, generated));
+    for (const declaration of topLevelConstDeclarations(sf)) {
+      const initializer = declaration.initializer;
+      if (initializer === undefined) continue;
+      const unwrapped = unwrapConstObject(initializer, sf);
+      if (unwrapped === null || !unwrapped.hasAsConst) continue;
+      const entries = checkerStringEntriesOf(unwrapped.object, checker);
+      if (entries === null) continue;
+      const keys = entries.map(([key]) => key);
+      if (new Set(keys).size !== keys.length) continue;
+      valueTables.push({
+        file: rel,
+        name: declaration.name.getText(sf),
+        entries,
+      });
+    }
+  }
+  const aliasByValues = new Map<string, RawValueAlias[]>();
+  for (const alias of rawAliases) {
+    const key = alias.values.join("|");
+    const group = aliasByValues.get(key);
+    if (group) group.push(alias);
+    else aliasByValues.set(key, [alias]);
+  }
+  const valueTableSets = valueTables.map(table => ({
+    table,
+    values: new Set(tableValueSet(table)),
+  }));
+  const valueSites = new Map<string, ValueLiteralSite[]>();
+  const aliasesForType = (type: ts.Type): RawValueAlias[] => {
+    const values = literalValues(type);
+    return values === null ? [] : (aliasByValues.get(values.join("|")) ?? []);
+  };
   let unionAliases = 0;
   let tableRowAliases = 0;
   let kindGroups = 0;
   const discriminantViolations: string[] = [];
   const bareLiteralViolations: string[] = [];
+  const valueKeyViolations: string[] = [];
 
   for (const rel of sources.keys()) {
     const sf = program.getSourceFile(join(root, rel));
@@ -472,6 +612,251 @@ const scanRoot = (root: string): UnionScan => {
       ts.forEachChild(node, visit);
     };
     visit(sf);
+
+    if (!isGenerated) {
+      const tableNodes = new Set<ts.Node>();
+      for (const declaration of topLevelConstDeclarations(sf)) {
+        const initializer = declaration.initializer;
+        if (initializer === undefined) continue;
+        const unwrapped = unwrapConstObject(initializer, sf);
+        if (unwrapped === null || !unwrapped.hasAsConst) continue;
+        if (checkerStringEntriesOf(unwrapped.object, checker) === null) continue;
+        const mark = (node: ts.Node): void => {
+          tableNodes.add(node);
+          ts.forEachChild(node, mark);
+        };
+        mark(initializer);
+      }
+
+      const addValueSite = (
+        alias: RawValueAlias,
+        text: string,
+        how: string,
+        line: number,
+      ): void => {
+        const key = valueAliasKey(alias.file, alias.name);
+        const sites = valueSites.get(key);
+        const site: ValueLiteralSite = { file: rel, line, text, how };
+        if (sites) sites.push(site);
+        else valueSites.set(key, [site]);
+      };
+
+      const addByType = (
+        type: ts.Type,
+        text: string,
+        how: string,
+        line: number,
+      ): boolean => {
+        const aliases = aliasesForType(type);
+        if (aliases.length === 0) return false;
+        const aliasName = type.aliasSymbol?.name;
+        const preferred = aliases.filter(alias => alias.name === aliasName);
+        for (const alias of preferred.length > 0 ? preferred : aliases) {
+          addValueSite(alias, text, how, line);
+        }
+        return true;
+      };
+
+      const visitValue = (node: ts.Node): void => {
+        if (tableNodes.has(node)) return;
+        const problem = ts.isPropertyAssignment(node)
+          ? bareLookupKeyProblem(node, checker, valueTableSets)
+          : null;
+        if (problem !== null) {
+          valueKeyViolations.push(`${rel}:${lineOf(node)} ${problem}`);
+        }
+        if (
+          (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) &&
+          node.text.length > 0
+        ) {
+          const parent = node.parent;
+          const isName =
+            ((ts.isPropertyAssignment(parent) ||
+              ts.isPropertySignature(parent) ||
+              ts.isPropertyDeclaration(parent) ||
+              ts.isMethodDeclaration(parent) ||
+              ts.isMethodSignature(parent) ||
+              ts.isPropertyAccessExpression(parent) ||
+              ts.isImportSpecifier(parent) ||
+              ts.isExportSpecifier(parent) ||
+              ts.isEnumMember(parent)) &&
+              parent.name === node) ||
+            ts.isLiteralTypeNode(parent);
+          if (!isName) {
+            const line = lineOf(node);
+            let matched = false;
+            const contextual = checker.getContextualType(node);
+            if (contextual !== undefined) {
+              matched = addByType(contextual, node.text, "contextual", line);
+            }
+            if (!matched && ts.isBinaryExpression(parent)) {
+              const operator = parent.operatorToken.kind;
+              if (
+                operator === ts.SyntaxKind.EqualsEqualsEqualsToken ||
+                operator === ts.SyntaxKind.ExclamationEqualsEqualsToken ||
+                operator === ts.SyntaxKind.EqualsEqualsToken ||
+                operator === ts.SyntaxKind.ExclamationEqualsToken
+              ) {
+                const other = node === parent.left ? parent.right : parent.left;
+                matched = addByType(
+                  checker.getTypeAtLocation(other),
+                  node.text,
+                  "comparison",
+                  line,
+                );
+              }
+            }
+            if (!matched && ts.isCaseClause(parent)) {
+              let switchNode: ts.Node | undefined = parent.parent;
+              if (switchNode !== undefined && ts.isCaseBlock(switchNode)) {
+                switchNode = switchNode.parent;
+              }
+              if (switchNode !== undefined && ts.isSwitchStatement(switchNode)) {
+                matched = addByType(
+                  checker.getTypeAtLocation(switchNode.expression),
+                  node.text,
+                  "switch-case",
+                  line,
+                );
+              }
+            }
+            if (
+              !matched &&
+              ts.isParameter(parent) &&
+              parent.initializer === node &&
+              parent.type !== undefined
+            ) {
+              matched = addByType(
+                checker.getTypeFromTypeNode(parent.type),
+                node.text,
+                "default-param",
+                line,
+              );
+            }
+            if (
+              !matched &&
+              ts.isVariableDeclaration(parent) &&
+              parent.initializer === node &&
+              parent.type !== undefined
+            ) {
+              matched = addByType(
+                checker.getTypeFromTypeNode(parent.type),
+                node.text,
+                "var-type",
+                line,
+              );
+            }
+            if (
+              !matched &&
+              (ts.isAsExpression(parent) || ts.isSatisfiesExpression(parent)) &&
+              parent.expression === node
+            ) {
+              matched = addByType(
+                checker.getTypeFromTypeNode(parent.type),
+                node.text,
+                "assertion-type",
+                line,
+              );
+            }
+            if (!matched && ts.isCallExpression(parent)) {
+              const index = parent.arguments.indexOf(node);
+              if (index >= 0) {
+                const signature = checker.getResolvedSignature(parent);
+                const parameter = signature?.getParameters()[index];
+                if (parameter !== undefined) {
+                  matched = addByType(
+                    checker.getTypeOfSymbolAtLocation(parameter, parent),
+                    node.text,
+                    "call-arg",
+                    line,
+                  );
+                }
+              }
+            }
+            if (!matched && ts.isReturnStatement(parent)) {
+              let fn: ts.Node | undefined = parent.parent;
+              while (fn !== undefined && !ts.isFunctionLike(fn)) fn = fn.parent;
+              if (fn !== undefined) {
+                const signature = checker.getSignatureFromDeclaration(
+                  fn as ts.SignatureDeclaration,
+                );
+                if (signature !== undefined) {
+                  matched = addByType(
+                    signature.getReturnType(),
+                    node.text,
+                    "return",
+                    line,
+                  );
+                }
+              }
+            }
+          }
+        }
+        ts.forEachChild(node, visitValue);
+      };
+      visitValue(sf);
+    }
+  }
+
+  const liveAliases = new Map<string, RawValueAlias>();
+  for (const alias of rawAliases) {
+    liveAliases.set(valueAliasKey(alias.file, alias.name), alias);
+  }
+  const allowedKeys = new Set<string>();
+  const valueAllowlistViolations: string[] = [];
+  const seenAllowlistKeys = new Set<string>();
+  for (const entry of allowlist) {
+    const key = valueAliasKey(entry.file, entry.alias);
+    if (seenAllowlistKeys.has(key)) {
+      valueAllowlistViolations.push(`duplicate value-union allowlist entry ${key}`);
+      continue;
+    }
+    seenAllowlistKeys.add(key);
+    if (entry.reason.trim() === "") {
+      valueAllowlistViolations.push(`${key} has an empty allowlist reason`);
+      continue;
+    }
+    const alias = liveAliases.get(key);
+    if (alias === undefined) {
+      valueAllowlistViolations.push(`${key} is stale: alias not found`);
+      continue;
+    }
+    const actual = memberCountsOf(alias, valueSites.get(key) ?? []);
+    if (!sameCounts(actual, entry.members)) {
+      valueAllowlistViolations.push(
+        `${key} is stale: expected ${JSON.stringify(entry.members)}, found ${JSON.stringify(actual)}`,
+      );
+      continue;
+    }
+    allowedKeys.add(key);
+  }
+
+  const valueCoverViolations: string[] = [];
+  const valueSiteViolations: string[] = [];
+  let valueLiteralSites = 0;
+  for (const alias of rawAliases) {
+    const key = valueAliasKey(alias.file, alias.name);
+    const sites = valueSites.get(key) ?? [];
+    valueLiteralSites += sites.length;
+    if (!alias.generated && !allowedKeys.has(key)) {
+      const matching = valueTableSets.filter(({ values }) =>
+        alias.values.every(value => values.has(value)),
+      );
+      if (matching.length > 0) {
+        valueCoverViolations.push(
+          `${alias.file}:${alias.line} ${alias.name} spells bare literals for ${matching
+            .map(({ table }) => `${table.name} (${table.file})`)
+            .join(", ")}`,
+        );
+      }
+    }
+    if (sites.length >= 2 && !allowedKeys.has(key)) {
+      valueSiteViolations.push(
+        `${alias.file}:${alias.line} ${alias.name} has ${sites.length} attributed bare literal sites: ${sites
+          .map(site => `${site.file}:${site.line} ${site.text} (${site.how})`)
+          .join("; ")}`,
+      );
+    }
   }
 
   return {
@@ -481,10 +866,20 @@ const scanRoot = (root: string): UnionScan => {
     kindGroups,
     discriminantViolations,
     bareLiteralViolations,
+    valueTables: valueTables.length,
+    valueAliases: rawAliases.length,
+    valueLiteralSites,
+    valueCoverViolations,
+    valueSiteViolations,
+    valueKeyViolations,
+    valueAllowlistViolations,
   };
 };
 
-const scanSource = (files: Readonly<Record<string, string>>): UnionScan => {
+const scanSource = (
+  files: Readonly<Record<string, string>>,
+  allowlist: readonly ValueAllowlistEntry[] = VALUE_ALLOWLIST,
+): UnionScan => {
   const root = mkdtempSync(join(tmpdir(), "kind-dictionary-drift-"));
   try {
     const dir = join(root, "foliplus", "js");
@@ -494,7 +889,7 @@ const scanSource = (files: Readonly<Record<string, string>>): UnionScan => {
       mkdirSync(dirname(target), { recursive: true });
       writeFileSync(target, source);
     }
-    return scanRoot(root);
+    return scanRoot(root, allowlist);
   } finally {
     rmSync(root, { recursive: true, force: true });
   }
@@ -621,5 +1016,183 @@ describe("kind discriminant drift", () => {
     });
     expect(scan.bareLiteralViolations).not.toEqual([]);
     expect(scan.bareLiteralViolations.join("\n")).toContain("KIND");
+  });
+});
+
+const deleteModeRoundTripProblems = (source: string): string[] => {
+  const problems: string[] = [];
+  if (!/"data-mode"\s*:\s*mode\b/.test(source)) {
+    problems.push("delete menu must write data-mode from the typed mode");
+  }
+  if (!/menuItem\.dataset\.mode\s*===\s*DELETE_MODE\.CLEAR\b/.test(source)) {
+    problems.push("delete menu must read data-mode against DELETE_MODE.CLEAR");
+  }
+  if (!/Exclude<DeleteMode,\s*typeof DELETE_MODE\.ABSENT>/.test(source)) {
+    problems.push("delete menu mode must exclude DELETE_MODE.ABSENT by type");
+  }
+  return problems;
+};
+
+describe("value dictionary pins", () => {
+  for (const pin of VALUE_TABLES) {
+    it(`pins ${pin.name} in ${pin.file}`, () => {
+      const source = productionSources(ROOT).get(pin.file);
+      expect(source, `${pin.file} is missing from the production tree`).toBeDefined();
+      const read = readConstTable(pin.file, source!, pin.name);
+      expect(read.problems).toEqual([]);
+      expect(read.table?.entries).toEqual(Object.entries(pin.entries));
+    });
+  }
+
+  it("turns RED when a value table drifts, disappears or loses as const", () => {
+    const pin = VALUE_TABLES[0]!;
+    const source = productionSources(ROOT).get(pin.file)!;
+    const drifted = source.replace('CLEAR: "clear"', 'CLEAR: "cleared"');
+    expect(drifted).not.toBe(source);
+    const driftedRead = readConstTable(pin.file, drifted, pin.name);
+    expect(driftedRead.problems).toEqual([]);
+    expect(driftedRead.table?.entries).not.toEqual(Object.entries(pin.entries));
+
+    const missing = readConstTable(pin.file, source, "MISSING_VALUE");
+    expect(missing.problems).toContainEqual(expect.stringContaining("not found"));
+
+    const widened = source.replace(
+      /const DELETE_MODE = \{([\s\S]*?)\} as const;/,
+      "const DELETE_MODE = {$1};",
+    );
+    expect(widened).not.toBe(source);
+    expect(readConstTable(pin.file, widened, pin.name).problems).toContainEqual(
+      expect.stringContaining("not an as const table"),
+    );
+  });
+});
+
+describe("value-union drift", () => {
+  it("scans real production aliases and tables, not an empty walk", () => {
+    const scan = productionScan();
+    expect(scan.valueTables).toBeGreaterThan(20);
+    expect(scan.valueAliases).toBeGreaterThan(0);
+    expect(scan.valueLiteralSites).toBeGreaterThan(0);
+    expect(VALUE_ALLOWLIST.length).toBeGreaterThan(0);
+  }, 60_000);
+
+  it("keeps every value union derived and every deferred exception exact", () => {
+    const scan = productionScan();
+    expect(scan.valueCoverViolations).toEqual([]);
+    expect(scan.valueSiteViolations).toEqual([]);
+    expect(scan.valueKeyViolations).toEqual([]);
+    expect(scan.valueAllowlistViolations).toEqual([]);
+  });
+
+  it("flags bare object keys in a table-keyed lookup and accepts computed keys", () => {
+    const probe = (lookup: string) =>
+      scanSource({
+        "probe.ts": [
+          'const MODE = { A: "a", B: "b" } as const;',
+          "type Mode = (typeof MODE)[keyof typeof MODE];",
+          lookup,
+        ].join("\n"),
+      });
+    const raw = probe("const l: Record<Mode, () => 0> = { a: () => 0, b: () => 0 };");
+    expect(raw.valueKeyViolations).toHaveLength(2);
+    expect(raw.valueKeyViolations.join("\n")).toContain("MODE");
+    const computed = probe(
+      "const l: Record<Mode, () => 0> = { [MODE.A]: () => 0, [MODE.B]: () => 0 };",
+    );
+    expect(computed.valueKeyViolations).toEqual([]);
+  });
+
+  it("turns RED on a bare alias covered by an as const table", () => {
+    const scan = scanSource({
+      "probe.ts": [
+        'const MODE = { A: "a", B: "b" } as const;',
+        'type Mode = "a" | "b";',
+      ].join("\n"),
+    });
+    expect(scan.valueCoverViolations.join("\n")).toContain("MODE");
+  });
+
+  it("turns RED when a raw alias has two attributed literal sites", () => {
+    const scan = scanSource({
+      "probe.ts": [
+        'type Raw = "alpha" | "beta";',
+        'const first: Raw = "alpha";',
+        'function second(): Raw { return "beta"; }',
+        'function compare(value: Raw): boolean { return value === "beta"; }',
+      ].join("\n"),
+    });
+    expect(scan.valueLiteralSites).toBeGreaterThanOrEqual(3);
+    expect(scan.valueSiteViolations).toHaveLength(1);
+    expect(scan.valueSiteViolations.join("\n")).toContain("Raw");
+  });
+
+  it("turns RED on an empty allowlist reason and keeps the alias failing", () => {
+    const scan = scanSource(
+      {
+        "probe.ts": [
+          'type Raw = "alpha" | "beta";',
+          'const first: Raw = "alpha";',
+          'function second(): Raw { return "beta"; }',
+        ].join("\n"),
+      },
+      [
+        {
+          file: "probe.ts",
+          alias: "Raw",
+          reason: "   ",
+          members: { alpha: 1, beta: 1 },
+        },
+      ],
+    );
+    expect(scan.valueAllowlistViolations.join("\n")).toContain(
+      "empty allowlist reason",
+    );
+    expect(scan.valueSiteViolations.join("\n")).toContain("Raw");
+  });
+
+  it("turns RED on a stale allowlist entry", () => {
+    const scan = scanSource(
+      {
+        "probe.ts": [
+          'type Raw = "alpha" | "beta";',
+          'const first: Raw = "alpha";',
+          'function second(): Raw { return "beta"; }',
+        ].join("\n"),
+      },
+      [
+        {
+          file: "probe.ts",
+          alias: "Raw",
+          reason: "probe",
+          members: { alpha: 1, beta: 2 },
+        },
+        {
+          file: "probe.ts",
+          alias: "Missing",
+          reason: "probe",
+          members: {},
+        },
+      ],
+    );
+    expect(scan.valueAllowlistViolations.join("\n")).toContain("is stale");
+    expect(scan.valueAllowlistViolations.join("\n")).toContain("Missing");
+    expect(scan.valueSiteViolations.join("\n")).toContain("Raw");
+  });
+
+  it("keeps DeleteMode data-mode write and read table-backed", () => {
+    const file = "foliplus/js/control/LayerControl/ui/overlayPanel/menu.ts";
+    const source = productionSources(ROOT).get(file)!;
+    expect(deleteModeRoundTripProblems(source)).toEqual([]);
+
+    const rawWrite = source.replace('"data-mode": mode', '"data-mode": "clear"');
+    expect(rawWrite).not.toBe(source);
+    expect(deleteModeRoundTripProblems(rawWrite).join("\n")).toContain("data-mode");
+
+    const rawRead = source.replace(
+      "menuItem.dataset.mode === DELETE_MODE.CLEAR",
+      'menuItem.dataset.mode === "clear"',
+    );
+    expect(rawRead).not.toBe(source);
+    expect(deleteModeRoundTripProblems(rawRead).join("\n")).toContain("data-mode");
   });
 });

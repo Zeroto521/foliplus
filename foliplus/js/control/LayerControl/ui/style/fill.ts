@@ -648,9 +648,9 @@ const FILL_ADAPTER: PaintDimension = {
   detailBuilder: fillDetailBuilder,
   detailBinder: fillDetailBinder,
   applyHooks: {
-    value: applyValueFillToLayer,
-    original: (ui, layerId) => applySolidFillToLayer(ui, layerId, true),
-    solid: (ui, layerId) => applySolidFillToLayer(ui, layerId, false),
+    [STYLE_MODE.VALUE]: applyValueFillToLayer,
+    [STYLE_MODE.ORIGINAL]: (ui, layerId) => applySolidFillToLayer(ui, layerId, true),
+    [STYLE_MODE.SOLID]: (ui, layerId) => applySolidFillToLayer(ui, layerId, false),
   },
   hasValue: (ui, layerId) => effectiveFillValue(ui, layerId) !== undefined,
   derivedKey: () => "fillColor" as const,

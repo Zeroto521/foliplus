@@ -39,6 +39,31 @@ const bareWord = (word: string): string => word.trim().replace(/^["']|["']$/g, "
 export const pyLiteralWords = (literal: string): string[] =>
   literal.split(",").map(bareWord).filter(Boolean);
 
+/** Quoted values out of a JS const object body, in declaration order.
+ *  A non-literal entry (e.g. ``DEFAULT: CONFIG.agg``) is a runtime default,
+ *  not a vocabulary word, so it is excluded — but only when its key is in
+ *  `skipNonLiteral`. A non-literal under any other key is a RED: a value the
+ *  author meant to be part of the twin vocabulary would silently vanish from
+ *  the comparison. */
+export const jsObjectValues = (
+  block: string,
+  skipNonLiteral: string[] = [],
+): string[] => {
+  const skip = new Set(skipNonLiteral);
+  const values: string[] = [];
+  for (const entry of block.matchAll(/(\w+):\s*([^,}]+)/g)) {
+    const key = entry[1];
+    const value = entry[2].trim();
+    const literal = value.match(/^["']([^"']+)["']$/);
+    if (literal) {
+      values.push(literal[1]);
+    } else if (!skip.has(key)) {
+      throw new Error(`jsObjectValues: ${key} has a non-literal value ${value}`);
+    }
+  }
+  return values;
+};
+
 export const NORMALIZER_TWIN_SUBJECTS: readonly TwinSubject[] = [
   {
     name: "normalizer max nodes",

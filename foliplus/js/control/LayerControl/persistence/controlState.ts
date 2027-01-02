@@ -178,4 +178,4 @@ class ControlStatePersistence {
   }
 }
 
-export { ControlStatePersistence };
+export { ControlStatePersistence, UI_FIELD };

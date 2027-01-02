@@ -69,7 +69,11 @@ interface OwnerProvider {
  *  first-party control policy (`defineControl` defaults to it): a second
  *  registration is refused before it builds anything. `multi` keeps the
  *  refcounted handle model for third-party owners and explicit opt-ins. */
-type OwnerMultiplicity = "single" | "multi";
+const OWNER_MULTIPLICITY = {
+  SINGLE: "single",
+  MULTI: "multi",
+} as const;
+type OwnerMultiplicity = (typeof OWNER_MULTIPLICITY)[keyof typeof OWNER_MULTIPLICITY];
 
 /** The public claim shape. It deliberately has no owner id: the registry
  *  allocates that. `provider` is an optional stable package/class key for the
@@ -216,7 +220,7 @@ class ControlIdentityRegistry {
     });
     if (problem) throw new Error(log.msg(problem));
     const provider = providerOf(descriptor);
-    const multiplicity = descriptor.multiplicity ?? "multi";
+    const multiplicity = descriptor.multiplicity ?? OWNER_MULTIPLICITY.MULTI;
     const existing = this.active.get(namespace);
     if (existing) {
       if (existing.provider.providerKey !== provider.providerKey) {
@@ -228,7 +232,10 @@ class ControlIdentityRegistry {
           ),
         );
       }
-      if (existing.multiplicity === "single" || multiplicity === "single") {
+      if (
+        existing.multiplicity === OWNER_MULTIPLICITY.SINGLE ||
+        multiplicity === OWNER_MULTIPLICITY.SINGLE
+      ) {
         throw new OwnerAlreadyMountedError(namespace, existing.provider, provider);
       }
       existing.refs += 1;
@@ -361,6 +368,7 @@ export {
   coreOwnerNamespace,
   ensureOwnerApi,
   OwnerAlreadyMountedError,
+  OWNER_MULTIPLICITY,
   provideOwnerCapability,
   registerOwner,
 };

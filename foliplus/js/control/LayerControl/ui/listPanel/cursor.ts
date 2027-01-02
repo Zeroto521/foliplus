@@ -7,7 +7,7 @@ import { owningRow } from "../context.js";
 import type { LayerUi } from "../surface.js";
 import { ROW_KIND, type RowKind } from "./railVocabulary.js";
 import { type LayerRole, isFolderKind } from "#core/layer/index.js";
-import { ListCursor } from "#ui/index.js";
+import { LIST_CURSOR_MODE, ListCursor } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { readFolderFold, readRoleFold } from "#control/LayerControl/fold/index.js";
 
@@ -22,7 +22,7 @@ const syncListCursor = (ui: LayerUi): void => {
     root: ui.uiContainer,
     itemSelector: `${CONST.SEL.LAYER_ITEM},${CONST.SEL.TOGGLE_ALL}`,
     activeClass: CONST.CLASSES.FOCUSED,
-    mode: "roving",
+    mode: LIST_CURSOR_MODE.ROVING,
   });
   ui.listPanel.listCursor.refresh();
   ui.listPanel.listCursor.setIndex(ui.listPanel.activeIdx ?? -1);

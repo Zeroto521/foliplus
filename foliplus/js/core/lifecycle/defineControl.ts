@@ -35,7 +35,7 @@
 import { type ExpectedIdentity, assertCompatible } from "./compatibility.js";
 import { requireRuntime } from "./guard.js";
 import type { ControlEnv } from "./type.js";
-import type { OwnerMultiplicity } from "#core/controlIdentity.js";
+import { OWNER_MULTIPLICITY, type OwnerMultiplicity } from "#core/controlIdentity.js";
 import type { ComponentEventClaim, ControlEventProducer } from "#core/event/index.js";
 import { type HintManager, ensureHint, registerHintIcon } from "#core/overlay/index.js";
 import { BaseControl } from "#foliplus/BaseControl.js";
@@ -147,7 +147,7 @@ const defineControl = <M = never, C extends ConfigCommon = ComponentConfig>(
     createManager,
     ownerNamespace,
     ownerAuthority,
-    multiplicity = "single",
+    multiplicity = OWNER_MULTIPLICITY.SINGLE,
     ownerEvents,
     buildDom,
     destroy,
