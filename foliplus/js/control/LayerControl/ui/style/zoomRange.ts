@@ -206,7 +206,7 @@ const applyZoomRangeLive = (
   const layerInfo = ui.c.layerRegistry.get(layerId);
   if (!layerInfo) return;
   writeIntent(ui.intentStore, {
-    op: "setValue",
+    kind: "setValue",
     id: layerId,
     key: INTENT.ZOOM_RANGE,
     value: [min, max],

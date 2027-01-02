@@ -141,7 +141,7 @@ interface RecordHandle<Domains extends DomainMap = DomainMap> {
   ): DomainHandle<Domains[K]>;
   transaction(run: (tx: TransactionHandle) => void): boolean;
   flush(): boolean;
-  drop(): boolean;
+  delete(): boolean;
   stats(): PersistenceStats;
   dispose(): void;
 }

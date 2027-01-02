@@ -23,7 +23,7 @@
  *   - Dynamic key construction (template literals, ternaries, map lookups)
  *   - Object property values that are keys
  */
-import { runCli } from "../args.mjs";
+import { runCli } from "../arg-parser.mjs";
 import { repoRoot } from "../build/build-path.mjs";
 import { maskComments, walkSources } from "./source-scan.mjs";
 import fs from "node:fs";

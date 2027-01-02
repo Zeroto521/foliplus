@@ -62,7 +62,7 @@ type Listener = { handler: EventHandler; phase: ListenerPhase };
  *  handle; third-party code subscribes here and never writes the bus. The
  *  owner-only `phase` argument stays on the internal EventBus.on: an observer
  *  cannot take the owner slot. */
-interface EventSubscriptionAPI {
+interface EventSubscriptionApi {
   on<K extends keyof EventPayloadMap>(
     event: K,
     handler: (payload: EventPayloadMap[K]) => void,
@@ -677,9 +677,9 @@ const publish = <K extends string>(
 // ── Per-map instance ─────────────────────────────────────────────────────
 
 /** Build the frozen public read-only façade over the internal bus. */
-const subscriptionFaceOf = (bus: EventBus): EventSubscriptionAPI => {
+const subscriptionFaceOf = (bus: EventBus): EventSubscriptionApi => {
   const on = ((event: string, handler: EventHandler): (() => void) =>
-    bus.on(event, handler)) as EventSubscriptionAPI["on"];
+    bus.on(event, handler)) as EventSubscriptionApi["on"];
   return Object.freeze({
     on,
     off: (event: string, handler: EventHandler) => bus.off(event, handler),
@@ -721,4 +721,4 @@ const ensureEvents = (map: L.Map): EventBus => {
 };
 
 export { EventBus, SettledOperation, ensureEvents, publish };
-export type { DispatchFailure, EventHandler, EventSubscriptionAPI, ListenerPhase };
+export type { DispatchFailure, EventHandler, EventSubscriptionApi, ListenerPhase };

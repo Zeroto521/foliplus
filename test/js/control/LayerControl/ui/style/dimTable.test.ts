@@ -74,7 +74,7 @@ describe("STYLE_DIM_TABLE structural facts", () => {
       "visibility",
       "label",
       "isRelocatable",
-      "bounds",
+      "hasBounds",
     ]);
     for (const spec of STYLE_DIM_TABLE) {
       expect(knownSlots.has(spec.capSlot), `unknown capSlot "${spec.capSlot}"`).toBe(

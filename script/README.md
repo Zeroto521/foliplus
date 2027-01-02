@@ -5,14 +5,14 @@ organised by _function_, not by language.
 
 ## Layout
 
-| Path           | Purpose                                                                                                                                                                |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `args.mjs`     | Zero-dependency CLI argument parser shared by `build/`, `check/` and `tool/`. Stays at the root by convention — a single shared util does not need a `lib/` directory. |
-| `budget.json` | Single source for every structural and performance budget number (bundle, test-size, module-size, perf). Gates read their thresholds from it.                          |
-| `budget.mjs`  | Loader that exports the frozen `budget.json` table to the Node gates.                                                                                                 |
-| `build/`       | JS bundle pipeline (esbuild config, PostCSS, registry scanner, dist-mode marker, glyph table, version resolver).                                                       |
-| `check/`       | Static guards. Each file is one rule; the suffix tells you the language.                                                                                               |
-| `tool/`        | Developer scaffolding (`new-control.mjs`).                                                                                                                             |
+| Path             | Purpose                                                                                                                                                                |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `arg-parser.mjs` | Zero-dependency CLI argument parser shared by `build/`, `check/` and `tool/`. Stays at the root by convention — a single shared util does not need a `lib/` directory. |
+| `budget.json`    | Single source for every structural and performance budget number (bundle, test-size, module-size, perf). Gates read their thresholds from it.                          |
+| `budget.mjs`     | Loader that exports the frozen `budget.json` table to the Node gates.                                                                                                  |
+| `build/`         | JS bundle pipeline (esbuild config, PostCSS, registry scanner, dist-mode marker, glyph table, version resolver).                                                       |
+| `check/`         | Static guards. Each file is one rule; the suffix tells you the language.                                                                                               |
+| `tool/`          | Developer scaffolding (`new-control.mjs`).                                                                                                                             |
 
 ## Language ownership
 

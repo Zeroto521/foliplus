@@ -156,7 +156,7 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
     // not answer for a re-registered layer with different data.
     filterProbe.delete(id);
     invalidateFilterLeafSet(filterCache.getFeatures(id)?.features);
-    filterCache.drop(id);
+    filterCache.dispose(id);
     hiddenIndex.delete(id);
     leafClassCache.invalidate();
     // The count cache must not answer for a re-registered layer either, and
@@ -498,7 +498,7 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
     // re-add of the same id would hit the stale cached answer (P2 leak:
     // 50k layers churned through add/drop would grow these maps).
     filterProbe.delete(id);
-    filterCache.drop(id);
+    filterCache.dispose(id);
     hiddenIndex.delete(id);
     leafClassCache.invalidate();
     // A deleted layer's count cache is gone with it; a re-add of the same id

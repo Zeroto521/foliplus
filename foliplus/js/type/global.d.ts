@@ -31,7 +31,7 @@ import type {
 import type {
   ControlEventProducer as CoreControlEventProducer,
   EventBus as CoreEventBus,
-  EventSubscriptionAPI as CoreEventSubscriptionAPI,
+  EventSubscriptionApi as CoreEventSubscriptionApi,
 } from "#core/event/index.js";
 import type { CustomProvider } from "#core/geocode/index.js";
 import type {
@@ -301,7 +301,7 @@ declare global {
     /** Per-map hint API (set/clear/registerIcon). */
     hint: CoreHintApi;
     /** Public read-only event subscription façade (emit/publish are internal). */
-    events: CoreEventSubscriptionAPI;
+    events: CoreEventSubscriptionApi;
     /** Public owner registration for third-party event producers. The
      *  registry behind it stays internal: callers receive one typed
      *  capability and a release function, never an owner id or the registry. */

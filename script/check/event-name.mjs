@@ -35,7 +35,7 @@
  *   Prints each violation as `file:line: text` with a suggested fix and
  *   exits 1 when any are found.
  */
-import { runCli } from "../args.mjs";
+import { runCli } from "../arg-parser.mjs";
 import { repoRoot, resolveJsRoot, resolveScanRoot } from "../build/build-path.mjs";
 import { maskNonCode } from "./lexical-mask.mjs";
 import { collectSources } from "./source-scan.mjs";
@@ -473,7 +473,7 @@ const main = (root = repoRoot(import.meta.url)) => {
   return violations.length === 0 ? 0 : 1;
 };
 
-// CLI entry: the shared wire from args.mjs (main is argv-level, so the root
+// CLI entry: the shared wire from arg-parser.mjs (main is argv-level, so the root
 // argument is resolved here exactly once).
 runCli(argv => main(resolveScanRoot(argv[0], import.meta.url)), import.meta.url);
 

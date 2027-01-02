@@ -23,7 +23,7 @@
  * With no --allowlist flag this repo uses the checked-in reviewed exceptions
  * in script/check/merge-fidelity-allowlist.json; --allowlist=none disables them.
  */
-import { parseArgs as parseCliArgs, runCli } from "../args.mjs";
+import { parseArgs as parseCliArgs, runCli } from "../arg-parser.mjs";
 import { repoRoot, toPosixPath } from "../build/build-path.mjs";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync } from "node:fs";

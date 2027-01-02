@@ -1534,7 +1534,7 @@ class LayerController implements LayerApi {
   /** Stamp `updatedAt` to now — call after a runtime mutation that does not
    *  re-register (heatmap field change, measure add/edit/remove). */
   markLayerUpdated(layerId: string): boolean {
-    return this.layerRegistry.touch(layerId);
+    return this.layerRegistry.markUpdated(layerId);
   }
 
   /**

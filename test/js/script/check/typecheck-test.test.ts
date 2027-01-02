@@ -10,7 +10,7 @@ import os from "node:os";
 import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
-import { isEntry } from "#script/args.mjs";
+import { isEntry } from "#script/arg-parser.mjs";
 import {
   PRODUCTION_PATH_RE,
   filterProduction,

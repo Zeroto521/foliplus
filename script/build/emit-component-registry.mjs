@@ -27,10 +27,10 @@
  * runs it with `--verify`, which never writes and fails on a stale committed
  * file; the build itself never spawns Python.
  */
-import { help, parseArgs, runCli } from "../args.mjs";
+import { parseArgs, runCli, usageText } from "../arg-parser.mjs";
 import { repoRoot } from "./build-path.mjs";
-import { PrettierOptions } from "./prettier-config.mjs";
-import { readJson, readStdinJson, readTextOr } from "./read-input.mjs";
+import { PRETTIER_OPTIONS } from "./prettier-config.mjs";
+import { readJson, readStdinJson, readTextOrNull } from "./read-input.mjs";
 import { writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { format } from "prettier";
@@ -59,12 +59,12 @@ const SPEC = {
 const runMain = async (argv = process.argv.slice(2)) => {
   const raw = parseArgs(argv, SPEC);
   if (raw.help) {
-    console.log(help(SPEC));
+    console.log(usageText(SPEC));
     return 0;
   }
   if (raw.errors.length) {
     console.error(raw.errors.join("\n"));
-    console.error(help(SPEC));
+    console.error(usageText(SPEC));
     return 1;
   }
   return main(raw);
@@ -117,7 +117,7 @@ const renderComponentRegistry = async names => {
     "export { COMPONENTS };",
     "",
   ];
-  return format(lines.join("\n"), { ...PrettierOptions, parser: "typescript" });
+  return format(lines.join("\n"), { ...PRETTIER_OPTIONS, parser: "typescript" });
 };
 
 /** Render the registry for one parsed schema dump. */
@@ -169,7 +169,7 @@ const main = async options => {
   // CRLF is normalized before the comparison: git's autocrlf re-emits CRLF on
   // Windows checkouts while prettier emits LF.
   if (options.verify) {
-    const committed = readTextOr(options.out);
+    const committed = readTextOrNull(options.out);
     if (committed === null) {
       console.error(`cannot read ${options.out} for --verify. Regenerate it with:`);
       console.error(

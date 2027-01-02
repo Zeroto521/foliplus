@@ -191,7 +191,7 @@ interface LayerCapabilities {
    *  provider) instead of letting the user click and hit a
    *  silent no-op. `false` does not mean "the provider lies": it means
    *  "no honest carrier to ask". */
-  bounds: boolean;
+  hasBounds: boolean;
 }
 
 /** Every carrier question one visit to the tree answers, so a caller that wants
@@ -584,7 +584,7 @@ interface SurfaceFaceOptions {
    *  shape, not its value — see `SurfaceDeclaration.color`. */
   color?: string | null;
   /** Bounds provider the caller declared (canvas surfaces). Drives the
-   *  `capabilities.bounds` answer — a canvas without a provider has no
+   *  `capabilities.hasBounds` answer — a canvas without a provider has no
    *  honest carrier for focus, so the UI disables the action rather than
    *  letting a click land as a silent no-op. */
   getBounds?: (() => L.LatLngBounds | null) | null;

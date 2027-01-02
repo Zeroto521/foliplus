@@ -33,7 +33,7 @@
  * script/check/source-scan.mjs, so this guard and its siblings read the
  * source identically.
  */
-import { runCli } from "../args.mjs";
+import { runCli } from "../arg-parser.mjs";
 import { repoRoot, resolveScanRoot } from "../build/build-path.mjs";
 import { report } from "./report.mjs";
 import { SKIP_DIRS, collectSources, maskComments } from "./source-scan.mjs";

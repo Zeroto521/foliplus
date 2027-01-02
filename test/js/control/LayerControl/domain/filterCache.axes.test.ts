@@ -37,7 +37,7 @@ describe("FilterCache — the dataRevision axis", () => {
   it("drop clears the revision with the row (cache cannot answer a deleted id)", () => {
     const cache = new FilterCache();
     cache.invalidate("l1");
-    cache.drop("l1");
+    cache.dispose("l1");
     expect(cache.getRevision("l1")).toBe(0);
   });
 

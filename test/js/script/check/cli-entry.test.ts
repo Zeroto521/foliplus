@@ -70,7 +70,7 @@ describe("cli-entry guard: the real tree", () => {
     // A broken walk would make the assertion above vacuously green.
     const { scanned } = scanCliEntry(REPO_ROOT);
     expect(scanned.length).toBeGreaterThanOrEqual(SCANNED_FILES_FLOOR);
-    expect(scanned).toContain("script/args.mjs");
+    expect(scanned).toContain("script/arg-parser.mjs");
     expect(scanned).toContain("script/check/cli-entry.mjs");
   });
 
@@ -249,7 +249,7 @@ describe("cli-entry guard: main", () => {
         // Shaped like a real script: the exit-convention rules also require the
         // shared wire to be in use, so a tree of bare modules would trip the
         // users floor before the case under test.
-        'import { runCli } from "../args.mjs";\nconst main = () => 0;\nrunCli(main, import.meta.url);\n',
+        'import { runCli } from "../arg-parser.mjs";\nconst main = () => 0;\nrunCli(main, import.meta.url);\n',
       ]),
     );
 
@@ -358,7 +358,7 @@ describe("CLI exit and runCli convergence (relational)", () => {
     // 57 modules today; the floor stays well below the count so adding a
     // script is green while a broken walk (0 files) is RED.
     expect(SCAN.scanned.length).toBeGreaterThanOrEqual(50);
-    expect(SCAN.scanned).toContain("script/args.mjs");
+    expect(SCAN.scanned).toContain("script/arg-parser.mjs");
     expect(SCAN.scanned).toContain("script/check/persistence-bench.mjs");
   });
 
@@ -369,7 +369,7 @@ describe("CLI exit and runCli convergence (relational)", () => {
     expect(reported(/process\.exit/)).toEqual([]);
   });
 
-  it("only script/args.mjs defines runCli; every other module imports it", () => {
+  it("only script/arg-parser.mjs defines runCli; every other module imports it", () => {
     // A local copy is a second wire: it can drift on argv defaults, on the
     // exitCode contract, or on the throw handling, and nothing would catch it.
     expect(reported(/local runCli/)).toEqual([]);
@@ -384,7 +384,7 @@ describe("CLI exit and runCli convergence (relational)", () => {
   it("teeth: an injected process.exit is reported, in the owner too", () => {
     withTree(
       {
-        "script/args.mjs": "process.exit(1);\n",
+        "script/arg-parser.mjs": "process.exit(1);\n",
         "script/b.mjs": "process.exit(0);\n",
       },
       dir => {
@@ -392,17 +392,17 @@ describe("CLI exit and runCli convergence (relational)", () => {
           /process\.exit/.test(v.message),
         );
         expect(exits.map(v => v.file).sort()).toEqual([
-          "script/args.mjs",
+          "script/arg-parser.mjs",
           "script/b.mjs",
         ]);
       },
     );
   });
 
-  it("teeth: a local runCli outside args.mjs is reported, inside it is not", () => {
+  it("teeth: a local runCli outside arg-parser.mjs is reported, inside it is not", () => {
     withTree(
       {
-        "script/args.mjs": "const runCli = (main, selfUrl) => main(selfUrl);\n",
+        "script/arg-parser.mjs": "const runCli = (main, selfUrl) => main(selfUrl);\n",
         "script/c.mjs": "function runCli(argv) { return argv; }\n",
       },
       dir => {

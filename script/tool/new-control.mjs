@@ -18,7 +18,7 @@
  * Auto-derived (no patch): core/lifecycle/componentRegistry.ts (from the
  * Python schema dump), test_build.py COMPONENTS, vitest index.ts glob.
  */
-import { help, parseArgs as parseArgsCore, runCli } from "../args.mjs";
+import { parseArgs as parseArgsCore, runCli, usageText } from "../arg-parser.mjs";
 import { repoRoot } from "../build/build-path.mjs";
 import { FAIL, OK } from "../build/glyph.mjs";
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -65,7 +65,7 @@ const controlSlug = name =>
     .toLowerCase();
 
 /**
- * Split argv into positionals and flag tokens. args.mjs only understands
+ * Split argv into positionals and flag tokens. arg-parser.mjs only understands
  * flags, so the control name rides as a bare positional. Flag values that
  * do not start with `-` stay attached to their flag.
  */
@@ -519,7 +519,7 @@ export {
 const main = (argv = process.argv.slice(2)) => {
   const opts = parseNewControlArgs(argv);
   if (opts.help) {
-    console.log(help(CLI_SPEC));
+    console.log(usageText(CLI_SPEC));
     console.log(`
 Example:
   node script/tool/new-control.mjs FooControl --description="Foo the map" --icon=🧪`);
@@ -528,7 +528,7 @@ Example:
   if (!opts.name || opts.errors.length) {
     if (opts.errors.length) console.error(opts.errors.join("\n"));
     console.error("Usage: node script/tool/new-control.mjs <NameControl> [options]");
-    console.error(help(CLI_SPEC));
+    console.error(usageText(CLI_SPEC));
     return 1;
   }
   if (!isValidControlName(opts.name)) {

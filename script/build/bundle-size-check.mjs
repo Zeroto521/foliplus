@@ -34,7 +34,7 @@
  *
  * When GITHUB_STEP_SUMMARY is set, also writes a Markdown summary.
  */
-import { help, runCli } from "../args.mjs";
+import { runCli, usageText } from "../arg-parser.mjs";
 import { BUDGETS } from "../budget.mjs";
 import {
   EXIT_FUSE,
@@ -140,7 +140,7 @@ const toolMismatch = baseline => {
   return rows;
 };
 
-/** Flag spec — parsed by the shared `args.mjs` parser used by the other build
+/** Flag spec — parsed by the shared `arg-parser.mjs` parser used by the other build
  *  scripts. It defaults flags it does not see to `false`, so the `?`/`!`
  *  checks below keep their usual meaning. `--root` is inherited from
  *  BASE_SPEC in script/build/bundle-size-lib.mjs. */
@@ -580,7 +580,7 @@ export {
 const main = (argv = process.argv.slice(2), deps = {}) => {
   const options = parseArgs(argv);
   if (options.help) {
-    console.log(help(SPEC));
+    console.log(usageText(SPEC));
     return EXIT_OK;
   }
   // Malformed input (an unknown flag, a non-numeric threshold) is an error —
@@ -588,7 +588,7 @@ const main = (argv = process.argv.slice(2), deps = {}) => {
   // success.
   if (options.errors.length) {
     console.error(options.errors.join("\n"));
-    console.error(help(SPEC));
+    console.error(usageText(SPEC));
     return EXIT_FUSE;
   }
   const root = options.root ? resolve(options.root) : ROOT;

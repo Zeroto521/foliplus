@@ -17,7 +17,7 @@
  *   node script/build/build.mjs --sonda      # build + generate one combined sonda report (HTML treemap)
  *   node script/build/build.mjs --verify     # don't build; assert the dist/ tree is complete
  */
-import { help, parseArgs, runCli } from "../args.mjs";
+import { parseArgs, runCli, usageText } from "../arg-parser.mjs";
 import { childExitCode } from "./build-exit.mjs";
 import { resolveJsRoot } from "./build-path.mjs";
 import {
@@ -63,12 +63,12 @@ const BUILD_SPEC = {
 const main = async (argv = process.argv.slice(2)) => {
   const raw = parseArgs(argv, BUILD_SPEC);
   if (raw.help) {
-    console.log(help(BUILD_SPEC));
+    console.log(usageText(BUILD_SPEC));
     return 0;
   }
   if (raw.errors.length) {
     console.error(raw.errors.join("\n"));
-    console.error(help(BUILD_SPEC));
+    console.error(usageText(BUILD_SPEC));
     return 1;
   }
   const CFG = raw;

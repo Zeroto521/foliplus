@@ -979,7 +979,7 @@ describe("main", () => {
       try {
         const mod = await import("#script/build/emit-config-schema.mjs");
         await mod.main(mainOpts({ out: outPath }));
-        // The shared stdin reader uses the same "utf8" spelling as readTextOr.
+        // The shared stdin reader uses the same "utf8" spelling as readTextOrNull.
         expect(readFileSyncMock).toHaveBeenCalledWith(0, "utf8");
         // Write mode emits only config-schema.ts — the fingerprint is embedded
         // in the file itself, so no stamp is written beside it.

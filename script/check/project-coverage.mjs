@@ -24,7 +24,7 @@
  * Parsers come from script/check/patch-coverage.mjs — one reader per report
  * format, so the two gates can never disagree about what a covered line is.
  */
-import { isEntry, parseArgs as parseCliArgs } from "../args.mjs";
+import { isEntry, parseArgs as parseCliArgs } from "../arg-parser.mjs";
 import { repoRoot } from "../build/build-path.mjs";
 import { DEFAULT_CONFIG, parseCodecovConfig, parsePercent } from "./codecov-config.mjs";
 import { DEFAULT_JS_REPORTS, DEFAULT_PY_REPORT } from "./coverage-path.mjs";

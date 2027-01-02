@@ -9,7 +9,7 @@
 import { describe, expect, it } from "vitest";
 
 const mod = await import("#core/sanitize.js");
-const { parseSVG, safeSVG } = mod;
+const { parseSvg, safeSvg } = mod;
 
 /** Re-parse through the same `innerHTML` sink the real callers use. */
 const mount = (html: string): Element => {
@@ -41,9 +41,9 @@ const decodeCssEscapes = (value: string): string =>
     },
   );
 
-describe("parseSVG — accepts presentation SVG", () => {
+describe("parseSvg — accepts presentation SVG", () => {
   it("keeps a rect icon with viewBox and fill", () => {
-    const out = parseSVG(
+    const out = parseSvg(
       `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" width="16" height="16"><rect x="1" y="1" width="14" height="14" rx="2"/></svg>`,
     );
     const host = mount(out);
@@ -55,7 +55,7 @@ describe("parseSVG — accepts presentation SVG", () => {
   });
 
   it("keeps a <style> block holding CSS rules, including var()", () => {
-    const out = parseSVG(
+    const out = parseSvg(
       `<svg viewBox="0 0 10 10"><style>.a{fill:var(--icon-color)}</style><circle class="a" cx="5" cy="5" r="4"/></svg>`,
     );
     const host = mount(out);
@@ -64,7 +64,7 @@ describe("parseSVG — accepts presentation SVG", () => {
   });
 
   it("keeps a stroke-dasharray + linecap marker", () => {
-    const out = parseSVG(
+    const out = parseSvg(
       `<svg viewBox="0 0 12 12"><line x1="1" y1="11" x2="11" y2="1" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 2"/></svg>`,
     );
     const line = mount(out).querySelector("line")!;
@@ -73,7 +73,7 @@ describe("parseSVG — accepts presentation SVG", () => {
   });
 
   it("keeps a path icon with its presentation attributes", () => {
-    const out = parseSVG(
+    const out = parseSvg(
       `<svg viewBox="0 0 20 20" width="20" height="20"><path d="M2 18 L10 2 L18 18 Z" fill="#f00" stroke="#000" stroke-width="1"/></svg>`,
     );
     const path = mount(out).querySelector("path")!;
@@ -87,15 +87,15 @@ describe("parseSVG — accepts presentation SVG", () => {
   });
 });
 
-describe("parseSVG — strips executable content", () => {
+describe("parseSvg — strips executable content", () => {
   it("drops the whole fragment when there is no SVG at all", () => {
-    expect(parseSVG("<img src=x onerror=alert(1)>")).toBe("");
-    expect(parseSVG("<script>alert(1)</script>")).toBe("");
-    expect(parseSVG("plain text")).toBe("");
+    expect(parseSvg("<img src=x onerror=alert(1)>")).toBe("");
+    expect(parseSvg("<script>alert(1)</script>")).toBe("");
+    expect(parseSvg("plain text")).toBe("");
   });
 
   it("drops a <script> nested inside an SVG", () => {
-    const out = parseSVG(
+    const out = parseSvg(
       '<svg viewBox="0 0 10 10"><script>alert(1)</script><rect width="4" height="4"/></svg>',
     );
     const host = mount(out);
@@ -104,7 +104,7 @@ describe("parseSVG — strips executable content", () => {
   });
 
   it("drops on* event-handler attributes", () => {
-    const out = parseSVG(
+    const out = parseSvg(
       `<svg viewBox="0 0 10 10"><rect onmouseover="alert(1)" onclick="x" width="4" height="4" fill="#000"/></svg>`,
     );
     const rect = mount(out).querySelector("rect")!;
@@ -117,7 +117,7 @@ describe("parseSVG — strips executable content", () => {
     // `xmlns` is structural and always kept, so a hostile value there must not
     // get through either. Match by attribute name rather than `hasAttribute` —
     // that only sees the element's own default namespace.
-    const out = parseSVG(
+    const out = parseSvg(
       '<svg viewBox="0 0 4 4" xmlns="http://x"><rect width="2" height="2" xmlns:xlink="javascript:alert(1)"/></svg>',
     );
     expect(out).toContain("http://x");
@@ -134,7 +134,7 @@ describe("parseSVG — strips executable content", () => {
     // string is observable (not `hasAttribute`, which sees just the element's own
     // default namespace).
     const src = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 4"><g xmlns="http://www.w3.org/2000/svg"><rect width="2" height="2"/></g></svg>`;
-    const out = parseSVG(src);
+    const out = parseSvg(src);
     expect(out).toContain("http://www.w3.org/2000/svg");
     // The parser normalizes both declarations to the element's default
     // namespace, so an explicit one becomes inert and is dropped. Only the
@@ -144,7 +144,7 @@ describe("parseSVG — strips executable content", () => {
   });
 
   it("drops a style block that is not pure CSS rules", () => {
-    const out = parseSVG(
+    const out = parseSvg(
       `<svg viewBox="0 0 10 10"><style>/* not a rule */</style><rect width="4" height="4"/></svg>`,
     );
     expect(mount(out).querySelector("style")).toBeNull();
@@ -164,7 +164,7 @@ describe("parseSVG — strips executable content", () => {
       "a{background-image:image-set('https://evil.example/x.png' 1x)}",
       "a{width:expression(alert(1))}",
     ]) {
-      const out = parseSVG(
+      const out = parseSvg(
         `<svg viewBox="0 0 10 10"><style>${css}</style><rect width="4" height="4"/></svg>`,
       );
       expect(mount(out).querySelector("style"), css).toBeNull();
@@ -173,14 +173,14 @@ describe("parseSVG — strips executable content", () => {
   });
 
   it("keeps a style block built from non-fetching CSS functions", () => {
-    const out = parseSVG(
+    const out = parseSvg(
       `<svg viewBox="0 0 10 10"><style>.a{fill:var(--icon-color);stroke:rgba(0,0,0,.5);width:calc(100% - 2px)}</style><rect class="a" width="4" height="4"/></svg>`,
     );
     expect(mount(out).querySelector("style")).not.toBeNull();
   });
 
   it("drops <foreignObject> and any nested HTML content", () => {
-    const out = parseSVG(
+    const out = parseSvg(
       `<svg viewBox="0 0 10 10"><foreignObject><div>x</div></foreignObject><rect width="4" height="4"/></svg>`,
     );
     const host = mount(out);
@@ -189,7 +189,7 @@ describe("parseSVG — strips executable content", () => {
   });
 
   it("drops <use> — its href is an external fetch / paint-server channel", () => {
-    const out = parseSVG(
+    const out = parseSvg(
       '<svg viewBox="0 0 8 8"><use href="#dot"/><rect width="3" height="3"/></svg>',
     );
     const host = mount(out);
@@ -201,16 +201,16 @@ describe("parseSVG — strips executable content", () => {
     // A second root is not "extra markup" the parser tolerates: `image/svg+xml`
     // is well-formed-only, so jsdom returns a `<parsererror>` document and the
     // whole fragment is unusable. Return "" rather than emit that error node.
-    const out = parseSVG(
+    const out = parseSvg(
       `<svg viewBox="0 0 1 1"><rect width="1" height="1"/></svg><img src=x onerror=alert(1)><svg viewBox="0 0 2 2"><rect width="2" height="2"/></svg>`,
     );
     expect(out).toBe("");
   });
 });
 
-describe("parseSVG — drops non-presentation attributes", () => {
+describe("parseSvg — drops non-presentation attributes", () => {
   it("drops attribute names outside the allowlist", () => {
-    const out = parseSVG(
+    const out = parseSvg(
       `<svg viewBox="0 0 10 10" class="icon" id="leak" data-x="1"><rect width="4" height="4" class="hit"/></svg>`,
     );
     const host = mount(out);
@@ -222,7 +222,7 @@ describe("parseSVG — drops non-presentation attributes", () => {
   });
 
   it("drops a URL-valued presentation attribute (external paint server)", () => {
-    const out = parseSVG(
+    const out = parseSvg(
       '<svg viewBox="0 0 10 10"><rect width="4" height="4" fill="url(http://x)"/></svg>',
     );
     expect(mount(out).querySelector("rect")!.hasAttribute("fill")).toBe(false);
@@ -233,7 +233,7 @@ describe("parseSVG — drops non-presentation attributes", () => {
     // reference that can resolve against an unrelated page element. The gate
     // therefore drops the reference too (gradients are not supported; see the
     // module comment).
-    const out = parseSVG(
+    const out = parseSvg(
       `<svg viewBox="0 0 10 10"><defs><linearGradient id="g"><stop offset="0" stop-color="#fff"/></linearGradient></defs><rect width="4" height="4" fill="url(#g)" stroke="url(#g)"/></svg>`,
     );
     const rect = mount(out).querySelector("rect")!;
@@ -257,7 +257,7 @@ describe("parseSVG — drops non-presentation attributes", () => {
   it("keeps every non-URL value that merely contains a colon", () => {
     // CSS keyword, currentColor, hex, var(), and unprefixed local refs all
     // contain `:` and are not URLs. Dropping them would blank the icon set.
-    const out = parseSVG(
+    const out = parseSvg(
       `<svg viewBox="0 0 10 10"><rect width="4" height="4" fill="none" stroke="currentColor" opacity="0.8" style="fill:#fff;color:red" fill-opacity="1" /><text x="0" y="10" font-size="10" fill="var(--c)">t</text></svg>`,
     );
     const host = mount(out);
@@ -274,7 +274,7 @@ describe("parseSVG — drops non-presentation attributes", () => {
       'fill="url(//evil/evil.svg#f)"',
       'fill="url(data:image/svg+xml;base64,AAAA)"',
     ]) {
-      const out = parseSVG(
+      const out = parseSvg(
         `<svg viewBox="0 0 4 4"><rect width="2" height="2" ${val}/></svg>`,
       );
       expect(mount(out).querySelector("rect")!.hasAttribute("fill")).toBe(false);
@@ -282,7 +282,7 @@ describe("parseSVG — drops non-presentation attributes", () => {
   });
 });
 
-describe("parseSVG — style content is text only", () => {
+describe("parseSvg — style content is text only", () => {
   it("strips attributes and element children from a kept <style>", () => {
     // Serialized forms the review proved executable in Chromium:
     // <style onload>, <style><image onerror>, <style><animate onbegin>.
@@ -293,7 +293,7 @@ describe("parseSVG — style content is text only", () => {
       `<style>.a{fill:red}<image href="x" onerror="alert(1)"/></style>`,
       `<style>.a{fill:red}<animate onbegin="alert(1)"/></style>`,
     ]) {
-      const out = parseSVG(
+      const out = parseSvg(
         `<svg viewBox="0 0 4 4">${payload}<rect class="a" width="2" height="2"/></svg>`,
       );
       const host = mount(out);
@@ -314,9 +314,9 @@ describe("parseSVG — style content is text only", () => {
   });
 });
 
-describe("parseSVG — CSS escapes cannot hide a reference", () => {
+describe("parseSvg — CSS escapes cannot hide a reference", () => {
   it("drops an escaped local paint reference and the style id it would resolve to", () => {
-    const out = parseSVG(
+    const out = parseSvg(
       `<svg viewBox="0 0 4 4"><style id="g">.a{fill:red}</style><rect class="a" width="2" height="2" fill="url(\\#g)" stroke="url(\\23 g)"/></svg>`,
     );
     const host = mount(out);
@@ -332,7 +332,7 @@ describe("parseSVG — CSS escapes cannot hide a reference", () => {
       'fill="\\75 rl(http://evil/x)"',
       'stroke="u\\72 l(#g)"',
     ]) {
-      const out = parseSVG(
+      const out = parseSvg(
         `<svg viewBox="0 0 4 4"><rect width="2" height="2" ${val}/></svg>`,
       );
       const rect = mount(out).querySelector("rect")!;
@@ -345,7 +345,7 @@ describe("parseSVG — CSS escapes cannot hide a reference", () => {
     // A trailing backslash is not a complete escape, so the decoder leaves it
     // in place; the gate must treat the residue as unsafe rather than judge a
     // half-decoded value.
-    const out = parseSVG(
+    const out = parseSvg(
       '<svg viewBox="0 0 4 4"><rect width="2" height="2" fill="url(#g)\\"/></svg>',
     );
     expect(mount(out).querySelector("rect")!.hasAttribute("fill")).toBe(false);
@@ -356,7 +356,7 @@ describe("parseSVG — CSS escapes cannot hide a reference", () => {
     // U+FFFD; \e000 (private use) decodes to a real character. None is a URL,
     // so the attribute keeps its raw text.
     for (const val of ["\\d800", "\\0", "\\110000", "\\e000"]) {
-      const out = parseSVG(
+      const out = parseSvg(
         `<svg viewBox="0 0 4 4"><rect width="2" height="2" fill="${val}"/></svg>`,
       );
       expect(mount(out).querySelector("rect")!.getAttribute("fill"), val).toBe(val);
@@ -364,30 +364,30 @@ describe("parseSVG — CSS escapes cannot hide a reference", () => {
   });
 });
 
-describe("safeSVG", () => {
+describe("safeSvg", () => {
   it("returns the fallback when the input holds no SVG", () => {
-    expect(safeSVG(null)).toBe("");
-    expect(safeSVG("")).toBe("");
-    expect(safeSVG("<img src=x>", "FALLBACK")).toBe("FALLBACK");
+    expect(safeSvg(null)).toBe("");
+    expect(safeSvg("")).toBe("");
+    expect(safeSvg("<img src=x>", "FALLBACK")).toBe("FALLBACK");
   });
 
   it("returns the cleaned SVG when the input is usable", () => {
-    const out = safeSVG('<svg viewBox="0 0 4 4"><rect width="2" height="2"/></svg>');
+    const out = safeSvg('<svg viewBox="0 0 4 4"><rect width="2" height="2"/></svg>');
     expect(out).toContain("viewBox");
     expect(out).toContain("rect");
   });
 
   it("returns the fallback for empty or degenerate SVG", () => {
-    expect(safeSVG("<svg></svg>")).toBe("");
-    expect(safeSVG("<svg/>", "FB")).toBe("FB");
+    expect(safeSvg("<svg></svg>")).toBe("");
+    expect(safeSvg("<svg/>", "FB")).toBe("FB");
   });
 
   it("returns the fallback when the entire document is executable", () => {
     // A payload where every element is dropped is "nothing to show", so the
     // caller's fallback wins instead of an empty string — the difference is
     // visible: a fallback glyph beats a blank icon cell.
-    expect(safeSVG("<script>alert(1)</script>", "FB")).toBe("FB");
-    expect(safeSVG('<object data="x"></object>', "FB")).toBe("FB");
-    expect(safeSVG("<iframe src='x'></iframe>", "FB")).toBe("FB");
+    expect(safeSvg("<script>alert(1)</script>", "FB")).toBe("FB");
+    expect(safeSvg('<object data="x"></object>', "FB")).toBe("FB");
+    expect(safeSvg("<iframe src='x'></iframe>", "FB")).toBe("FB");
   });
 });

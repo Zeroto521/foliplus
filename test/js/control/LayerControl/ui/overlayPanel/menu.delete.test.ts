@@ -823,7 +823,7 @@ describe("LayerUI menu", () => {
     // "this layer is broken".
     it("disables focus with the no-bounds tooltip and keeps Style enabled", () => {
       const layerInfo = manager.layerRegistry.get("overlay1")!;
-      ui.c.surfaceFor(layerInfo).capabilities.bounds = false;
+      ui.c.surfaceFor(layerInfo).capabilities.hasBounds = false;
 
       const item = findItem(ui, "overlay1");
       ui.openMoreMenu(item);

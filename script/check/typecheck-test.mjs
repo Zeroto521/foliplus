@@ -16,7 +16,7 @@
  * The parsing and the split are pure so they can be asserted directly; only
  * `runTsc` and the `main` shell touch the filesystem or the exit status.
  */
-import { isEntry } from "../args.mjs";
+import { isEntry } from "../arg-parser.mjs";
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";

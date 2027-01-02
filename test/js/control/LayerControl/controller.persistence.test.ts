@@ -115,7 +115,7 @@ describe("LayerControl persistence — absent live rows never revive stale field
     expect(getIntent(manager.ui!, "base1", "isVisible")).toBe(false);
 
     writeIntent(manager.ui!.intentStore, {
-      op: "clear",
+      kind: "clear",
       id: "base1",
       key: "isVisible",
     });

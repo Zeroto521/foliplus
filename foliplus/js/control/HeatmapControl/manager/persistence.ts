@@ -253,7 +253,7 @@ const openSavedConfigRecord = (owner: MapLike): SavedConfigRecord => {
     // clamped-out number).
     save: mgr => domain.submitSync(() => parseSavedConfig(toSavedConfig(mgr)) ?? {}),
     clear: () => {
-      record.drop();
+      record.delete();
     },
     flush: () => {
       record.flush();

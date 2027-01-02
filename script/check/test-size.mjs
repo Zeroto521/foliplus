@@ -26,7 +26,7 @@
  * Without --list, exit 1 lists every stale entry and every unlisted offender;
  * exit 0 otherwise.
  */
-import { isEntry } from "../args.mjs";
+import { isEntry } from "../arg-parser.mjs";
 import { BUDGETS } from "../budget.mjs";
 import { repoRoot } from "../build/build-path.mjs";
 import { collectSources } from "./source-scan.mjs";

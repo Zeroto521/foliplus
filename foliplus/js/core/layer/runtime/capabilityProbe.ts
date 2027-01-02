@@ -262,7 +262,7 @@ type CapabilityProfileRow = {
 };
 
 /** The tier slots the profile must cover. */
-type CapabilitySlot = Exclude<keyof LayerCapabilities, "isRelocatable" | "bounds">;
+type CapabilitySlot = Exclude<keyof LayerCapabilities, "isRelocatable" | "hasBounds">;
 
 /** The size probe is the adapter's recognizer behind a local wrapper: the
  *  table is built at module init, and a test that mocks the adapter module
@@ -347,7 +347,7 @@ const CLUSTER_CAPABILITIES = {
     ]),
   ) as Record<CapabilitySlot, LayerCapabilities[CapabilitySlot]>),
   isRelocatable: false,
-  bounds: false,
+  hasBounds: false,
 } as LayerCapabilities;
 
 /** A slot whose tier is the surface read: its row carries one. Derived, so the
@@ -388,7 +388,7 @@ const usesNativeSetter = (layer: L.Layer): boolean =>
 
 /** Whether a layer carries its own `getBounds()`. Presence of the method, not
  *  its answer: the answer depends on what the layer currently holds, while
- *  `capabilities.bounds` is a static declaration made at register time. */
+ *  `capabilities.hasBounds` is a static declaration made at register time. */
 const hasBoundsProvider = (layer: L.Layer | null | undefined): boolean =>
   layer != null &&
   typeof (layer as L.Layer & { getBounds?: () => L.LatLngBounds }).getBounds ===
@@ -435,7 +435,7 @@ const kindOf = (opts: SurfaceFaceOptions): LayerKind =>
  *  plugin that builds its own canvas in Leaflet's `overlayPane`. Its content
  *  is not ours to write.
  *
- *  `bounds` answers a different question — "can we ask this surface for a
+ *  `hasBounds` answers a different question — "can we ask this surface for a
  *  geographic extent to focus on?" — and its rules are different:
  *
  *    - MarkerCluster's group bounds are unreliable (Leaflet's own docs warn
@@ -466,7 +466,7 @@ const detectCapabilities = (
   carrier: LayerCarrierProbe,
 ): CapabilityResolution => {
   const layer = opts.layer;
-  // The label pane is a declared carrier, read like `bounds` rather than
+  // The label pane is a declared carrier, read like `hasBounds` rather than
   // probed: the registration edge (`LayerController.surfaceFor`) appends the
   // `role: "label"` spec exactly when the layer's features expose
   // labelable `feature.properties`, and the constructor below materializes
@@ -496,7 +496,7 @@ const detectCapabilities = (
         zoomRange: CAP_TIER.PANE,
         label,
         isRelocatable: true,
-        bounds: false,
+        hasBounds: false,
         visibility: CAP_TIER.PANE,
       },
       isTreeDerived: false,
@@ -533,7 +533,7 @@ const detectCapabilities = (
         zoomRange,
         label,
         isRelocatable: true,
-        bounds: hasBoundsLeaf(layer),
+        hasBounds: hasBoundsLeaf(layer),
         visibility: CAP_TIER.NATIVE,
       },
       isTreeDerived: false,
@@ -590,7 +590,7 @@ const detectCapabilities = (
         zoomRange: CAP_TIER.PANE,
         label,
         isRelocatable: paneCarrier,
-        bounds: Boolean(opts.getBounds) || hasBoundsLeaf(layer),
+        hasBounds: Boolean(opts.getBounds) || hasBoundsLeaf(layer),
         visibility,
       },
       isTreeDerived,
@@ -613,7 +613,7 @@ const detectCapabilities = (
         zoomRange: CAP_TIER.PANE,
         label,
         isRelocatable: paneCarrier,
-        bounds: hasBoundsLeaf(layer),
+        hasBounds: hasBoundsLeaf(layer),
         visibility,
       },
       isTreeDerived: true,
@@ -633,7 +633,7 @@ const detectCapabilities = (
       zoomRange: CAP_TIER.NONE,
       label,
       isRelocatable: false,
-      bounds: false,
+      hasBounds: false,
       visibility,
     },
     isTreeDerived: false,

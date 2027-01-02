@@ -6,7 +6,7 @@ import {
   EVENT_POLICY,
   EVENT_POLICY_KIND,
   EventBus,
-  type EventSubscriptionAPI,
+  type EventSubscriptionApi,
   SettledOperation,
   ensureEvents,
 } from "#core/event/index.js";
@@ -1062,7 +1062,7 @@ describe("ensureEvents", () => {
     const bus = ensureEvents(map);
     // `L.Map` is loose in tests, so pin the facade type explicitly: the
     // suppression below is only meaningful against the real interface.
-    const facade: EventSubscriptionAPI = map.foliplus!.events;
+    const facade: EventSubscriptionApi = map.foliplus!.events;
     const order: string[] = [];
     // @ts-expect-error the facade has no phase: "internal" is the owner slot
     facade.on(EVENTS.MODE_CHANGED, () => order.push("facade"), "internal");

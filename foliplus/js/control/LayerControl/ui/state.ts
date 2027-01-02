@@ -54,7 +54,7 @@ const loadPersistedState = (ui: LayerUI) => {
   // pruneFolderFolds only removes keys, so a shorter map means it dropped some.
   if (Object.keys(prunedFolders).length !== Object.keys(storedFolders).length) {
     writeUiPreference(ui.c.controlState, {
-      op: "pruneFolders",
+      kind: "pruneFolders",
       folders: prunedFolders,
     });
   }
@@ -74,14 +74,14 @@ const loadPersistedState = (ui: LayerUI) => {
   // from `layers[id].label` only — the legacy top-level `annotations`
   // segment was dropped.
   writeIntent(ui.intentStore, {
-    op: "hydrate",
+    kind: "hydrate",
     source: { renamedNames: state.renamedNames, layers: state.layers },
   });
 };
 
 /** Save fold state to the control-local record. */
 const saveFoldState = (ui: LayerUI) => {
-  writeUiPreference(ui.c.controlState, { op: "fold", listPanel: ui.listPanel });
+  writeUiPreference(ui.c.controlState, { kind: "fold", listPanel: ui.listPanel });
 };
 
 /** Build the record's `layers` section from the live state: one entry per
@@ -253,7 +253,7 @@ const applyIntentState = (ui: LayerUI, id?: string): VisibilityCommitBatch => {
 const deletePersistedLayerState = (ui: LayerUI, id: string): boolean => {
   // Style dimensions + their provenance. `name` / `label` are cleared
   // by their own callers (manager delete / label destroy).
-  const dropped = writeIntent(ui.intentStore, { op: "drop", id }) === true;
+  const dropped = writeIntent(ui.intentStore, { kind: "drop", id }) === true;
   // A dropped row may have cleared `visible`, which is an aggregate input.
   // The bump belongs to the write: a direct UI drop (no order slot, hence no
   // applyOrder) must not leave a cached count stale (Copilot P2 / review P3-2).
@@ -303,7 +303,7 @@ const setVisibleIntent = (
     has: layerId => ui.c.layerRegistry.has(layerId),
     setIntent: (layerId, next) =>
       writeIntent(ui.intentStore, {
-        op: "set",
+        kind: "set",
         id: layerId,
         key: INTENT.IS_VISIBLE,
         value: next,

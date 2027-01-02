@@ -1,5 +1,5 @@
 // control/FullscreenControl/logic — toggle, UI update and event handling for fullscreen
-// FullscreenControl core logic — toggleFullscreen, updateUI, event handling.
+// FullscreenControl core logic — toggleFullscreen, updateUi, event handling.
 // CONFIG / translate are no longer module-level: defineControl hands them off to the
 // control instance, and the entry passes an env slice into these functions.
 import { isEnabled, ownsFullscreen } from "./api.js";
@@ -24,11 +24,11 @@ type Env = {
 };
 
 // ══════════════════════════════════════════════════════════════════════════════
-// updateUI (internal)  —  refresh icon, title, sibling/self visibility, hint
+// updateUi (internal)  —  refresh icon, title, sibling/self visibility, hint
 // ══════════════════════════════════════════════════════════════════════════════
 /** Show or hide the sibling controls `is_others_hidden` covers.
  *
- *  Extracted so teardown can undo exactly what `updateUI` did: the class this
+ *  Extracted so teardown can undo exactly what `updateUi` did: the class this
  *  control adds to its siblings is removed by the same selector logic that
  *  added it. `container` is this control's own element (the one the map
  *  appended); the id check also skips a re-added instance of the same control. */
@@ -51,7 +51,7 @@ const applySiblingVisibility = (
 
 // `hintText` overrides the enter/exit wording — pseudo entries announce the
 // fallback instead of claiming a native fullscreen the user may not see.
-const updateUI = (
+const updateUi = (
   map: L.Map,
   fsBtn: HTMLElement,
   container: HTMLElement,
@@ -117,7 +117,7 @@ const enterPseudo = (
   map.invalidateSize();
 
   map.isFullscreen = true;
-  updateUI(map, fsBtn, container, env, env.translate("fallback"));
+  updateUi(map, fsBtn, container, env, env.translate("fallback"));
 };
 
 const exitPseudo = (
@@ -130,7 +130,7 @@ const exitPseudo = (
   map.invalidateSize();
 
   map.isFullscreen = false;
-  updateUI(map, fsBtn, container, env);
+  updateUi(map, fsBtn, container, env);
 };
 
 /** Esc exit for a pseudo session. Native fullscreen's Esc belongs to the
@@ -286,7 +286,7 @@ const buildFullscreenChangeHandler =
     // keep every overlay hosted in a container that is no longer a surface.
     if (active) setPseudoFullscreen(mapContainer, false);
     map.isFullscreen = active || pseudo;
-    updateUI(map, fsBtn, container, env);
+    updateUi(map, fsBtn, container, env);
   };
 
 export {

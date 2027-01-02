@@ -15,7 +15,7 @@
  * order.
  *
  * DERIVED INPUTS (why the build script list is not hand-written): the list used
- * to be a hand-maintained array, and it drifted — `script/args.mjs` is imported
+ * to be a hand-maintained array, and it drifted — `script/arg-parser.mjs` is imported
  * by the build entry but was never listed, so editing the shared argv parser
  * left sourceHash unchanged and `--verify` accepted a dist built by the old
  * parser. A hand list cannot be kept correct by review; it can only be made

@@ -65,7 +65,7 @@ describe("LayerUI style panel — fill color", () => {
     caps.opacity = "pane";
     caps.zoomRange = "none";
     caps.isRelocatable = false;
-    caps.bounds = false;
+    caps.hasBounds = false;
     caps.fill = "native";
     caps.stroke = "none";
 

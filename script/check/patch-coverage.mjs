@@ -44,7 +44,7 @@
  * local aggregate gate would duplicate work and drift from CI. This script
  * stays a standalone check; run it before push.
  */
-import { parseArgs as parseCliArgs, runCli } from "../args.mjs";
+import { parseArgs as parseCliArgs, runCli } from "../arg-parser.mjs";
 import { repoRoot, toPosixPath, toPosixRelative } from "../build/build-path.mjs";
 import {
   DEFAULT_CONFIG,

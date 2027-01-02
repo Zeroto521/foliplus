@@ -45,7 +45,7 @@
  * always exits 0. With --check it exits 1 on any duplicate owner or any
  * non-owner bare literal.
  */
-import { isEntry } from "../args.mjs";
+import { isEntry } from "../arg-parser.mjs";
 import { repoRoot, resolveJsRoot } from "../build/build-path.mjs";
 import { collectSources, maskComments } from "./source-scan.mjs";
 import fs from "node:fs";

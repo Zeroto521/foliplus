@@ -2,7 +2,7 @@
 // script/check/cli-entry — CLI entry detection has one source (args.isEntry), so no script can hand-roll a weaker check that silently skips its own lint step
 /**
  * Guard: every "is this file the CLI entry?" decision in `script/**\/*.mjs`
- * goes through `isEntry()` from `script/args.mjs`.
+ * goes through `isEntry()` from `script/arg-parser.mjs`.
  *
  * Why: `process.argv[1]` used to be compared by hand in 30 scripts in 7
  * shapes (`pathToFileURL(...).href === import.meta.url`, a hand-built
@@ -19,7 +19,7 @@
  *   - `process.argv[<n>]` for n other than 1 is not the entry: allowed;
  *   - `process.argv[1]` is allowed only as the whole argument of an
  *     `isEntry(...)` or `runCli(...)` call;
- *   - the one exception is `script/args.mjs`, which owns the wire and is the
+ *   - the one exception is `script/arg-parser.mjs`, which owns the wire and is the
  *     only module that may read the entry out of `process.argv[1]` (every
  *     other module receives it through `runCli`'s parameters);
  *   - any other `process.argv` use (destructuring, `.at(1)`, a method call) is
@@ -32,7 +32,7 @@
  * The same wire implies two more rules, scanned in the same pass:
  *   - no `process.exit(` call: a script returns its code and lets `runCli`
  *     land it on `process.exitCode` (an exit kills the statements after it);
- *   - no local `runCli` definition outside `script/args.mjs`: a second wire
+ *   - no local `runCli` definition outside `script/arg-parser.mjs`: a second wire
  *     can drift on argv defaults, on the exitCode contract, or on throws;
  *   - at least `RUN_CLI_USERS_FLOOR` modules must call the shared wire, so
  *     "nothing reports a code any more" is RED instead of vacuously green.
@@ -50,7 +50,7 @@
  * Usage: node script/check/cli-entry.mjs [root]
  *   Prints each violation as file:line: message and exits 1 on any.
  */
-import { isEntry } from "../args.mjs";
+import { isEntry } from "../arg-parser.mjs";
 import { repoRoot, resolveScanRoot } from "../build/build-path.mjs";
 import { maskNonCode } from "./lexical-mask.mjs";
 import { report } from "./report.mjs";
@@ -78,8 +78,8 @@ const ENTRY_ALLOWLIST = new Map();
 
 /** The single source of the entry decision. It is not an allowlist entry: the
  *  rule above is structural (only this module reads `process.argv[1]`), so a
- *  rename or move of args.mjs has to update it here. */
-const ENTRY_OWNER = "script/args.mjs";
+ *  rename or move of arg-parser.mjs has to update it here. */
+const ENTRY_OWNER = "script/arg-parser.mjs";
 
 /** Every `script/**` module reports its verdict by returning a code, which the
  *  shared wire lands on `process.exitCode`. A raw `process.exit(` kills the
@@ -88,7 +88,7 @@ const ENTRY_OWNER = "script/args.mjs";
 const EXIT_CALL_RE = /\bprocess\s*\.\s*exit\s*\(/g;
 
 /** A local `runCli` is a second wire: it can drift on argv defaults, on the
- *  exitCode contract, or on the throw handling. Only `script/args.mjs` owns
+ *  exitCode contract, or on the throw handling. Only `script/arg-parser.mjs` owns
  *  one; every other module imports it. */
 const RUN_CLI_DEF_RE = /\b(?:const|function)\s+runCli\b/g;
 
@@ -197,7 +197,7 @@ const checkRunCli = code => {
 /**
  * Check one module's source.
  * @param {string} source
- * @param {{ isEntryOwner?: boolean }} [o] `isEntryOwner: true` for `script/args.mjs` itself,
+ * @param {{ isEntryOwner?: boolean }} [o] `isEntryOwner: true` for `script/arg-parser.mjs` itself,
  *   the one module that may read `process.argv[1]` directly
  * @returns {{ line: number, message: string }[]}
  */
@@ -357,7 +357,8 @@ const scanExitConvergence = (root = repoRoot(import.meta.url)) => {
       violations.push({
         file: rel,
         line: lineAt(code, hit.index),
-        message: "a local runCli is a second wire; import it from script/args.mjs",
+        message:
+          "a local runCli is a second wire; import it from script/arg-parser.mjs",
       });
     }
     if (/\brunCli\s*\(/.test(code)) users += 1;

@@ -31,7 +31,7 @@
  *   node script/check/browser-probe.mjs --strict --json browser-probe.json
  *   node script/check/browser-probe.mjs --github-summary
  */
-import { parseArgs as parseCliArgs, runCli } from "../args.mjs";
+import { parseArgs as parseCliArgs, runCli } from "../arg-parser.mjs";
 import { repoRoot, toPosixRelative } from "../build/build-path.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -353,7 +353,7 @@ const main = (argv, env = process.env, root = ROOT) => {
   return 0;
 };
 
-// CLI entry: the shared wire from args.mjs, so this module has one entry shape
+// CLI entry: the shared wire from arg-parser.mjs, so this module has one entry shape
 // like every other script and importing it from a test cannot touch exitCode.
 runCli(main, import.meta.url);
 

@@ -437,7 +437,7 @@ describe("persistence kernel", () => {
       const domain = handle.domain("value", numberCodec);
       domain.submit(() => 1);
       domain.submit(() => 2);
-      expect(handle.drop()).toBe(true);
+      expect(handle.delete()).toBe(true);
       expect(store.has("probe")).toBe(false);
       vi.advanceTimersByTime(100);
       expect(store.has("probe")).toBe(false);
@@ -462,7 +462,7 @@ describe("persistence kernel", () => {
     const tag = {};
     const before = handle.domain("value", numberCodec, tag);
     expect(before.submitSync(() => 1)).toBe(true);
-    expect(handle.drop()).toBe(true);
+    expect(handle.delete()).toBe(true);
     // A second handle for the same writer joins the surviving owner instead of
     // minting a second one: both keep writing the whole domain.
     const after = handle.domain("value", numberCodec, tag);
@@ -478,7 +478,7 @@ describe("persistence kernel", () => {
     }>({ key: "probe", version: 1 });
     const first = handle.domain("value", treeCodec, {});
     const second = handle.domain("value", treeCodec, {});
-    handle.drop();
+    handle.delete();
     // The two live handles are still two owners: whole-domain writes stay
     // refused even though the record content is gone.
     expect(() => first.submit(() => ({ a: 1 }))).toThrow(/multi-owner/);
@@ -506,7 +506,7 @@ describe("persistence kernel", () => {
     const tag = {};
     const first = handle.domain("value", codec, tag);
     const second = handle.domain("value", codec, tag);
-    handle.drop();
+    handle.delete();
     expect(second.submitSync(() => 5)).toBe(true);
     // The one storage write serialized the live value.
     expect(serialized).toEqual([5]);
@@ -658,7 +658,7 @@ describe("persistence kernel", () => {
     domain.dispose();
     expect(handle.read()).toBeNull();
     expect(handle.flush()).toBe(false);
-    expect(handle.drop()).toBe(false);
+    expect(handle.delete()).toBe(false);
     expect(handle.transaction(() => {})).toBe(false);
     expect(() => handle.domain("value", numberCodec)).toThrow(/disposed/);
     // A second dispose is a no-op, not a second refcount release.

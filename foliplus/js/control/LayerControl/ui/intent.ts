@@ -34,7 +34,7 @@ const setIntent = <K extends IntentKey>(
   key: K,
   value: NonNullable<LayerIntent[K]>,
 ): void => {
-  writeIntent(ui.intentStore, { op: "setValue", id, key, value });
+  writeIntent(ui.intentStore, { kind: "setValue", id, key, value });
 };
 
 /** Read one intent dimension. */

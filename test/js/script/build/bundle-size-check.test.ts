@@ -201,7 +201,7 @@ describe("stripLeadingBlockComment", () => {
 });
 
 describe("parseArgs", () => {
-  // Runs on the shared `args.mjs` parser, so its flag defaults are `false`
+  // Runs on the shared `arg-parser.mjs` parser, so its flag defaults are `false`
   // rather than `null` — both are falsy, which is all the call sites use.
   it("defaults to check mode with threshold 10", () => {
     const a = BundleArgs([]);

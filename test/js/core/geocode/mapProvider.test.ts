@@ -1,6 +1,6 @@
 import * as RealLeaflet from "leaflet";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { type GeocodeProvider, withMapCRS } from "#core/geocode/index.js";
+import { type GeocodeProvider, withMapCrs } from "#core/geocode/index.js";
 
 /** Genuine maps whose mounted tile layer carries the provider URL the CRS
  *  probe keys on (autonavi = domestic, OSM = foreign). */
@@ -57,7 +57,7 @@ const makeProvider = (): GeocodeProvider => ({
   normalizeReverse: vi.fn(() => "addr"),
 });
 
-describe("withMapCRS", () => {
+describe("withMapCrs", () => {
   beforeEach(() => {
     // GCJ02 conversion stub with a fixed +1/+1 offset (see coord.test.ts).
     globalThis.gcoord = {
@@ -73,7 +73,7 @@ describe("withMapCRS", () => {
       (q: string, limit: number, center: [number, number] | null) =>
         `s(${q},${String(center)})`,
     );
-    const wrapped = withMapCRS(
+    const wrapped = withMapCrs(
       { ...makeProvider(), suggest } as GeocodeProvider,
       domesticMap,
     );
@@ -83,18 +83,18 @@ describe("withMapCRS", () => {
   });
 
   it("converts reverse input map → WGS84 before building the URL", () => {
-    const wrapped = withMapCRS(makeProvider(), domesticMap);
+    const wrapped = withMapCrs(makeProvider(), domesticMap);
     expect(wrapped.reverse(120, 30, "en")).toBe("r(121,31)");
   });
 
   it("converts normalizeSuggest results WGS84 → map", () => {
-    const wrapped = withMapCRS(makeProvider(), domesticMap);
+    const wrapped = withMapCrs(makeProvider(), domesticMap);
     const items = wrapped.normalizeSuggest({});
     expect(items[0]).toMatchObject({ lng: "101", lat: "21", displayName: "A" });
   });
 
   it("converts normalizeSearch results WGS84 → map", () => {
-    const wrapped = withMapCRS(makeProvider(), domesticMap);
+    const wrapped = withMapCrs(makeProvider(), domesticMap);
     const item = wrapped.normalizeSearch({});
     expect(item).toMatchObject({ lng: "101", lat: "21" });
   });
@@ -104,7 +104,7 @@ describe("withMapCRS", () => {
       (q: string, limit: number, center: [number, number] | null) =>
         `s(${q},${String(center)})`,
     );
-    const wrapped = withMapCRS(
+    const wrapped = withMapCrs(
       { ...makeProvider(), suggest } as GeocodeProvider,
       foreignMap,
     );
@@ -114,7 +114,7 @@ describe("withMapCRS", () => {
   });
 
   it("keeps normalizeReverse (address-only) untouched", () => {
-    const wrapped = withMapCRS(makeProvider(), domesticMap);
+    const wrapped = withMapCrs(makeProvider(), domesticMap);
     expect(wrapped.normalizeReverse({})).toBe("addr");
   });
 });

@@ -4,7 +4,7 @@
 // see geocoder.ts head for the sharing/escape-hatch contract.
 export type * from "./type.js";
 export * from "./util.js";
-export { withMapCRS } from "./mapProvider.js";
+export { withMapCrs } from "./mapProvider.js";
 export { compileNormalizer } from "./normalizer.js";
 export type { NormalizerSpec } from "./normalizer.js";
 export { PROVIDER_KIND, isProviderKind } from "./kind.js";

@@ -73,7 +73,7 @@ class SearchControl extends defineControl<never, ConfigSearch>({
   declare foldGroupOpen: () => void;
 
   buildDom() {
-    this.createDOM();
+    this.createDom();
     this.initState();
     initDebouncedFetch(this);
     this.effect(() => bindEvents(this));
@@ -99,7 +99,7 @@ class SearchControl extends defineControl<never, ConfigSearch>({
     destroyControl(this);
   }
 
-  createDOM() {
+  createDom() {
     const { container, ctrl, toolBar, toggleBtn } = createFoldControl({
       cssClass: CLASSES.MAP_SEARCH,
       isolate: isolatePanelElement,

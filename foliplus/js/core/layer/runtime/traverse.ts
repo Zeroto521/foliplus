@@ -42,13 +42,13 @@ const isGroupLayer = (layer: L.Layer): layer is GroupLike => {
   // (the _layers object) or the add/remove pair. A leaf stand-in that happens
   // to carry eachLayer (a Polygon stand-in in tests, a marker with a stray
   // method) is NOT a group — it has no child registry to own.
-  const c = layer as Partial<GroupLike>;
+  const groupLike = layer as Partial<GroupLike>;
   // The child-registry read is the adapter's own reach (internalLayers), so
   // this module never touches a Leaflet private field directly.
   const hasChildRegistry =
     internalLayers(layer) !== undefined ||
-    typeof c.addLayer === "function" ||
-    typeof c.getLayers === "function";
+    typeof groupLike.addLayer === "function" ||
+    typeof groupLike.getLayers === "function";
   if (!hasChildRegistry) return false;
   // GeoJSON is a data layer with a group shape (FeatureGroup -> LayerGroup); it
   // owns no sub-layers, so a naive eachLayer probe would mislabel EVERY

@@ -90,7 +90,7 @@ export const DERIVED_CACHES: readonly DerivedCacheDecl[] = [
       },
       {
         file: SURFACE,
-        storage: "this.geometryTypeCached",
+        storage: "this.hasCachedGeometryType",
         funnels: ["geometryType", "invalidate"],
       },
     ],

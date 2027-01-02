@@ -18,7 +18,7 @@
  *
  * This module has no CLI of its own — it is imported by the two gates.
  */
-import { parseArgs as parseArgsCore } from "../args.mjs";
+import { parseArgs as parseArgsCore } from "../arg-parser.mjs";
 import { repoRoot } from "./build-path.mjs";
 import { DIST_MARKER } from "./dist-marker.mjs";
 import { existsSync, readFileSync, readdirSync } from "node:fs";

@@ -33,7 +33,7 @@
 // per-provider tables are bounded by the number of provider identities a page
 // declares. GeocodeRuntime.dispose() is the teardown seam (tests / page
 // lifecycle), never a per-map action.
-import { fromProviderCoords, toProviderCoords, withMapCRS } from "./mapProvider.js";
+import { fromProviderCoords, toProviderCoords, withMapCrs } from "./mapProvider.js";
 import { NOMINATIM, formatAddress } from "./nominatim.js";
 import { resolveProvider, warnInvalidProvider } from "./registry.js";
 import { type GeocodeRuntime, defaultGeocodeRuntime } from "./runtime.js";
@@ -81,11 +81,11 @@ const safeResolve = (
   const spec = provider ?? map.foliplus?.geocodeProvider;
   try {
     const raw = resolveProvider(spec, providerConfig);
-    return { raw, mapAware: withMapCRS(raw, map) };
+    return { raw, mapAware: withMapCrs(raw, map) };
   } catch (error) {
     warnInvalidProvider(spec, error);
     const raw = resolveProvider();
-    return { raw, mapAware: withMapCRS(raw, map) };
+    return { raw, mapAware: withMapCrs(raw, map) };
   }
 };
 

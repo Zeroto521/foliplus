@@ -24,7 +24,7 @@ const revealLayer = (ui: LayerUI, id: string): boolean => {
   let isChanged = false;
   if (readRoleFold(ui.listPanel, layer.role)) {
     writeUiPreference(ui.c.controlState, {
-      op: "fold",
+      kind: "fold",
       listPanel: ui.listPanel,
       role: layer.role,
     });
@@ -46,7 +46,7 @@ const revealLayer = (ui: LayerUI, id: string): boolean => {
       const bare = folderBareOf(cursor);
       if (readRoleFold(ui.listPanel, role)) {
         writeUiPreference(ui.c.controlState, {
-          op: "fold",
+          kind: "fold",
           listPanel: ui.listPanel,
           role,
         });
@@ -54,7 +54,7 @@ const revealLayer = (ui: LayerUI, id: string): boolean => {
       }
       if (readFolderFold(ui.listPanel, role, bare)) {
         writeUiPreference(ui.c.controlState, {
-          op: "fold",
+          kind: "fold",
           listPanel: ui.listPanel,
           folder: { role, name: bare },
         });

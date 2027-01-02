@@ -593,5 +593,10 @@
     "file": "test/js/guard/order-vocabulary.test.ts",
     "reason": "After main #2685 (8e050d7e1) this branch merges main and resolves the only conflict here by recomputing the pin from the merged tree: the string gate lives in platform/string.ts (core/value/string.ts deleted, re-exported directly by the value barrel) and clamp moved from ui/math.ts to platform/math.ts, so the two moves net zero and main's 488 (its core/leaflet/tileSnap.ts and core/leaflet/tileSnapClassName.ts included) is the measured count. Main's code line `const PRODUCTION_FILES = 488;` is kept; only the provenance comment wording differs, so the merge-fidelity hunk check reports this file. No main hunk is reverted.",
     "mainBlob": "8104755e5167669b21fcc015951211a73ee5abe0"
+  },
+  {
+    "file": "script/README.md",
+    "reason": "The merge commit 1c09fb737 resolved the conflict by taking main's perf-budget row, and Prettier then realigned the table (this branch renamed args.mjs to arg-parser.mjs in the same file). Follow-up commit 5fdbbcaf8 restored main's perf-budget row whitespace verbatim, so at head main's added line is present byte-for-byte and the only diff against main is this PR's arg-parser rename. The fidelity delta is a historical merge-commit whitespace artifact, not a reverted main hunk; the pin follows main's current blob so a later main hunk in this file resurfaces.",
+    "mainBlob": "d39058598310c41b5c52ce5cbda8b9d6e1b17803"
   }
 ]

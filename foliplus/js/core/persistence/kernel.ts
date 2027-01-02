@@ -129,7 +129,7 @@ class PersistenceKernel {
         return this.transaction(state, run);
       },
       flush: () => (isDisposed ? false : flushQueue(state, true)),
-      drop: () => (isDisposed ? false : deleteRecordState(state)),
+      delete: () => (isDisposed ? false : deleteRecordState(state)),
       stats: () => statsOf(state),
       dispose: () => {
         if (isDisposed) return;

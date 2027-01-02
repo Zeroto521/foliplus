@@ -86,6 +86,28 @@ describe("renderFontAwesome", () => {
     }
   });
 
+  it("falls back to the default font, size, colour and weight when the computed style is empty", async () => {
+    // The computed style is empty in a detached root; the icon still paints
+    // with the documented FontAwesome defaults.
+    const ctx = textCtx();
+    stubFonts();
+    const root = document.createElement("div");
+    pinBox(root, 10, 10, 20, 20);
+    const icon = document.createElement("i");
+    pinBox(icon, 0, 0, 20, 20);
+    root.appendChild(icon);
+    const restore = withStyle({ content: "\\f000" });
+    try {
+      await renderFontAwesome(makeRenderer().container, positionedRC(1000, 1000, ctx), [
+        root,
+      ]);
+      expect(ctx.font).toBe("900 14px FontAwesome");
+      expect(ctx.fillStyle).toBe("#fff");
+    } finally {
+      restore();
+    }
+  });
+
   it("skips a marker with no icon element", async () => {
     const ctx = textCtx();
     stubFonts();
@@ -325,6 +347,27 @@ describe("renderTextLabels", () => {
       expect(ctx.strokeRect).toHaveBeenCalledTimes(1);
       expect(ctx.roundRect).not.toHaveBeenCalled();
       expect(ctx.fillText).toHaveBeenCalledTimes(1);
+    } finally {
+      restore();
+    }
+  });
+
+  it("falls back to the default text style when the computed style is empty", async () => {
+    // With an empty computed style there is no background and no declared
+    // font: the label still paints with the documented fallbacks.
+    const ctx = textCtx();
+    stubFonts();
+    const root = document.createElement("div");
+    pinBox(root, 10, 10, 60, 20);
+    root.textContent = "100 m";
+    const restore = withStyle({});
+    try {
+      await renderTextLabels(makeRenderer().container, positionedRC(1000, 1000, ctx), [
+        root,
+      ]);
+      expect(ctx.font).toBe("400 14px sans-serif");
+      expect(ctx.fillStyle).toBe("#000");
+      expect(ctx.fillText).toHaveBeenCalledWith("100 m", 40, 20);
     } finally {
       restore();
     }

@@ -45,7 +45,7 @@
  * Without `--check` it prints an inventory and always exits 0; with `--check`
  * it exits 1 on any violation.
  */
-import { isEntry } from "../args.mjs";
+import { isEntry } from "../arg-parser.mjs";
 import { repoRoot, resolveJsRoot } from "../build/build-path.mjs";
 import { maskComments } from "./lexical-mask.mjs";
 import { walkTs } from "./source-scan.mjs";

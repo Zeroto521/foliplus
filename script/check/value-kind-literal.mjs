@@ -37,7 +37,7 @@
  * Usage: `node script/check/value-kind-literal.mjs [root]`
  *   Prints each violation as `file:line: text` and exits 1 when any are found.
  */
-import { runCli } from "../args.mjs";
+import { runCli } from "../arg-parser.mjs";
 import { repoRoot, resolveScanRoot } from "../build/build-path.mjs";
 import { report } from "./report.mjs";
 import { walkTs } from "./source-scan.mjs";

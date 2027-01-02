@@ -20,7 +20,7 @@
  * Usage: `node script/check/filter-source-key.mjs [root]`
  *   Prints each violation as `file:line: text` and exits 1 when any are found.
  */
-import { runCli } from "../args.mjs";
+import { runCli } from "../arg-parser.mjs";
 import { repoRoot } from "../build/build-path.mjs";
 import { maskSource } from "./lexical-mask.mjs";
 import { report } from "./report.mjs";

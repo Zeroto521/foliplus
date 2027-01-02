@@ -43,7 +43,7 @@
  * (devDistMessage in bundle-size-lib.mjs) and refuses to measure rather than
  * reporting breaches that do not exist in what ships.
  */
-import { help, runCli } from "../args.mjs";
+import { runCli, usageText } from "../arg-parser.mjs";
 import {
   BASE_SPEC,
   EXIT_FUSE,
@@ -227,12 +227,12 @@ export {
 const main = (argv = process.argv.slice(2), deps = {}) => {
   const options = parseArgsWithBase(argv);
   if (options.help) {
-    console.log(help(BASE_SPEC));
+    console.log(usageText(BASE_SPEC));
     return EXIT_OK;
   }
   if (options.errors.length) {
     console.error(options.errors.join("\n"));
-    console.error(help(BASE_SPEC));
+    console.error(usageText(BASE_SPEC));
     return EXIT_FUSE;
   }
   const root = options.root ? resolve(options.root) : ROOT;
