@@ -3,7 +3,6 @@ import type { HeatmapManager } from "../manager/index.js";
 import {
   FILTER_HOST_CONTRACT_VERSION,
   FILTER_KIND,
-  FILTER_OP,
   FILTER_SOURCE,
   LAYER_COMMAND,
   type LayerFilter,
@@ -170,21 +169,24 @@ const warnDeclaredFilter = (m: HeatmapManager, reason: string) => {
  *  keeps zero points and would hide the whole layer. One list feeds both the
  *  guard and its report.
  *
- *  The declaration reader (parsePersistedFilter) has already normalized the
- *  AST: a between atom carries `range` and an in atom carries `values`, so
- *  the literals the op reads are always present here. */
+ *  The declaration reader (parsePersistedFilter) has already canonicalized the
+ *  AST: a between atom carries exactly `range`, an in atom exactly `values`,
+ *  and an eq/ne atom exactly `value`, so the literal field the op reads is
+ *  always present. Dispatching on that normalized shape keeps the helper on
+ *  the public filter surface — the op vocabulary is internal to the layer
+ *  engine and is not part of the contract a control may import. */
 const declaredLiteralsOutside = (
   declared: Extract<LayerFilter, { readonly kind: typeof FILTER_KIND.ATOM }>,
   bounds: readonly [number, number],
 ): number[] => {
   const [lo0, hi0] = bounds;
   const isOutside = (value: number): boolean => value < lo0 || value > hi0;
-  if (declared.op === FILTER_OP.BETWEEN) {
-    const [lo, hi] = declared.range!;
+  if (declared.range) {
+    const [lo, hi] = declared.range;
     return hi < lo0 || lo > hi0 ? [lo, hi] : [];
   }
-  if (declared.op === FILTER_OP.IN) {
-    return declared.values!.filter(isOutside);
+  if (declared.values) {
+    return declared.values.filter(isOutside);
   }
   // eq / ne: one scalar literal.
   const value = declared.value!;
