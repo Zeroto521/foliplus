@@ -22,6 +22,8 @@ const ERROR_CONSTRUCTORS = new Set(["Error", "TypeError", "RangeError"]);
 type ThrowSite = {
   readonly file: string;
   readonly line: number;
+  /** The enclosing function name; "<module>" for a top-level throw. */
+  readonly symbol: string;
   readonly message: string;
   readonly prefixed: boolean;
 };
@@ -134,12 +136,34 @@ const isPrefixed = (message: ts.Expression | null): boolean => {
   return ts.isStringLiteralLike(message) && message.text.startsWith("[");
 };
 
-/** Every Error throw in one source, with its 1-based line. */
+/** The name of the function a node belongs to, or null for module scope.
+ *  Allowlist entries name a throw by this symbol plus its message text, so
+ *  moving code inside the function never drifts the allowlist. */
+const functionNameOf = (node: ts.Node): string | null => {
+  if (
+    (ts.isFunctionDeclaration(node) || ts.isMethodDeclaration(node)) &&
+    node.name !== undefined &&
+    ts.isIdentifier(node.name)
+  ) {
+    return node.name.text;
+  }
+  if (
+    (ts.isArrowFunction(node) || ts.isFunctionExpression(node)) &&
+    ts.isVariableDeclaration(node.parent) &&
+    ts.isIdentifier(node.parent.name)
+  ) {
+    return node.parent.name.text;
+  }
+  return null;
+};
+
+/** Every Error throw in one source, with its 1-based line and enclosing symbol. */
 const throwSites = (file: string, source: string): ThrowSite[] => {
   const sf = sourceFile(file, source);
   const classes = classesOf(sf);
   const out: ThrowSite[] = [];
-  const visit = (node: ts.Node): void => {
+  const visit = (node: ts.Node, symbol: string): void => {
+    const current = functionNameOf(node) ?? symbol;
     if (ts.isThrowStatement(node)) {
       const ctor = errorConstructor(node, classes);
       if (ctor !== null) {
@@ -153,103 +177,128 @@ const throwSites = (file: string, source: string): ThrowSite[] => {
         out.push({
           file,
           line: sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1,
+          symbol: current,
           message: message?.getText(sf) ?? "<no message>",
           prefixed,
         });
       }
     }
-    ts.forEachChild(node, visit);
+    ts.forEachChild(node, child => visit(child, current));
   };
-  visit(sf);
+  visit(sf, "<module>");
   return out;
 };
 
-/** A deliberate exception: an exact line whose bare throw is an invariant of a
- *  pure module with no logger. */
+/** A deliberate exception: a bare throw located by file + enclosing symbol +
+ *  message text, plus the 1-based occurrence when the same symbol throws the
+ *  same message more than once. No absolute line number: a pure module's
+ *  invariant throw is identified by what it is, not where it sits. */
 type Allowance = {
   readonly file: string;
-  readonly line: number;
+  readonly symbol: string;
+  readonly message: string;
+  /** Required when more than one bare throw shares file+symbol+message. */
+  readonly occurrence?: number;
   readonly reason: string;
 };
 
-const keyOf = (site: { file: string; line: number }): string =>
-  `${site.file}:${site.line}`;
+const locatorOf = (
+  entry: Pick<Allowance, "file" | "symbol" | "message" | "occurrence">,
+): string =>
+  `${entry.file}#${entry.symbol}: ${entry.message}${
+    entry.occurrence === undefined ? "" : ` (occurrence ${entry.occurrence})`
+  }`;
 
 /** Pure model/resolve invariants: no logger exists in these layers, and the
  *  message is internal evidence, not something a component surfaces. */
 const ALLOWLIST: readonly Allowance[] = [
   {
     file: "foliplus/js/core/layer/model/order.ts",
-    line: 44,
+    symbol: "midpoint",
+    message: "`${a} >= ${b}`",
     reason:
       "midpoint precondition a < b in the pure order-key model; the model layer owns no logger",
   },
   {
     file: "foliplus/js/core/layer/model/order.ts",
-    line: 48,
+    symbol: "midpoint",
+    message: '"trailing zero"',
     reason:
       "unreachable trailing-zero rank (validateOrderKey rejects it first); pure key model",
   },
   {
     file: "foliplus/js/core/layer/model/order.ts",
-    line: 73,
+    symbol: "getIntegerPart",
+    message: "`invalid order key: ${key}`",
     reason:
       "invalid order key: the integer part is shorter than its first digit declares; pure key parse",
   },
   {
     file: "foliplus/js/core/layer/model/order.ts",
-    line: 81,
+    symbol: "validateInteger",
+    message: "`invalid integer part of order key: ${x}`",
     reason:
       "invalid integer part: a defensive length check, unreachable for validated keys",
   },
   {
     file: "foliplus/js/core/layer/model/order.ts",
-    line: 90,
+    symbol: "validateOrderKey",
+    message: "`invalid order key: ${key}`",
+    occurrence: 1,
     reason: "the smallest integer is not a valid order key; pure key validation",
   },
   {
     file: "foliplus/js/core/layer/model/order.ts",
-    line: 93,
+    symbol: "validateOrderKey",
+    message: "`invalid order key: ${key}`",
+    occurrence: 2,
     reason: "a trailing-zero fraction is not a valid order key; pure key validation",
   },
   {
     file: "foliplus/js/core/layer/model/order.ts",
-    line: 165,
+    symbol: "generateKeyBetween",
+    message: '"cannot decrement any more"',
     reason: "defensive decrement overflow; the smallest integer is rejected upstream",
   },
   {
     file: "foliplus/js/core/layer/model/order.ts",
-    line: 184,
+    symbol: "generateKeyBetween",
+    message: '"cannot increment any more"',
     reason:
       "unreachable increment overflow at the largest head (v8-ignored); pure key model",
   },
   {
     file: "foliplus/js/core/layer/resolve/filterEval.ts",
-    line: 86,
+    symbol: "matchesValues",
+    message: "`unknown filter op: ${exhaustive}`",
     reason:
       "exhaustive FILTER_OP switch; the never assignment is the real compile-time gate",
   },
   {
     file: "foliplus/js/core/layer/resolve/filterEval.ts",
-    line: 92,
+    symbol: "matchesValues",
+    message: "`unknown filter kind: ${exhaustive}`",
     reason:
       "exhaustive FilterExpr switch; the never assignment is the real compile-time gate",
   },
   {
     file: "foliplus/js/core/layer/resolve/filterEval.ts",
-    line: 171,
+    symbol: "compileExpr",
+    message: "`unknown filter op: ${exhaustive}`",
     reason:
       "exhaustive FILTER_OP switch in the second evaluator; the never assignment is the gate",
   },
   {
     file: "foliplus/js/core/layer/resolve/filterEval.ts",
-    line: 177,
+    symbol: "compileExpr",
+    message: "`unknown filter kind: ${exhaustive}`",
     reason:
       "exhaustive FilterExpr switch in the second evaluator; the never assignment is the gate",
   },
   {
     file: "foliplus/js/core/layer/runtime/revisionStore.ts",
-    line: 31,
+    symbol: "checkScope",
+    message: '`revisionStore: unknown scope "${scope}"`',
     reason:
       "an unknown scope is a programming error in the pure revision store; the module has no logger",
   },
@@ -262,24 +311,49 @@ const prefixProblems = (
   allowlist: readonly Allowance[] = ALLOWLIST,
 ): string[] => {
   const problems: string[] = [];
-  const allowed = new Map(allowlist.map(entry => [keyOf(entry), entry]));
+  const allowed = new Set<ThrowSite>();
   for (const entry of allowlist) {
     if (entry.reason.trim().length === 0) {
-      problems.push(`${keyOf(entry)}: allowlist entry needs a reason`);
+      problems.push(`${locatorOf(entry)}: allowlist entry needs a reason`);
     }
+    const matches = sites.filter(
+      site =>
+        site.file === entry.file &&
+        site.symbol === entry.symbol &&
+        site.message === entry.message,
+    );
+    if (matches.length === 0) {
+      problems.push(
+        `${locatorOf(entry)}: stale allowlist entry - no throw at this locator`,
+      );
+      continue;
+    }
+    if (entry.occurrence === undefined && matches.length > 1) {
+      problems.push(
+        `${locatorOf(entry)}: ambiguous allowlist entry - ${matches.length} throws match; add an occurrence`,
+      );
+      continue;
+    }
+    const target = matches[(entry.occurrence ?? 1) - 1];
+    if (!target || target.prefixed) {
+      problems.push(
+        `${locatorOf(entry)}: stale allowlist entry - no bare throw at this locator`,
+      );
+      continue;
+    }
+    if (allowed.has(target)) {
+      problems.push(
+        `${locatorOf(entry)}: duplicate allowlist entry for the same throw`,
+      );
+      continue;
+    }
+    allowed.add(target);
   }
   for (const site of sites) {
     if (site.prefixed) continue;
-    if (!allowed.has(keyOf(site))) {
+    if (!allowed.has(site)) {
       problems.push(
-        `${keyOf(site)}: bare throw needs log.msg(...) or an allowlist reason: ${site.message}`,
-      );
-    }
-  }
-  for (const entry of allowlist) {
-    if (!sites.some(site => keyOf(site) === keyOf(entry) && !site.prefixed)) {
-      problems.push(
-        `${keyOf(entry)}: stale allowlist entry - no bare throw at this line`,
+        `${site.file}:${site.line}: bare throw needs log.msg(...) or an allowlist reason: ${site.message}`,
       );
     }
   }
@@ -401,8 +475,65 @@ describe("throw prefix", () => {
   it("turns RED on a stale allowlist entry", () => {
     const problems = prefixProblems(
       throwSites("probe.ts", 'throw new Error(log.msg("x"));'),
-      [{ file: "probe.ts", line: 1, reason: "pure invariant" }],
+      [
+        {
+          file: "probe.ts",
+          symbol: "<module>",
+          message: 'log.msg("x")',
+          reason: "pure invariant",
+        },
+      ],
     );
     expect(problems).toContainEqual(expect.stringContaining("stale allowlist entry"));
+  });
+
+  it("locates an allowlisted throw by symbol and message, not by line", () => {
+    // Moving the throw down inside the function must not drift the allowlist:
+    // the entry names the enclosing function and the message text.
+    const source = [
+      "const probe = () => {",
+      "  const padding = 1;",
+      "  const more = padding + 1;",
+      '  throw new Error("bare invariant");',
+      "};",
+    ].join("\n");
+    const sites = throwSites("probe.ts", source);
+    expect(sites).toHaveLength(1);
+    expect(sites[0]!.symbol).toBe("probe");
+    expect(
+      prefixProblems(sites, [
+        {
+          file: "probe.ts",
+          symbol: "probe",
+          message: '"bare invariant"',
+          reason: "pure invariant",
+        },
+      ]),
+    ).toEqual([]);
+  });
+
+  it("rejects an ambiguous symbol+message locator and accepts an occurrence", () => {
+    const source = [
+      "const probe = () => {",
+      '  if (a) throw new Error("dup");',
+      '  if (b) throw new Error("dup");',
+      "};",
+    ].join("\n");
+    const sites = throwSites("probe.ts", source);
+    const entry = {
+      file: "probe.ts",
+      symbol: "probe",
+      message: '"dup"',
+      reason: "pure invariant",
+    };
+    expect(prefixProblems(sites, [entry])).toContainEqual(
+      expect.stringContaining("ambiguous allowlist entry"),
+    );
+    expect(
+      prefixProblems(sites, [
+        { ...entry, occurrence: 1 },
+        { ...entry, occurrence: 2 },
+      ]),
+    ).toEqual([]);
   });
 });

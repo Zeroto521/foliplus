@@ -1144,4 +1144,38 @@ describe.skipIf(!BASH)("classify-diff", () => {
       expect(classify(dir, "0".repeat(40))).toBe("code=true");
     });
   });
+
+  it("fetches a base that is absent locally and still classifies by the merge base", () => {
+    // The fork-PR checkout case: the clone has only the PR branch, so the base
+    // commit lives on origin. The fetch succeeds (not the fail-safe path), and
+    // the docs-only diff must still be classified from the merge base.
+    withClassifyRepo({ "CHANGELOG.md": "docs\n" }, ({ dir, advanced }) => {
+      const clone = mkdtempSync(join(tmpdir(), "classify-fetch-"));
+      try {
+        // --no-local forces the transport, so main's advanced commit is really
+        // absent from the clone's object store rather than hardlinked in.
+        git(clone, [
+          "clone",
+          "-q",
+          "--no-local",
+          "--single-branch",
+          "--branch",
+          "pr",
+          `${dir}-origin.git`,
+          ".",
+        ]);
+        const present = spawnSync("git", ["cat-file", "-e", `${advanced}^{commit}`], {
+          cwd: clone,
+          encoding: "utf8",
+        });
+        expect(
+          present.status,
+          "the advanced base must be absent before the fetch",
+        ).not.toBe(0);
+        expect(classify(clone, advanced)).toBe("code=false");
+      } finally {
+        rmSync(clone, { recursive: true, force: true });
+      }
+    });
+  });
 });

@@ -1,4 +1,5 @@
 // test/js/guard/kit/sourceScan — the one production tree walk every repo-wide guard reuses.
+import { sourceFile } from "./ast.js";
 import {
   PARSER_EXCEPTIONS,
   SHAPE_EXCEPTIONS,
@@ -25,22 +26,23 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
-  readdirSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
+import ts from "typescript";
 import { describe, expect, it } from "vitest";
 import { collectSources } from "#script/check/source-scan.mjs";
 
 const ROOT = process.cwd();
 
-/** Guards that scan the whole production TS tree; each must share the walker
- *  instead of re-implementing its own readdir recursion. The list is the exact
- *  set of walkProductionTs consumers: a new consumer must be added here, and a
- *  dropped one leaves a stale entry. Narrower guards may legitimately walk
- *  their own scope and stay off this list. */
+/** Guards (and their kit helpers) that scan the whole production TS tree; each
+ *  must share the walker instead of re-implementing its own readdir recursion.
+ *  The list is the exact set of walkProductionTs consumers found recursively
+ *  under test/js/guard: a new consumer (top-level or nested) must be added
+ *  here, and a dropped one leaves a stale entry. Narrower guards may
+ *  legitimately walk their own scope and stay off this list. */
 const SHARED_WALK_GUARDS = [
   "test/js/guard/abbreviated-type-name.test.ts",
   "test/js/guard/asbuilt-claims.test.ts",
@@ -55,7 +57,6 @@ const SHARED_WALK_GUARDS = [
   "test/js/guard/layer-children-order-param.test.ts",
   "test/js/guard/layerapi-facts-producer.test.ts",
   "test/js/guard/layerapi-privileged-face.test.ts",
-  "test/js/guard/leading-underscore-boundary.test.ts",
   "test/js/guard/locale-injection.test.ts",
   "test/js/guard/module-strong-map.test.ts",
   "test/js/guard/module-top-declarations.test.ts",
@@ -68,7 +69,54 @@ const SHARED_WALK_GUARDS = [
   "test/js/guard/throw-prefix.test.ts",
   "test/js/guard/view-change-hint.test.ts",
   "test/js/guard/visibility-aggregate-single-call.test.ts",
+  "test/js/guard/kit/eventMatrix.ts",
+  "test/js/guard/kit/sourceScan.test.ts",
 ] as const;
+
+/** Whether one guard source consumes the shared production walker, under any
+ *  local name: a named import of walkProductionTs (aliasing it is still a
+ *  named import) or a namespace/property read of it. A literal substring test
+ *  would miss `import { walkProductionTs as walkTree }` and
+ *  `scan.walkProductionTs`. */
+const importsProductionWalker = (source: string): boolean => {
+  const sf = sourceFile("probe.ts", source);
+  let found = false;
+  const visit = (node: ts.Node): void => {
+    if (found) return;
+    if (
+      ts.isImportSpecifier(node) &&
+      (node.propertyName ?? node.name).text === "walkProductionTs"
+    ) {
+      found = true;
+      return;
+    }
+    if (
+      ts.isPropertyAccessExpression(node) &&
+      ts.isIdentifier(node.name) &&
+      node.name.text === "walkProductionTs"
+    ) {
+      found = true;
+      return;
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return found;
+};
+
+/** Every `.ts` file under a guard directory, recursively, as repo-relative
+ *  forward-slash paths. A guard in a subdirectory (e.g. kit/) is still a
+ *  guard: a top-level readdir let a nested consumer escape the list. */
+const guardFiles = (dir: string, root: string): string[] =>
+  [...walkFiles(dir, { extensions: [".ts"] })]
+    .map(file => relative(root, file).replace(/\\/g, "/"))
+    .sort();
+
+/** The consumers of the shared walker under one guard directory, recursively. */
+const productionWalkerConsumers = (dir: string, root = ROOT): string[] =>
+  guardFiles(dir, root).filter(rel =>
+    importsProductionWalker(readFileSync(resolve(root, rel), "utf8")),
+  );
 
 /** Guards migrated off a hand-rolled readdir recursion / comment stripper.
  *  Each must keep importing the shared scanner and keep no local copy. */
@@ -148,24 +196,52 @@ describe("shared production tree walk", () => {
   });
 
   it("keeps every production-tree guard on the shared walker", () => {
-    // The list is the exact set: a guard that starts walking the tree
-    // directly is as much a drift as one that stops.
-    const direct = readdirSync(resolve(ROOT, "test/js/guard"))
-      .filter(file => file.endsWith(".test.ts"))
-      .map(file => `test/js/guard/${file}`)
-      .filter(rel =>
-        readFileSync(resolve(ROOT, rel), "utf8").includes("walkProductionTs"),
-      )
-      .sort();
+    // The list is the exact set, found recursively: a guard that starts
+    // walking the tree directly is as much a drift as one that stops, and a
+    // nested guard or a renamed import binding must not escape the list.
+    const direct = productionWalkerConsumers(resolve(ROOT, "test/js/guard"));
+    expect(direct.length).toBeGreaterThan(0);
     expect(direct, "the list must be the exact set of direct walkers").toEqual(
       [...SHARED_WALK_GUARDS].sort(),
     );
     for (const rel of SHARED_WALK_GUARDS) {
       const src = readFileSync(resolve(ROOT, rel), "utf8");
       expect(src, `${rel} must import walkProductionTs`).toContain("walkProductionTs");
+      expect(
+        importsProductionWalker(src),
+        `${rel} must consume walkProductionTs under its real name or an alias`,
+      ).toBe(true);
       expect(src, `${rel} must not keep a local walkTs copy`).not.toMatch(
         /(?:const|function)\s+walkTs\b/,
       );
+    }
+  });
+
+  it("detects a renamed walker binding and a nested guard, and ignores non-consumers", () => {
+    // Hermetic fixture: a nested guard aliasing the walker, a nested kit
+    // helper aliasing it through a namespace, and a nested guard that does not
+    // use it at all. All three live under a subdirectory of the guard tree.
+    const tmp = mkdtempSync(join(tmpdir(), "foliplus-walker-guards-"));
+    try {
+      mkdirSync(join(tmp, "nested"), { recursive: true });
+      writeFileSync(
+        join(tmp, "nested/aliased.test.ts"),
+        'import { walkProductionTs as walkTree } from "../../kit/sourceScan.js";\nvoid walkTree;\n',
+      );
+      writeFileSync(
+        join(tmp, "nested/helper.ts"),
+        'import * as scan from "../../kit/sourceScan.js";\nvoid scan.walkProductionTs;\n',
+      );
+      writeFileSync(
+        join(tmp, "nested/plain.test.ts"),
+        'import { walkFiles } from "./kit/sourceScan.js";\nvoid walkFiles;\n',
+      );
+      expect(productionWalkerConsumers(tmp, tmp)).toEqual([
+        "nested/aliased.test.ts",
+        "nested/helper.ts",
+      ]);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
     }
   });
 

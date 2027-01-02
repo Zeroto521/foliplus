@@ -15,7 +15,7 @@ import { asDouble, asInvalidInput } from "../fixture.js";
 import { walkFiles } from "./kit/sourceScan.js";
 import { readFileSync } from "node:fs";
 import { join, relative } from "node:path";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { EVENT_ORIGIN } from "#core/event/index.js";
 import type { LayerRegistry } from "#core/layer/index.js";
 import { createLabelWritePart } from "#control/LayerControl/domain/labelWrite.js";
@@ -133,6 +133,7 @@ describe("label write funnel", () => {
   // green, because no other test drives styleApply.
   it("a delegated write that refuses the patch commits nothing", () => {
     const applied: unknown[] = [];
+    const warn = vi.fn();
     const part = createLabelWritePart({
       uiOf: () => asDouble<LayerUi>({ events: { publish: () => {} } }),
       registryOf: () =>
@@ -148,7 +149,7 @@ describe("label write funnel", () => {
       labelOf: () => {
         throw new Error("the delegated path must not touch the label manager");
       },
-      warn: () => {},
+      warn,
     });
     // Refused patches: empty, and a known key with the wrong type.
     expect(part.setLabel("delegated", {}, EVENT_ORIGIN.PANEL)).toBe(false);
@@ -160,10 +161,15 @@ describe("label write funnel", () => {
       ),
     ).toBe(false);
     expect(applied).toEqual([]);
+    // Delegated refusal is silent by design: the gate rejects the patch without
+    // warning (the warning sink belongs to the detached-panel path only).
+    expect(warn).not.toHaveBeenCalled();
     // Non-vacuous: the same branch commits one valid patch.
     expect(part.setLabel("delegated", { isShown: false }, EVENT_ORIGIN.PANEL)).toBe(
       true,
     );
-    expect(applied).toHaveLength(1);
+    // The forwarded payload is pinned, not only the call count: a write hook
+    // that forwards the raw patch instead of the normalized label value fails.
+    expect(applied).toEqual([{ label: { isShown: false } }]);
   });
 });
