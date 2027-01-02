@@ -485,8 +485,13 @@ const main = async (argv = process.argv.slice(2)) => {
         await sonda.processEsbuildMetafile(merged, config);
       }
 
-      writeArtifactManifest(components.map(c => c.name));
+      // A failed esbuild must not rewrite the manifest. Listing every component
+      // with the current sourceHash while some artifacts are stale (or missing)
+      // is exactly how the next `--verify` could accept old bundles. Leaving
+      // the previous manifest untouched keeps `--verify` failing until a clean
+      // build succeeds.
       buildOk = !failed;
+      if (buildOk) writeArtifactManifest(components.map(c => c.name));
     } finally {
       settleDistMarker({ dev: CFG.dev, buildOk, marker: devMarker });
       assertNoSurvivorMarker({ dev: CFG.dev, marker: devMarker });

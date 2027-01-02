@@ -9,6 +9,7 @@ import {
 import os from "node:os";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
+import { maskNonCode } from "#script/check/lexical-mask.mjs";
 import {
   SKIP_DIRS,
   TOKEN_RE,
@@ -185,6 +186,31 @@ describe("collectSources", () => {
       }),
     ).toEqual([]);
   });
+
+  it("appends into an existing out array and returns that same array", () => {
+    // Every migrated guard passes `out` down its recursive walk; the walker
+    // must keep the caller's entries, append the collected files after them and
+    // return the caller's array (never a fresh copy).
+    const dir = makeTree();
+    try {
+      // A path outside the walked tree, so the walker neither collects nor
+      // duplicates it — only the caller's own entry sits at index 0.
+      const seed = path.join(path.dirname(dir), "already-collected.ts");
+      const out = [seed];
+      const files = collectSources(dir, { out });
+      expect(files).toBe(out);
+      expect(out[0]).toBe(seed);
+      expect(
+        out
+          .slice(1)
+          .map(f => path.relative(dir, f).split(path.sep).join("/"))
+          .sort(),
+      ).toEqual(["a/b/three.mts", "a/one.ts", "a/two.js", "skipme/five.ts"]);
+      expect(new Set(out).size).toBe(out.length);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
 });
 
 describe("findDefaultIdioms", () => {
@@ -330,7 +356,10 @@ const localWalkProblems = (sources: Record<string, string>): string[] => {
   const problems: string[] = [];
   for (const [name, src] of Object.entries(sources)) {
     if (name === "source-scan.mjs") continue;
-    const uses = /\breaddirSync\s*\(/.test(src);
+    // Read code, not raw text: a comment or a string naming `readdirSync(` is
+    // not a directory walk. maskNonCode blanks comments and string/regex
+    // contents while keeping line numbers, so the scan still sees real calls.
+    const uses = /\breaddirSync\s*\(/.test(maskNonCode(src));
     const allowed = LOCAL_WALK_ALLOWED[name] !== undefined;
     if (!uses) {
       if (allowed) problems.push(`${name}: stale walk allowance`);
@@ -347,19 +376,22 @@ const localWalkProblems = (sources: Record<string, string>): string[] => {
 describe("the shared walker", () => {
   it("collects the same sources as a deep read while skipping a directory", () => {
     const root = mkdtempSync(path.join(os.tmpdir(), "walk-"));
-    mkdirSync(path.join(root, "keep"));
-    mkdirSync(path.join(root, "node_modules"));
-    writeFileSync(path.join(root, "keep", "a.ts"), "");
-    writeFileSync(path.join(root, "node_modules", "b.ts"), "");
-    writeFileSync(path.join(root, "c.ts"), "");
-    expect(
-      collectSources(root, { skipDirs: new Set(["node_modules"]) }).sort(),
-    ).toEqual([path.join(root, "c.ts"), path.join(root, "keep", "a.ts")].sort());
-    // The safe default is SKIP_DIRS: a caller must opt out to walk
-    // node_modules.
-    expect(collectSources(root).length).toBe(2);
-    expect(collectSources(root, { skipDirs: new Set() }).length).toBe(3);
-    rmSync(root, { recursive: true, force: true });
+    try {
+      mkdirSync(path.join(root, "keep"));
+      mkdirSync(path.join(root, "node_modules"));
+      writeFileSync(path.join(root, "keep", "a.ts"), "");
+      writeFileSync(path.join(root, "node_modules", "b.ts"), "");
+      writeFileSync(path.join(root, "c.ts"), "");
+      expect(
+        collectSources(root, { skipDirs: new Set(["node_modules"]) }).sort(),
+      ).toEqual([path.join(root, "c.ts"), path.join(root, "keep", "a.ts")].sort());
+      // The safe default is SKIP_DIRS: a caller must opt out to walk
+      // node_modules.
+      expect(collectSources(root).length).toBe(2);
+      expect(collectSources(root, { skipDirs: new Set() }).length).toBe(3);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 
   it("keeps every direct directory read in the allowed files", () => {
@@ -376,6 +408,25 @@ describe("the shared walker", () => {
     expect(
       localWalkProblems({ "event-origin.mjs": "const files = readdirSync(dir);" }),
     ).toContain("event-origin.mjs: local walk");
+  });
+
+  it("does not count a comment or a string naming readdirSync as a walk", () => {
+    const src = [
+      "// the old code called readdirSync(dir)",
+      'const note = "readdirSync(dir) is banned";',
+      "const files = [];",
+    ].join("\n");
+    const sources = {
+      "browser-probe.mjs": "const files = readdirSync(dir);",
+      "event-origin.mjs": src,
+    };
+    expect(localWalkProblems(sources)).toEqual([]);
+    expect(
+      localWalkProblems({
+        ...sources,
+        "event-origin.mjs": "const files = readdirSync(dir);",
+      }),
+    ).toEqual(["event-origin.mjs: local walk"]);
   });
 
   it("turns RED on a stale walk allowance", () => {
