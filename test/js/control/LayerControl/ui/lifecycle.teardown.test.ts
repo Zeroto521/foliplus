@@ -261,6 +261,24 @@ describe("panel host teardown — the destroy transaction order", () => {
         ) {
           return noop;
         }
+        // The mount tail runs far enough to bind the EXPORT_STARTED listener
+        // (the map lookup after the bind throws, which the test ignores).
+        if (
+          prop === "installGetLayerPanes" ||
+          prop === "reapplyCurrentDoc" ||
+          prop === "applyCommand"
+        ) {
+          return noop;
+        }
+        if (prop === "orderDocOf") return () => ({ nodes: {} });
+        if (prop === "enforceOrder") return () => ({ failed: [] });
+        if (prop === "eventsOf") {
+          return () => ({
+            on: () => () => {
+              throw new Error("boom");
+            },
+          });
+        }
         // Every step port throws, so every step reports its name.
         return () => {
           throw new Error("boom");
@@ -275,15 +293,22 @@ describe("panel host teardown — the destroy transaction order", () => {
     flushMock.mockImplementation(() => {
       throw new Error("boom");
     });
-    createPanelHost(asDouble<Parameters<typeof createPanelHost>[0]>(deps)).dispose();
+    const host = createPanelHost(asDouble<Parameters<typeof createPanelHost>[0]>(deps));
+    try {
+      host.runApplicationTail();
+    } catch {
+      // Expected: the tail's map lookup throws after the export listener binds.
+    }
+    host.dispose();
   });
 
-  it("pins the 15 destroy steps in execution order", () => {
+  it("pins the 16 destroy steps in execution order", () => {
     expect(order).toEqual([
       "release-style-applies",
       "detach-layeradd",
       "detach-layerremove",
       "cancel-enforce",
+      "unsubscribe-export-started",
       "flush-filter-frame",
       "dispose-filter-frame",
       "flush-persistence",

@@ -834,6 +834,23 @@ describe("LayerController", () => {
     expect(spy).toHaveBeenCalledTimes(1);
   });
 
+  it("a destroyed control stops listening to EXPORT_STARTED", () => {
+    // The listener is bound by the mount tail and must be released with the
+    // control: a later export must not flush or enforce order on a dead panel.
+    const spy = vi
+      .spyOn(manager, "enforceOrder")
+      .mockImplementation(() => ({ failed: [], isSkipped: false }));
+    const events = manager.events;
+    events.publish(EVENTS.EXPORT_STARTED as string);
+    expect(spy).toHaveBeenCalledTimes(1);
+
+    manager.destroy();
+    spy.mockClear();
+    events.publish(EVENTS.EXPORT_STARTED as string);
+
+    expect(spy).not.toHaveBeenCalled();
+  });
+
   it("a cross-role re-registration after unregister replays its order role-locally", () => {
     // The gate says "unregister first"; that path must stay safe. A's old
     // saved rank sits above B, but A is now a base and B an overlay — an

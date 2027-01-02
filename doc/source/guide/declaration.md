@@ -213,7 +213,9 @@ first spelling, `folded` is last-wins.
   state). A user's manual fold **or expand** wins over the author default, and
   Reset clears the user override back to the author default.
 - `folders=` does not order folders. A folder's block sits at its first member
-  layer's registration position; a user's drag order wins afterwards.
+  layer's registration position; a user's drag order wins afterwards. The
+  declaration's key order is not part of the contract and carries no ordering
+  meaning.
 
 ### Group rows are one row, not a tree
 

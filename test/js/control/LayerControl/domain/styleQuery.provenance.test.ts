@@ -4,11 +4,11 @@
 // each descriptor's valueSource (installed by defineDimension). A second
 // derivation in the query (the deleted prov() helper) could drift from it;
 // these cases fix the observable mapping the helper used to produce:
-// gate reject -> "none", user-set key -> "intent", otherwise "author", and
-// a dimension without a valueSource (label content dimension) -> "declared"
-// (its own gate still decides none-vs-report below).
+// gate reject -> "none", user-set key -> "intent", otherwise "author". Every
+// DIM_ORDER descriptor carries a valueSource (the label content dimension,
+// which has none, is not in DIM_ORDER and is answered by its own gate below).
 import { asDouble, asInvalidInput } from "#test/fixture.js";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LabelConfig, LayerRecord, LayerRegistry } from "#core/layer/index.js";
 import { createStyleQuery } from "#control/LayerControl/domain/styleQuery.js";
 import type { LabelManager } from "#control/LayerControl/label/index.js";
@@ -39,6 +39,12 @@ const makeQuery = (ui: unknown, layerInfo: unknown) =>
     warn: () => undefined,
   });
 
+beforeEach(() => {
+  // The label descriptor is registered in production (the registry guard pins
+  // it) and its gate alone decides the label provenance; give the mock a gate.
+  mockDimensions.set("label", { gate: () => true, snapshot: () => ({}) });
+});
+
 afterEach(() => {
   mockDimensions.clear();
   vi.clearAllMocks();
@@ -62,9 +68,10 @@ describe("styleQuery provenance (single source)", () => {
     expect(snap?.provenance.fill).toBe("author");
   });
 
-  it("falls back to declared when a dimension has no valueSource", () => {
+  it("takes the answer straight from valueSource even when the gate rejects", () => {
     mockDimensions.set("opacity", {
       gate: () => true,
+      valueSource: () => "declared",
       snapshot: () => ({}),
     });
     mockDimensions.set("fill", {
@@ -79,7 +86,11 @@ describe("styleQuery provenance (single source)", () => {
 
   it("walks DIM_ORDER for provenance keys", () => {
     for (const key of DIM_ORDER) {
-      mockDimensions.set(key, { gate: () => true, snapshot: () => ({}) });
+      mockDimensions.set(key, {
+        gate: () => true,
+        valueSource: () => "declared",
+        snapshot: () => ({}),
+      });
     }
     const snap = makeQuery({}, { id: "l1" }).snapshot("l1");
     expect(Object.keys(snap?.provenance ?? {})).toContain("opacity");

@@ -519,7 +519,7 @@ const scanUiSchedules = (
 const UI_ENTRY = {
   file: "foliplus/js/control/LayerControl/domain/uiPreferenceWrite.ts",
   funnels: ["writeUiPreference"],
-  expected: 3,
+  expected: 4,
 };
 
 /** Stray schedule calls, and the count-exact check of the one entry. */

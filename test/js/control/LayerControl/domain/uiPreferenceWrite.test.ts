@@ -13,9 +13,10 @@ describe("UI_PREFERENCE_WRITE_KIND", () => {
     expect(UI_PREFERENCE_WRITE_KIND).toEqual({
       FOLD: "fold",
       PRUNE_FOLDERS: "pruneFolders",
+      PRUNE_ROLES: "pruneRoles",
       IS_PANEL_OPEN: "isPanelOpen",
     });
-    expect(Object.keys(UI_PREFERENCE_WRITE_KIND)).toHaveLength(3);
+    expect(Object.keys(UI_PREFERENCE_WRITE_KIND)).toHaveLength(4);
   });
 });
 
@@ -42,13 +43,18 @@ describe("writeUiPreference", () => {
       kind: "pruneFolders",
       folders: { "folder:overlay:roads": true },
     });
+    writeUiPreference(controlState, {
+      kind: "pruneRoles",
+      roles: { overlay: false },
+    });
     writeUiPreference(controlState, { kind: "isPanelOpen", value: true });
-    expect(scheduled).toHaveLength(3);
+    expect(scheduled).toHaveLength(4);
     expect(scheduled[0].foldedRoles?.()).toEqual({ overlay: true });
     expect(scheduled[0].foldedFolders?.()).toEqual({});
     expect(scheduled[1].foldedFolders?.()).toEqual({
       "folder:overlay:roads": true,
     });
-    expect(scheduled[2].isPanelOpen?.()).toBe(true);
+    expect(scheduled[2].foldedRoles?.()).toEqual({ overlay: false });
+    expect(scheduled[3].isPanelOpen?.()).toBe(true);
   });
 });

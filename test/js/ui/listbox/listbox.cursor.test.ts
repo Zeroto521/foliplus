@@ -929,3 +929,116 @@ describe("listbox engine: focusOnOpen with every row disabled", () => {
     expect(listbox.isOpen()).toBe(true);
   });
 });
+
+describe("listbox engine: refresh keeps row focus and the activedescendant live", () => {
+  // A refresh rebuilds every row, which detaches the focused row. The engine
+  // must move focus to the rebuilt replacement and republish the trigger's
+  // aria-activedescendant, or clear the attribute when the focused row has no
+  // replacement — never leave it pointing at a detached id.
+  const makeRefreshable = (
+    initial: readonly { value: string; label: string; isDisabled?: boolean }[],
+  ) => {
+    const cell = document.createElement("div");
+    const trigger = document.createElement("button");
+    trigger.type = "button";
+    cell.appendChild(trigger);
+    document.body.appendChild(cell);
+    let items = initial;
+    const listbox = createListbox({
+      trigger,
+      items: () => items,
+      selected: () => [],
+      shape: {
+        rowTag: "button",
+        dataKey: "data-value",
+        selectedClass: "rf-selected",
+        disabledAttr: "disabled",
+        activedescendant: "trigger",
+      },
+      classes: {
+        list: "rf-list",
+        row: "rf-row",
+        portal: "rf-portal",
+        up: "rf-up",
+        open: "rf-open",
+      },
+      surface: { onSurfaceChange: () => () => {} },
+      dismiss: stubOverlay(),
+      onRowActivate: () => {},
+    });
+    dispose.push(() => listbox.destroy());
+    return {
+      listbox,
+      trigger,
+      rowEls: () =>
+        Array.from(listbox.getList()?.querySelectorAll<HTMLElement>(".rf-row") ?? []),
+      setItems: (next: readonly { value: string; label: string }[]) => {
+        items = next;
+      },
+    };
+  };
+
+  it("moves focus to the rebuilt row with the same value and republishes its id", () => {
+    const { listbox, trigger, rowEls } = makeRefreshable([
+      { value: "a", label: "Alpha" },
+      { value: "b", label: "Beta" },
+      { value: "c", label: "Gamma" },
+    ]);
+    listbox.open();
+    const oldB = rowEls()[1];
+    oldB.focus();
+    expect(trigger.getAttribute("aria-activedescendant")).toBe(oldB.id);
+
+    listbox.refresh();
+
+    const newB = rowEls().find(row => row.getAttribute("data-value") === "b");
+    expect(newB, "the rebuilt list still has the focused value").toBeDefined();
+    expect(newB).not.toBe(oldB);
+    expect(oldB.isConnected).toBe(false);
+    expect(document.activeElement).toBe(newB);
+    expect(trigger.getAttribute("aria-activedescendant")).toBe(newB!.id);
+    expect(trigger.getAttribute("aria-activedescendant")).not.toBe(oldB.id);
+  });
+
+  it("falls back to the next enabled row when the focused value vanished", () => {
+    const { listbox, trigger, rowEls, setItems } = makeRefreshable([
+      { value: "a", label: "Alpha" },
+      { value: "b", label: "Beta" },
+      { value: "c", label: "Gamma" },
+    ]);
+    listbox.open();
+    rowEls()[1].focus();
+    setItems([
+      { value: "a", label: "Alpha" },
+      { value: "c", label: "Gamma" },
+    ]);
+
+    listbox.refresh();
+
+    const live = rowEls();
+    const target = live.find(row => row.getAttribute("data-value") === "c");
+    expect(document.activeElement).toBe(target);
+    expect(trigger.getAttribute("aria-activedescendant")).toBe(target!.id);
+  });
+
+  it("clears a stale aria-activedescendant when the trigger keeps focus", () => {
+    // Focus left the row for the trigger without closing the list; the
+    // trigger still names the row id. After a refresh that id belongs to a
+    // detached row, so the attribute must be removed rather than dangling.
+    const { listbox, trigger, rowEls } = makeRefreshable([
+      { value: "a", label: "Alpha" },
+      { value: "b", label: "Beta" },
+    ]);
+    listbox.open();
+    const oldRow = rowEls()[0];
+    oldRow.focus();
+    expect(trigger.getAttribute("aria-activedescendant")).toBe(oldRow.id);
+    trigger.focus();
+    expect(document.activeElement).toBe(trigger);
+
+    listbox.refresh();
+
+    expect(oldRow.isConnected).toBe(false);
+    expect(trigger.hasAttribute("aria-activedescendant")).toBe(false);
+  });
+});

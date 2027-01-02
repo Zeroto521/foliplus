@@ -335,6 +335,7 @@ describe("listbox engine: inline mount returns the list to its host", () => {
       inlineHost?: () => HTMLElement;
       detachOnClose?: boolean;
       triggerDetached?: boolean;
+      onPosition?: () => void;
     } = {},
   ) => {
     const trigger = document.createElement("button");
@@ -356,6 +357,7 @@ describe("listbox engine: inline mount returns the list to its host", () => {
       isInline: true,
       inlineHost: opts.inlineHost,
       detachOnClose: opts.detachOnClose ?? false,
+      onPosition: opts.onPosition,
       shape: {
         rowTag: "button",
         dataKey: "data-value",
@@ -405,6 +407,24 @@ describe("listbox engine: inline mount returns the list to its host", () => {
     expect(listbox.getList()?.parentElement).toBe(trigger);
     listbox.close();
     expect(listbox.getList()?.parentElement).toBe(trigger);
+  });
+
+  it("inline refresh keeps the CSS-anchored placement and publishes a position pass", () => {
+    // positionList writes fixed coordinates + the portal class for portalled
+    // lists; an inline list is anchored by its own CSS, so refresh must not
+    // run that pass (it would pin the inline list to the viewport forever) and
+    // instead lets the consumer publish its measurement through onPosition.
+    const onPosition = vi.fn();
+    const { listbox } = makeInline({ onPosition });
+    listbox.open();
+    onPosition.mockClear();
+
+    listbox.refresh();
+
+    const list = listbox.getList() as HTMLElement;
+    expect(list.classList.contains("inline-portal")).toBe(false);
+    expect(list.style.position).toBe("");
+    expect(onPosition).toHaveBeenCalledTimes(1);
   });
 });
 

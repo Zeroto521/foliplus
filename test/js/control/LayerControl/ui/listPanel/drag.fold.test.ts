@@ -26,6 +26,11 @@ import {
 } from "#control/LayerControl/ui/listPanel/index.js";
 import { handleKeyDown } from "#control/LayerControl/ui/listPanel/keyboard.js";
 import { refreshFoldRows } from "#control/LayerControl/ui/listPanel/list.js";
+import { flushRailState } from "#control/LayerControl/ui/listPanel/railAdapter.js";
+import {
+  RAIL_ATTRIBUTE,
+  RAIL_DROP_STATE,
+} from "#control/LayerControl/ui/listPanel/railVocabulary.js";
 
 describe("ui/list folder rows (fold)", () => {
   beforeEach(() => {
@@ -538,6 +543,33 @@ describe("folder drag — beside-placement and refusal arms (round 4)", () => {
     expect(b.classList.contains(CONST.CLASSES.DRAG_OVER_BLOCKED)).toBe(true);
     expect(ui.listPanel.lastDragOverItem).toBe(b);
     expect(showHint).toHaveBeenCalled();
+  });
+
+  it("a folder dragged onto another folder's edge zone paints only the beside marker", () => {
+    // The edge of a folder row is a legal beside-placement for a folder drag.
+    // The refusal chrome belongs to the INTO zone alone: a stale BLOCKED would
+    // make the rail adapter read the legal zone as a refusal.
+    const { ui } = folderFixture(["a", "b"]);
+    handleDragStart(ui, dragEvent(folderRowOf(ui, "a"), { effectAllowed: "" }));
+    const b = folderRowOf(ui, "b");
+    pinRect(b, 100, 36);
+
+    handleDragOver(ui, noTransfer(b, 104));
+    flushRailState(ui);
+
+    expect(b.classList.contains(CONST.CLASSES.DRAG_OVER_TOP)).toBe(true);
+    expect(b.classList.contains(CONST.CLASSES.DRAG_OVER_BLOCKED)).toBe(false);
+    expect(b.getAttribute(RAIL_ATTRIBUTE.DROP)).toBe(RAIL_DROP_STATE.BEFORE);
+
+    // Moving from the INTO refusal to the legal edge zone clears BLOCKED.
+    handleDragOver(ui, noTransfer(b, 118));
+    expect(b.classList.contains(CONST.CLASSES.DRAG_OVER_BLOCKED)).toBe(true);
+    expect(b.classList.contains(CONST.CLASSES.DRAG_OVER_TOP)).toBe(false);
+    handleDragOver(ui, noTransfer(b, 132));
+    flushRailState(ui);
+    expect(b.classList.contains(CONST.CLASSES.DRAG_OVER_BOTTOM)).toBe(true);
+    expect(b.classList.contains(CONST.CLASSES.DRAG_OVER_BLOCKED)).toBe(false);
+    expect(b.getAttribute(RAIL_ATTRIBUTE.DROP)).toBe(RAIL_DROP_STATE.AFTER);
   });
 
   it("a group on another group's middle zone without a transfer refuses by name", () => {

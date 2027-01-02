@@ -9,6 +9,7 @@ import { describe, expect, it } from "vitest";
 import {
   authorDefaultRoleFolds,
   effectiveRoleFolded,
+  pruneRoleFolds,
 } from "#control/LayerControl/fold/index.js";
 
 describe("authorDefaultRoleFolds", () => {
@@ -93,5 +94,29 @@ describe("effectiveRoleFolded", () => {
     expect(effectiveRoleFolded({ overlay: false }, { overlay: true }, "overlay")).toBe(
       false,
     );
+  });
+});
+
+describe("pruneRoleFolds", () => {
+  it("drops keys outside the role vocabulary and keeps live opinions", () => {
+    expect(
+      pruneRoleFolds({
+        overlay: true,
+        base: false,
+        bogus: true,
+        Overlay: true,
+      }),
+    ).toEqual({ overlay: true, base: false });
+  });
+
+  it("returns {} for a missing or empty opinion map", () => {
+    expect(pruneRoleFolds(null)).toEqual({});
+    expect(pruneRoleFolds(undefined)).toEqual({});
+    expect(pruneRoleFolds({})).toEqual({});
+  });
+
+  it("is a no-op for an already-valid record", () => {
+    const valid = { overlay: true, base: false };
+    expect(pruneRoleFolds(valid)).toEqual(valid);
   });
 });

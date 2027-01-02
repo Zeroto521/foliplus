@@ -281,7 +281,13 @@ describe("OverlayRegistry", () => {
     it("ignores a non-Node target", () => {
       const fake = makeEntry({ id: OVERLAY_IDS.LAYER_ATTRS });
       registry.register(fake.entry);
-      window.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+      // Dispatch on document (the listener's own node) so the handler really
+      // runs, with the target shadowed to window: a non-Node target has no
+      // panel containment and must not dismiss anything. Dispatching ON window
+      // would never reach the document listener and test nothing.
+      const event = new MouseEvent("mousedown", { bubbles: true });
+      Object.defineProperty(event, "target", { value: window });
+      document.dispatchEvent(event);
       expect(fake.closeCalls).toHaveLength(0);
     });
 

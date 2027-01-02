@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 
 import folium
 from conftest import _js, load_geojson, use_page, use_raw_page
@@ -304,6 +305,64 @@ class TestMarkersBrowser:
                 f"DivIcon class-styled SVG fill missing from the export: {result}"
             )
             assert not errors, f"JS errors on class-styled SVG export: {errors}"
+
+    def test_export_divicon_attr_svg_fill_none(self, browser, tmp_path):
+        """A DivIcon's inline <svg> with attribute fill="none" keeps its stroke only.
+
+        The export clones the <svg> and serialises it as a standalone image.
+        A paint taken from a presentation attribute (fill="none" stroke="#f00")
+        must survive the clone: the shape's interior stays the export
+        background and only the stroke paints red. jsdom cannot cascade
+        presentation attributes into computed style, so the attribute form is
+        pinned here in a real browser (#2587 residual).
+        """
+        with use_page(
+            _make_page, browser, tmp_path, slug="export_divicon_attr_svg_none"
+        ) as (page, errors):
+            state = page.evaluate(_js("ExportControl/setup_divicon_attr_svg_none"))
+            assert state is not None and state.get("marker"), state
+            # The premise: the browser cascades the attribute into computed style.
+            assert state["pathFill"] == "none", state
+            assert state["pathStroke"] == "rgb(255, 0, 0)", state
+            bg = [int(part) for part in re.findall(r"\d+", state["mapBg"])][:3]
+            assert len(bg) == 3, state
+
+            _install_canvas_hook(page)
+            _run_export(page)
+            _wait_export_canvas_ready(page)
+            page.wait_for_timeout(1000)
+
+            page.evaluate(
+                _js("ExportControl/set_sample_window_params"),
+                {
+                    "windows": state["windows"],
+                    "color": bg,
+                    "tol": 10,
+                    "alphaMin": 200,
+                },
+            )
+            result = page.evaluate(_js("ExportControl/sample_export_window"))
+            assert result is not None, "Export canvas not captured"
+            interior = result["interior"]
+            assert interior["total"] == 60 * 60, interior
+            assert interior["hit"] == interior["total"], (
+                f"fill=none interior must show the export background: {result}"
+            )
+
+            page.evaluate(
+                _js("ExportControl/set_sample_window_params"),
+                {
+                    "windows": state["windows"],
+                    "color": [255, 0, 0],
+                    "tol": 30,
+                    "alphaMin": 200,
+                },
+            )
+            border = page.evaluate(_js("ExportControl/sample_export_window"))["border"]
+            assert border["hit"] > 0, (
+                f"fill=none stroke missing from the export: {border}"
+            )
+            assert not errors, f"JS errors on attribute-form SVG export: {errors}"
 
     def test_export_awesome_marker_shadow(self, browser, tmp_path):
         """An awesome-marker shadow (DIV + background-image sprite) exports.

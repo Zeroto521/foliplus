@@ -128,13 +128,19 @@ const PANEL_FACT = {
   name: null,
 } as const satisfies Readonly<Record<CoreDimKey, StyleDimFact | null>>;
 
+/** Typed entries of a total record: `Object.entries` widens keys to `string`
+ *  and values to the union, losing the record's own key/value relationship.
+ *  This helper keeps that relationship, so callers need no per-site cast. */
+const entriesOf = <K extends string, V>(
+  record: Readonly<Record<K, V>>,
+): readonly (readonly [K, V])[] =>
+  Object.entries(record) as unknown as readonly (readonly [K, V])[];
+
 /** The style-panel rows: the non-null panel decisions, in declaration order.
  *  Derived from PANEL_FACT, whose keys are the core table's, so this list has
  *  no second key source. */
-const STYLE_DIM_TABLE: readonly StyleDimSpec[] = (
-  Object.entries(PANEL_FACT) as readonly [CoreDimKey, StyleDimFact | null][]
-).flatMap(([key, fact]) =>
-  fact === null ? [] : [{ key, ...fact, capSlot: capSlotOf(key) }],
+const STYLE_DIM_TABLE: readonly StyleDimSpec[] = entriesOf(PANEL_FACT).flatMap(
+  ([key, fact]) => (fact === null ? [] : [{ key, ...fact, capSlot: capSlotOf(key) }]),
 );
 
 /** The dims boolean map, keyed by the style dimensions (the non-null panel

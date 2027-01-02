@@ -10,12 +10,13 @@
 import { folderFoldKey, readFolderFold, readRoleFold } from "../fold/index.js";
 import type { ControlStatePersistence } from "../persistence/controlState.js";
 
-/** The three ui-preference write discriminants. The table is the only source of
+/** The four ui-preference write discriminants. The table is the only source of
  *  these strings: the union's `kind` members index it and the dispatch below
  *  switches on its members, so callers cannot carry a second literal copy. */
 const UI_PREFERENCE_WRITE_KIND = {
   FOLD: "fold",
   PRUNE_FOLDERS: "pruneFolders",
+  PRUNE_ROLES: "pruneRoles",
   IS_PANEL_OPEN: "isPanelOpen",
 } as const;
 
@@ -41,6 +42,10 @@ type UiPreferenceWrite =
   | {
       readonly kind: typeof UI_PREFERENCE_WRITE_KIND.PRUNE_FOLDERS;
       readonly folders: Record<string, boolean>;
+    }
+  | {
+      readonly kind: typeof UI_PREFERENCE_WRITE_KIND.PRUNE_ROLES;
+      readonly roles: Record<string, boolean>;
     }
   | {
       readonly kind: typeof UI_PREFERENCE_WRITE_KIND.IS_PANEL_OPEN;
@@ -71,6 +76,9 @@ const writeUiPreference = (
     }
     case UI_PREFERENCE_WRITE_KIND.PRUNE_FOLDERS:
       controlState.schedule({ foldedFolders: () => ({ ...write.folders }) });
+      return;
+    case UI_PREFERENCE_WRITE_KIND.PRUNE_ROLES:
+      controlState.schedule({ foldedRoles: () => ({ ...write.roles }) });
       return;
     case UI_PREFERENCE_WRITE_KIND.IS_PANEL_OPEN:
       controlState.schedule({ isPanelOpen: () => write.value });

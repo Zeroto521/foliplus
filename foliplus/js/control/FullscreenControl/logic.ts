@@ -41,7 +41,7 @@ const applySiblingVisibility = (
   if (!config.isOthersHidden) return;
   const controls = map
     .getContainer()
-    .querySelectorAll(`.leaflet-control, ${SCALE_CLASS.WRAP}`);
+    .querySelectorAll(`.leaflet-control, .${SCALE_CLASS.WRAP}`);
   const cid = containerId(config.name, config.position as string);
   for (const c of controls) {
     if (c.contains(container) || c.closest?.(`#${cid}`)) continue;

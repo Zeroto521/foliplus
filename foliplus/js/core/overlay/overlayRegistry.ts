@@ -29,8 +29,9 @@ import { createLogger } from "#platform/log.js";
 
 const log = createLogger("Overlay");
 
-/** Kept exported: it is a field of OverlayEntry and a callback parameter, so a
- *  consumer typing an entry needs the name. */
+/** Field of OverlayEntry and a callback parameter; module-private. The
+ *  exported OverlayEntry type names it, so consumers type entries without
+ *  importing this name. */
 type OverlayPhase = "mousedown" | "click";
 
 /** Only one Escape scope exists today; kept explicit so the Export crop can
@@ -41,7 +42,8 @@ type EscScope = "document";
  *  the dispatcher then stops walking and the press keeps its native behavior
  *  (both dispatchers are passive — they never call preventDefault).
  *
- *  Kept exported: a press callback parameter on OverlayEntry. */
+ *  A press callback parameter on OverlayEntry; module-private (the exported
+ *  OverlayEntry type names it). */
 interface OverlayPress {
   phase: OverlayPhase;
   target: Node;
@@ -102,7 +104,8 @@ interface OverlayEntry {
 }
 
 /** Payload of every Escape the dispatcher finished with, handled or not.
- *  Kept exported: the payload of the public onEscapeHandled callback. */
+ *  The payload of the onEscapeHandled callback; module-private (the exported
+ *  OverlayRegistry type names it). */
 interface EscapeHandled {
   /** True when a surface was closed (or an editor passthrough took the key). */
   isHandled: boolean;
@@ -164,7 +167,8 @@ const orderOf = (id: string): number =>
  *  table rank of its id. */
 const rankOf = (entry: OverlayEntry): number => entry.escapeRank ?? orderOf(entry.id);
 
-/** Kept exported: the return type of ensureOverlayRegistry. */
+/** The return type of ensureOverlayRegistry; module-private (callers derive
+ *  it through ReturnType). */
 interface OverlayRegistry {
   /** Register one surface. Returns its unregister; calling it twice is a no-op
    *  and a stale unregister cannot remove a newer entry with the same id. A
@@ -380,7 +384,10 @@ class OverlayRegistryImpl implements OverlayRegistry {
 
   private onPress(phase: OverlayPhase, event: MouseEvent, capture: boolean): void {
     const target = nodeOf(event.target);
-    this.dispatchPress(phase, target!, capture);
+    // A press reaching a document listener always targets a Node; a non-Node
+    // target cannot belong to any panel, so there is nothing to dismiss.
+    if (!target) return;
+    this.dispatchPress(phase, target, capture);
   }
 
   private removePressListener(phase: OverlayPhase): void {

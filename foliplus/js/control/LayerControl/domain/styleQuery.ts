@@ -6,6 +6,7 @@
 // dimension value to LayerStyleSnapshot has one owner, not a parallel table;
 // the part owns no state and takes every controller dependency explicitly.
 import type { LabelManager } from "../label/index.js";
+import type { LayerDimension } from "../type.js";
 import type { LayerUi } from "../ui/index.js";
 import { DIM_ORDER, getDimension } from "../ui/style/registry.js";
 import {
@@ -18,13 +19,26 @@ import {
   borderPatchFromProvider,
 } from "#core/layer/index.js";
 
-// unreachable: guards short-circuit on layer shapes getStyle() rejects via null return.
-/* v8 ignore start */
-
 /** Construction face of a published readonly value: fields are assembled
  *  locally and handed out readonly, so construction never mutates a value a
  *  consumer may already hold. */
 type Mutable<T> = { -readonly [K in keyof T]: T[K] };
+
+/** One DIM_ORDER descriptor with both query faces narrowed: every layer-role
+ *  descriptor registers them (the dimension-registry guard locks DIM_ORDER
+ *  against the built-ins), so the optional slots never widen the walk into a
+ *  missing-descriptor / missing-face branch no test can reach. */
+type QueryDimension = LayerDimension & {
+  snapshot: NonNullable<LayerDimension["snapshot"]>;
+  valueSource: NonNullable<LayerDimension["valueSource"]>;
+};
+
+/** The one lookup the snapshot walk and provenance walk share. The registry
+ *  guard pins every DIM_ORDER key to a registered descriptor, so the cast
+ *  states that contract instead of branching on a null no test can reach
+ *  (the same contract gatedRows in ui/style/registry.ts states). */
+const dimensionOf = (key: string): QueryDimension =>
+  getDimension(key) as QueryDimension;
 
 /** Assemble the value shape of a LayerStyleSnapshot by walking DIM_ORDER
  *  and asking each descriptor's snapshot face. Icon partials shallow-merge on the
@@ -41,7 +55,7 @@ const getStyleSnapshot = (
     // The descriptor owns its snapshot face (dimTable/type.ts): this walk is
     // the only consumer, so a dimension cannot be registered without one and
     // a reader cannot exist without a dimension.
-    const partial = getDimension(key)?.snapshot?.(ui, id, layerInfo);
+    const partial = dimensionOf(key).snapshot(ui, id, layerInfo);
     if (!partial) continue;
     if (Object.hasOwn(partial, "icon") && partial.icon) {
       out.icon = { ...(out.icon ?? {}), ...partial.icon };
@@ -94,7 +108,7 @@ const createStyleQuery = (deps: StyleQueryDeps) => {
       // descriptor (unreachable — the registry guard pins completeness)
       // takes the same declared outlet.
       const provenanceOf = (key: string): StyleProvenance =>
-        getDimension(key)?.valueSource?.(ui, id) ?? STYLE_PROVENANCE.DECLARED;
+        dimensionOf(key).valueSource(ui, id);
       const style = getStyleSnapshot(ui, id, layerInfo);
       // Provenance: walk DIM_ORDER via the same helper. The label
       // content dimension is not in DIM_ORDER — handled below.
@@ -111,7 +125,8 @@ const createStyleQuery = (deps: StyleQueryDeps) => {
       const labelRes = labelOf().resolveConfig(id);
       // The label descriptor has no valueSource by design (content
       // dimension); its gate alone decides whether provenance is reported.
-      const labelGate = getDimension(DIM.LABEL)?.gate(ui, id)
+      // The registry guard pins the label descriptor to a registered entry.
+      const labelGate = (getDimension(DIM.LABEL) as LayerDimension).gate(ui, id)
         ? STYLE_PROVENANCE.DECLARED
         : STYLE_PROVENANCE.NONE;
       provenance.label =
@@ -153,7 +168,6 @@ const createStyleQuery = (deps: StyleQueryDeps) => {
       };
       return snapshot;
     },
-    /* v8 ignore stop */
   };
 };
 

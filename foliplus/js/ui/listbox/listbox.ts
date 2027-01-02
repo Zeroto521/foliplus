@@ -768,9 +768,45 @@ const createListbox = (spec: ListboxSpec): Listbox => {
     },
     refresh() {
       if (state.isDestroyed) return;
-      if (state.isOpen) {
-        renderRows(state);
-        positionList(state);
+      if (!state.isOpen) return;
+      // Rebuilding the rows detaches the focused row and leaves the trigger's
+      // aria-activedescendant pointing at a detached id. Capture the focused
+      // row before the rebuild, then restore focus to its replacement (same
+      // value first, then the same index, then the next enabled row) and let
+      // focusOption republish the activedescendant. When no row survives, the
+      // stale attribute is cleared instead of dangling.
+      const focused = focusedIndex(state);
+      const focusedValue =
+        focused >= 0 ? state.spec.items()[focused]?.value : undefined;
+      renderRows(state);
+      // Inline mounts are CSS-anchored: positionList writes fixed/portal
+      // coordinates, which would pin an inline list to the viewport forever.
+      // They publish their own measurement through onPosition instead.
+      if (state.spec.isInline) state.spec.onPosition?.();
+      else positionList(state);
+      if (focused >= 0) {
+        let index = -1;
+        if (focusedValue !== undefined) {
+          const found = state.spec
+            .items()
+            .findIndex(item => item.value === focusedValue);
+          if (found >= 0 && isEnabled(state, found)) index = found;
+        }
+        if (index < 0) {
+          const from = Math.min(focused, state.spec.items().length - 1);
+          if (from >= 0) index = enabledFrom(state, from, 1);
+        }
+        if (index >= 0) focusOption(state, index);
+        else if (state.spec.shape.activedescendant === "trigger") {
+          state.trigger.removeAttribute("aria-activedescendant");
+        }
+      } else if (state.spec.shape.activedescendant === "trigger") {
+        // Focus stayed on the trigger: drop an activedescendant whose row no
+        // longer exists in the rebuilt list.
+        const active = state.trigger.getAttribute("aria-activedescendant");
+        if (active && !state.rowEls.some(row => row.id === active)) {
+          state.trigger.removeAttribute("aria-activedescendant");
+        }
       }
     },
     destroy() {
