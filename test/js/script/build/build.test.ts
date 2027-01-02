@@ -646,4 +646,38 @@ describe("build gate CLI", () => {
       expect(existsSync(marker)).toBe(false);
     },
   );
+
+  it(
+    "a failed esbuild leaves the previous manifest untouched",
+    { timeout: 30_000 },
+    () => {
+      const root = gateTree({
+        "foliplus/js/platform/index.ts": "export {};\n",
+        "foliplus/js/ui/index.ts": "export {};\n",
+        "foliplus/js/core/index.ts": "export {};\n",
+        // Invalid syntax passes registry generation and fails inside esbuild.
+        "foliplus/js/control/Foo/index.ts": "export const Foo = ;\n",
+      });
+      const dist = resolve(root, "foliplus/dist");
+      mkdirSync(dist, { recursive: true });
+      const manifestPath = resolve(dist, "manifest.json");
+      const previous = `${JSON.stringify(
+        {
+          artifacts: ["previous"],
+          sourceHash: "previous",
+          buildVersion: "previous",
+        },
+        null,
+        2,
+      )}\n`;
+      writeFileSync(manifestPath, previous);
+
+      const run = runBuild(root);
+
+      expect(run.status).toBe(1);
+      // Overwriting it here would claim the failed build produced every
+      // artifact at the current sourceHash, letting --verify accept stale dist.
+      expect(readFileSync(manifestPath, "utf-8")).toBe(previous);
+    },
+  );
 });

@@ -40,7 +40,18 @@ const SKIP_DIRS = new Set([
 /** A single foliplus class token, exactly. */
 const TOKEN_RE = /^foliplus-[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-/** Recursively collect source files under `dir`, skipping `skipDirs`. */
+/**
+ * Recursively collect source files under `dir`, skipping `skipDirs`.
+ *
+ * @param {string} dir
+ * @param {{
+ *   suffixes?: string[],
+ *   skipDirs?: Set<string>,
+ *   out?: string[],
+ *   missing?: "throw" | "empty",
+ * }} [options]
+ * @returns {string[]}
+ */
 const collectSources = (
   dir,
   {

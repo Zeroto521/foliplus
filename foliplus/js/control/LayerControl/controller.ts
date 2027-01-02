@@ -722,7 +722,6 @@ class LayerController implements LayerApi {
     );
 
     this.filterHost = createFilterHost({
-      layerRegistry: this.layerRegistry,
       layerApiOf: () => (this.layerApi ??= narrowLayerApi(this)),
       events: this.events,
       getUi: () => this.ui ?? undefined,

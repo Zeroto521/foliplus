@@ -14,6 +14,7 @@ import {
   makeDerivedUI,
   polygonLayer,
 } from "./ui/fixture.js";
+import { BASE_LAYER } from "./ui/style/border.fixture.js";
 import { type Mock, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import {
@@ -1118,13 +1119,6 @@ describe("filter hidden-class survives a glyph rebuild (controller-side)", () =>
       for (const marker of markers) fn(marker);
     }),
   });
-  const BASE_LAYER = {
-    id: "base1",
-    name: "OSM",
-    role: "base",
-    layer: { options: {}, setZIndex: vi.fn() },
-    paneName: "tilePane",
-  };
   const featuresOf = (leaf: unknown): LayerFilterFeatures => ({
     features: [{ leaf: leaf as L.Layer, fields: { value: 1 } }],
     total: 1,
