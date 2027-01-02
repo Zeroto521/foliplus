@@ -200,7 +200,7 @@ export const installRegistry = (): void => {
 export const restoreRegistry = (): void => {
   registry.destroy();
   vi.restoreAllMocks();
-  for (const release of portalReleases.splice(0)) release();
+  for (const dispose of portalReleases.splice(0)) dispose();
   document.body.innerHTML = "";
 };
 

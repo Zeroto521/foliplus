@@ -21,7 +21,7 @@ import {
 } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import {
   getNavigableItems,
   rebuildList,
@@ -319,7 +319,7 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
     // row is skipped, and the write-path drift that produced any of this is
     // named, not silently absorbed; an empty registry writes nothing.
     // A torn-down control must no-op.
-    const bare = asDouble<LayerUI>({
+    const bare = asDouble<LayerUi>({
       uiContainer: null,
       c: { layers: [] },
       overlayPanel: { surface: null },
@@ -370,7 +370,7 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
     );
     const registry = { layers: [] as LayerRecord[] };
     const warn = vi.fn();
-    const ui = asDouble<LayerUI>({
+    const ui = asDouble<LayerUi>({
       uiContainer: container,
       c: {
         ...registry,
@@ -444,7 +444,7 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
         { id: "B", role: ROLE.OVERLAY } as LayerRecord,
       ],
     };
-    const ui = asDouble<LayerUI>({
+    const ui = asDouble<LayerUi>({
       uiContainer: container,
       c: registry, // no orderView — the one-source contract is the absence
       overlayPanel: { surface: null },
@@ -489,7 +489,7 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
         [ROLE.BASE]: [],
       },
     };
-    const ui = asDouble<LayerUI>({
+    const ui = asDouble<LayerUi>({
       uiContainer: container,
       c: {
         ...registry,
@@ -534,7 +534,7 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
     row.setAttribute(CONST.DATA.LAYER_ID, "base1");
     container.appendChild(row);
     const registry = { layers: [{ id: "base1", role: ROLE.BASE } as LayerRecord] };
-    const ui = asDouble<LayerUI>({
+    const ui = asDouble<LayerUi>({
       uiContainer: container,
       c: {
         ...registry,

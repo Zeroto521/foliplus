@@ -98,7 +98,7 @@ const MIN_GROWTH_BYTES = BUDGETS.bundle.minGrowthBytes;
 // drift instead of code. Observed within the same session: svgo 4.0.2 → 4.1.0,
 // postcss 8.5.26 → 8.5.28, browserslist 4.28.8 → 4.28.9. Those are examples of
 // the drift, not a manifest: the versions actually compared are read from the
-// installed packages at run time (`toolVersion` below), so do not restate them
+// installed packages at run time (`toolVersionOrNull` below), so do not restate them
 // here, where they only go stale.
 const BUILD_TOOLS = [
   "esbuild",
@@ -111,7 +111,7 @@ const BUILD_TOOLS = [
 
 /** Resolve a package's version from a root's node_modules, or null when the
  *  package is absent (e.g. a tool that is no longer needed by the build). */
-const toolVersion = (root, pkg) => {
+const toolVersionOrNull = (root, pkg) => {
   const path = resolve(root, "node_modules", pkg, "package.json");
   if (!existsSync(path)) return null;
   try {
@@ -134,7 +134,7 @@ const toolMismatch = baseline => {
   for (const pkg of BUILD_TOOLS) {
     if (!Object.prototype.hasOwnProperty.call(recorded, pkg)) continue;
     const prev = recorded[pkg];
-    const curr = toolVersion(ROOT, pkg);
+    const curr = toolVersionOrNull(ROOT, pkg);
     if (prev !== curr) rows.push({ pkg, prev, curr });
   }
   return rows;
@@ -166,7 +166,7 @@ const SPEC = {
 
 const parseArgs = argv => parseArgsWithBase(argv, SPEC);
 
-const readBaseline = path => {
+const readBaselineOrNull = path => {
   if (!path) return null;
   // A missing file, a directory, a permission error and malformed JSON all
   // land in the same caller branch with the contract message and exit code.
@@ -409,7 +409,7 @@ const emit = (options, root = ROOT, deps = {}) => {
   // Recorded from ROOT, the tree that is diffed against this capture — the
   // capture root (`--root=/tmp/base`) is a bare checkout with no node_modules.
   const tools = Object.fromEntries(
-    BUILD_TOOLS.map(pkg => [pkg, toolVersion(ROOT, pkg)]),
+    BUILD_TOOLS.map(pkg => [pkg, toolVersionOrNull(ROOT, pkg)]),
   );
   try {
     writeFileSync(path, `${JSON.stringify({ files: sizes, tools }, null, 2)}\n`);
@@ -431,7 +431,7 @@ const check = (options, root = ROOT, deps = {}) => {
     return EXIT_FUSE;
   }
   const current = readSizes(root);
-  const baseline = readBaseline(options.baseline);
+  const baseline = readBaselineOrNull(options.baseline);
   // No baseline: nothing to diff against — list sizes instead of a
   // misleading all-"new" table. `--enforce` re-adds the exit code: skipping
   // a hard gate because the base wasn't captured is not "passing", and
@@ -571,7 +571,7 @@ export {
   shortSha,
   summarize,
   toolMismatch,
-  toolVersion,
+  toolVersionOrNull,
 };
 
 /** CLI entry: parse argv, run emit or check, and exit with its verdict.

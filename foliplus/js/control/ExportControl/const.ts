@@ -81,9 +81,9 @@ const CLASSES = {
   HANDLE: "foliplus-export-handle",
   EXPORT_CROP_CENTER: "foliplus-export-center",
   PREVIEW: "foliplus-export-preview",
-  LOCKED: "foliplus-locked",
-  CONFIRM: "foliplus-confirm",
-  CANCEL: "foliplus-cancel",
+  LOCKED: STATE.LOCKED,
+  CONFIRM: "foliplus-export-confirm",
+  CANCEL: "foliplus-export-cancel",
   DRAGGING: STATE.DRAGGING,
 };
 
@@ -137,11 +137,11 @@ const SEL = {
    *   - `collectPaneRoots` / `renderPaneCanvas`: `isExportExcluded` —
    *     self or ancestor; markers also drop roots that contain a marked
    *     descendant (pass draws whole roots).
-   *   - `renderPaneSVG`: an excluded root (or a marked ancestor) drops the
+   *   - `renderPaneSvg`: an excluded root (or a marked ancestor) drops the
    *     whole svg via `isExportExcluded` — the self-or-ancestor rule, shared
    *     with the canvas/marker passes.
    * Pane-level hiding (focus) is a transient view state and the export
-   * ignores it — see renderPaneSVG.  Content canvases (Heatmap via
+   * ignores it — see renderPaneSvg.  Content canvases (Heatmap via
    * `layerInfo.canvas`) are painted by the special path and must NOT carry this
    * marker — exclude is chrome opt-out, not "drop layer".
    */

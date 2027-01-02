@@ -102,7 +102,7 @@ describe("content-change subscription", () => {
     ).toEqual(["contentChanged", "filterHost"]);
     expect(
       stateWritesInCountHandler(
-        "const onLayerContentChanged = (ui: LayerUI, id: string): void => { ui.filterStore.setFilter(id); };",
+        "const onLayerContentChanged = (ui: LayerUi, id: string): void => { ui.filterStore.setFilter(id); };",
       ),
     ).toEqual(["filterStore", ".setFilter("]);
   });

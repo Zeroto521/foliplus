@@ -8,7 +8,7 @@ import {
   resetSolidBasemap,
   showSolidBasemap,
 } from "#control/LayerControl/ui/color.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 
 const makeUi = (layers: Array<{ id: string; role: "base" | "overlay" }> = []) => {
   const uiContainer = document.createElement("div");
@@ -34,7 +34,7 @@ const makeUi = (layers: Array<{ id: string; role: "base" | "overlay" }> = []) =>
   // tests assert on the surface handle rather than on the map container.
   const setColor = vi.fn();
   const setVisible = vi.fn();
-  const ui = asDouble<LayerUI>({
+  const ui = asDouble<LayerUi>({
     uiContainer,
     colorSurface: null as null | {
       element: HTMLCanvasElement;
@@ -203,7 +203,7 @@ describe("ui/color", () => {
     };
     const saveState = vi.fn();
     const setAuthorVisible = vi.fn();
-    const ui = asDouble<LayerUI>({
+    const ui = asDouble<LayerUi>({
       colorSurface: surface,
       currentColor: "#ff0000",
       bumpPanelVersion: vi.fn(),

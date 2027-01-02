@@ -13,7 +13,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS, publish } from "#core/event/index.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import {
   type OpenSurface,
   clearSurface,
@@ -22,8 +22,8 @@ import {
   registerSurfaceCloser,
 } from "#control/LayerControl/ui/overlayPanel/openSurface.js";
 
-describe("LayerUI openSurface state machine", () => {
-  let ui: LayerUI;
+describe("LayerUi openSurface state machine", () => {
+  let ui: LayerUi;
 
   beforeEach(() => {
     ({ ui } = initFixture());

@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LayerRecord } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { readFolderFold } from "#control/LayerControl/fold/index.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import {
   applyVisibility,
   colorLayerName,
@@ -807,7 +807,7 @@ describe("ui/list folder rows, tree connectors and role fold", () => {
       order: { overlay: ["roads"] },
       members: {},
     };
-    const ui = asDouble<LayerUI>({
+    const ui = asDouble<LayerUi>({
       c: {
         folderView: layout,
         layers: [
@@ -872,7 +872,7 @@ describe("ui/list folder rows, tree connectors and role fold", () => {
       order: { overlay: [], base: [] },
       members: {},
     };
-    const ui = asDouble<LayerUI>({
+    const ui = asDouble<LayerUi>({
       c: {
         folderView: layout,
         layers: [],

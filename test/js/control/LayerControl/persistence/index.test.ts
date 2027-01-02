@@ -172,7 +172,7 @@ describe("LayerPersistence", () => {
     });
 
     it("keeps intent and renames for ids that are not registered yet", () => {
-      // attachUI lands before HeatmapControl and MeasureControl register in
+      // attachUi lands before HeatmapControl and MeasureControl register in
       // their own constructor, so filtering here dropped their entries and the
       // layer came back on the map after every reload. Stale-id cleanup stays
       // with the applyIntentState sweep, which runs after the late registrations.

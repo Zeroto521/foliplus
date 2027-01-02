@@ -12,7 +12,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { CLASS_COUNT } from "#core/value/index.js";
 import { PANEL_CLASS } from "#ui/className/panel.js";
 import * as CONST from "#control/LayerControl/const.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import { invalidateFieldCache } from "#control/LayerControl/ui/style/index.js";
 import { originalGradient } from "#control/LayerControl/ui/style/originalColor.js";
@@ -29,7 +29,7 @@ describe("fill row — original colors", () => {
 
   const selector = (name: string): string => `.${name}`;
 
-  const blockOf = (ui: LayerUI): HTMLElement => {
+  const blockOf = (ui: LayerUi): HTMLElement => {
     const item = findItem(ui, "overlay1");
 
     ui.openStylePanel("overlay1");

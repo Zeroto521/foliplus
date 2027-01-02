@@ -3,7 +3,7 @@
 // and the shared hint shown when a keyboard / double-click / overflow path
 // tries to focus a row the surface cannot focus.
 import { ROW_NOUN, type RowNoun, withNoun } from "../rowNoun.js";
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import { ROLE } from "#core/layer/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
 import * as CONST from "#control/LayerControl/const.js";
@@ -35,7 +35,7 @@ const focusDisabledLocaleKey = (reason: FocusDisabled): string =>
  *  same sentence serves a layer, a folder and a layer group; `focus_base` has
  *  no placeholder and the substitution is a no-op there. */
 const focusDisabledText = (
-  ui: LayerUI,
+  ui: LayerUi,
   reason: FocusDisabled,
   noun: RowNoun = ROW_NOUN.LAYER,
 ): string => withNoun(ui, focusDisabledLocaleKey(reason), noun);
@@ -55,7 +55,7 @@ const focusDisabledText = (
  *  false (no honest carrier to focus on — a MarkerCluster group, a canvas
  *  without a `getBounds` provider, a third-party layer that never advertised
  *  a bounds) are off for focus only. */
-const focusDisabledReason = (ui: LayerUI, item: HTMLElement): FocusDisabledReason => {
+const focusDisabledReason = (ui: LayerUi, item: HTMLElement): FocusDisabledReason => {
   const box = item.querySelector('input[type="checkbox"]') as HTMLInputElement | null;
   if (box !== null && !box.checked && !box.indeterminate) return "hidden";
   if (item.dataset.layerType === ROLE.BASE) return ROLE.BASE;
@@ -69,7 +69,7 @@ const focusDisabledReason = (ui: LayerUI, item: HTMLElement): FocusDisabledReaso
 
 /** Show the hint that matches a `focusDisabledReason` value. */
 const showFocusDisabledHint = (
-  ui: LayerUI,
+  ui: LayerUi,
   reason: FocusDisabled,
   noun: RowNoun = ROW_NOUN.LAYER,
 ): void => {

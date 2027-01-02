@@ -22,7 +22,7 @@
 // (the panel-wide Reset handles it, the way label color has it).
 import { showSolidBasemap } from "../color.js";
 import { INTENT, type IntentKey, getIntent } from "../intent.js";
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import {
   defineDimension,
   getDimension,
@@ -157,7 +157,7 @@ const FILL_INTENT_KEYS: readonly IntentKey[] = intentKeysOf(DIM.FILL);
  *  value fill degrades to the authored pane paint instead of painting nothing.
  *  The live reader is the same chain, so the highlight pin replays the declared
  *  value fill on mouseout instead of folium's flat author face. */
-const applyValueFillToLayer = (ui: LayerUI, layerId: string): void => {
+const applyValueFillToLayer = (ui: LayerUi, layerId: string): void => {
   const value = effectiveFillValue(ui, layerId);
   if (value === undefined) return;
   const layerInfo = ui.c.layerRegistry.get(layerId);
@@ -176,7 +176,7 @@ const applyValueFillToLayer = (ui: LayerUI, layerId: string): void => {
  *  rides both modes. Walks the layer tree, committing or restoring each leaf's
  *  author face. */
 const applySolidFillToLayer = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   isOriginal: boolean,
 ): void => {
@@ -312,13 +312,13 @@ const applySolidFillToLayer = (
  *
  *  Kept separate from the persistence plumbing (commitFillColor,
  *  commitFillOpacity) so the walk is unit-testable without a storage timer. */
-const applyFillToLayer = (ui: LayerUI, layerId: string): void => {
+const applyFillToLayer = (ui: LayerUi, layerId: string): void => {
   applyPaintToLayer(FILL_ADAPTER, ui, layerId);
 };
 /** Shared apply scheduler (styleBag, face=`fill`): one walk per frame.
  *  The wrapper exists only to bind this face's apply fn — flush / drop /
  *  has go straight to styleBag at the call site. */
-const scheduleFillApply = (ui: LayerUI, layerId: string): void => {
+const scheduleFillApply = (ui: LayerUi, layerId: string): void => {
   scheduleStyleDimApply(FACE.FILL, layerId, () => applyFillToLayer(ui, layerId), {
     owner: ui,
   });
@@ -337,7 +337,7 @@ const scheduleFillApply = (ui: LayerUI, layerId: string): void => {
  *
  *  Called from `bindLiveColor`, so `color` is a raw `input.value` and is
  *  normalized to 6-digit lowercase hex before landing in storage. */
-const commitFillColor = (ui: LayerUI, layerId: string, rawColor: string): void => {
+const commitFillColor = (ui: LayerUi, layerId: string, rawColor: string): void => {
   const color = normalizeHexColor(rawColor);
   if (getIntent(ui, layerId, INTENT.FILL_COLOR) === color) return;
   writeDimension(DIM.FILL, ui, layerId, { color });
@@ -355,7 +355,7 @@ const commitFillColor = (ui: LayerUI, layerId: string, rawColor: string): void =
  *
  *  The persisted override is removed either way so the next load does not
  *  re-apply a color the layer no longer shows. */
-const resetLayerFill = (ui: LayerUI, layerId: string): void => {
+const resetLayerFill = (ui: LayerUi, layerId: string): void => {
   if (!ui.c.layerRegistry.has(layerId)) return;
   // Solid-color basemap: restore the authored default color. No style-bag
   // face to replay — the pane's fill IS the basemap color.
@@ -387,7 +387,7 @@ const resetLayerFill = (ui: LayerUI, layerId: string): void => {
  *  of a state the layer cannot paint. Before any fill intent exists an explore
  *  layer opens on its author's colors without writing one — a stored value fill
  *  config is a record without a mode: "the user already classified". */
-const displayFillMode = (ui: LayerUI, layerId: string): StyleMode => {
+const displayFillMode = (ui: LayerUi, layerId: string): StyleMode => {
   const value = getIntent(ui, layerId, INTENT.FILL_VALUE);
   return resolveDisplayMode({
     stored: getIntent(ui, layerId, INTENT.FILL_MODE),
@@ -404,7 +404,7 @@ const displayFillMode = (ui: LayerUI, layerId: string): StyleMode => {
  *  fill-opacity number side by side (the border-row recipe). color and
  *  opacity are one idea — a fill without either half is rarely what the user
  *  means — so the mode stays on a single line instead of two stacked rows. */
-const buildSolidDetail = (ui: LayerUI, layerId: string): HTMLElement[] => {
+const buildSolidDetail = (ui: LayerUi, layerId: string): HTMLElement[] => {
   const base = styleBaseOf(ui, layerId);
   const storedColor = resolveIntent(ui, layerId, INTENT.FILL_COLOR);
   const colorInput = formColorInput({
@@ -430,7 +430,7 @@ const buildSolidDetail = (ui: LayerUI, layerId: string): HTMLElement[] => {
  *  (which mode builds which rows). */
 const fillDetailBuilder = (
   mode: StyleMode,
-): ((ui: LayerUI, layerId: string) => HTMLElement[]) => {
+): ((ui: LayerUi, layerId: string) => HTMLElement[]) => {
   // The original-colors mode shows what the author declared and nothing
   // editable: the column (when a scale paired), the colors as one order, and
   // how many there are. No classification controls — those belong to the
@@ -459,7 +459,7 @@ const fillDetailBuilder = (
 
 /** The color-basemap row: the pane's paint is the fill, so the single
  *  swatch row (no modes, no per-feature values to classify). */
-const buildFillBasemapRow = (ui: LayerUI, layerId: string): HTMLElement => {
+const buildFillBasemapRow = (ui: LayerUi, layerId: string): HTMLElement => {
   const colorInput = formColorInput({
     value: toHexColor(
       resolveIntent(ui, layerId, INTENT.FILL_COLOR) ?? CONST.COLOR.DEFAULT,
@@ -481,7 +481,7 @@ const buildFillBasemapRow = (ui: LayerUI, layerId: string): HTMLElement => {
 
 /** The fill row chrome: the class vocabulary (static) + the translated mode
  *  label (per-UI). The engine reads the chrome from the adapter. */
-const fillChrome = (ui: LayerUI) => ({
+const fillChrome = (ui: LayerUi) => ({
   blockClass: CONST.CLASSES.STYLE_FILL_BLOCK,
   selectClass: CONST.CLASSES.STYLE_FILL_MODE_SELECT,
   rowClass: CONST.CLASSES.STYLE_FILL_ROW,
@@ -494,7 +494,7 @@ const fillChrome = (ui: LayerUI) => ({
  *  carry the sentence as a tooltip/description, so hovering or a screen
  *  reader still gets it while the panel stays compact. */
 const fillModeRowHint = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   select: HTMLSelectElement,
 ): void => {
@@ -514,10 +514,10 @@ const fillModeRowHint = (
  *  disabled "Color by value" option would just be noise. A color basemap keeps
  *  the pre-existing single swatch row: its fill is the pane paint, which has no
  *  per-feature values to classify. */
-const buildFillRow = (ui: LayerUI, layerId: string): HTMLElement =>
+const buildFillRow = (ui: LayerUi, layerId: string): HTMLElement =>
   buildPaintRow(FILL_ADAPTER, ui, layerId);
 /** Bind the solid mode's two live controls. */
-const bindSolidDetail = (ui: LayerUI, layerId: string, detail: HTMLElement): void => {
+const bindSolidDetail = (ui: LayerUi, layerId: string, detail: HTMLElement): void => {
   const colorEl = detail.querySelector(
     `.${CONST.CLASSES.STYLE_FILL_COLOR_INPUT}`,
   ) as HTMLInputElement | null;
@@ -577,7 +577,7 @@ const fillSubs: PaintSubDimension[] = [];
  *  readout, so it binds nothing. */
 const fillDetailBinder = (
   mode: StyleMode,
-): ((ui: LayerUI, layerId: string, detail: HTMLElement) => void) => {
+): ((ui: LayerUi, layerId: string, detail: HTMLElement) => void) => {
   if (mode === STYLE_MODE.ORIGINAL) {
     // The original-colors detail is a read-only readout: nothing to bind.
     return () => undefined;
@@ -599,7 +599,7 @@ const fillDetailBinder = (
  *  detail slot), and the active mode's controls commit through the dimension's
  *  write path. A color basemap row or a layer with one mode (no numeric field)
  *  has no mode select and only owns the solid controls. */
-const bindFillRow = (ui: LayerUI, layerId: string, row: HTMLElement): void => {
+const bindFillRow = (ui: LayerUi, layerId: string, row: HTMLElement): void => {
   const block = (row.closest(`[${STYLE_DIM_ATTR}='${DIM.FILL}']`) ??
     row.closest(`.${CONST.CLASSES.STYLE_FILL_BLOCK}`)) as HTMLElement | null;
   if (!block) {
@@ -672,7 +672,7 @@ const declaredReplayGate = createReplayGate();
  *  touched; a layer whose fill is declared but never edited is absent from
  *  it, and only a declaration needs the extra pass. Layers with a stored
  *  intent are skipped so the sweep does not apply the same fill twice. */
-const replayDeclaredFill = (ui: LayerUI, id: string): void => {
+const replayDeclaredFill = (ui: LayerUi, id: string): void => {
   for (const key of FILL_INTENT_KEYS) {
     if (getIntent(ui, id, key) !== undefined) return;
   }
@@ -685,7 +685,7 @@ const replayDeclaredFill = (ui: LayerUI, id: string): void => {
 /** Replay a layer's stored fill state (color + opacity) onto the map.
  *  Called from `applyIntentState` on attach and late registration so a
  *  persisted value survives a reload. */
-const replayFillState = (ui: LayerUI, id: string): void => {
+const replayFillState = (ui: LayerUi, id: string): void => {
   for (const key of FILL_INTENT_KEYS) {
     if (getIntent(ui, id, key) !== undefined) {
       applyFillToLayer(ui, id);

@@ -9,7 +9,7 @@ import {
   buildServiceParams,
   encodeSlug,
   getPreSignedUrl,
-  loadEvent,
+  loadEventOrNull,
   main,
   preProcessBody,
   runUpload,
@@ -131,22 +131,22 @@ describe("buildServiceParams", () => {
   });
 });
 
-describe("loadEvent", () => {
+describe("loadEventOrNull", () => {
   it("returns null without GITHUB_EVENT_PATH", () => {
-    expect(loadEvent({})).toBeNull();
+    expect(loadEventOrNull({})).toBeNull();
   });
 
   it("reads the event JSON when the path exists", () => {
     tmp = mkdtempSync(join(tmpdir(), "foliplus-ev-"));
     const p = resolve(tmp, "event.json");
     writeFileSync(p, JSON.stringify({ pull_request: { number: 7 } }));
-    expect(loadEvent({ GITHUB_EVENT_PATH: p })).toEqual({
+    expect(loadEventOrNull({ GITHUB_EVENT_PATH: p })).toEqual({
       pull_request: { number: 7 },
     });
   });
 
   it("returns null on a missing or unreadable path", () => {
-    expect(loadEvent({ GITHUB_EVENT_PATH: "/no/such/event.json" })).toBeNull();
+    expect(loadEventOrNull({ GITHUB_EVENT_PATH: "/no/such/event.json" })).toBeNull();
   });
 });
 

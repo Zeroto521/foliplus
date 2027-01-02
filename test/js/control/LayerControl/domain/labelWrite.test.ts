@@ -6,7 +6,7 @@ import type { LabelConfig, LayerRegistry } from "#core/layer/index.js";
 import { createLabelWritePart } from "#control/LayerControl/domain/labelWrite.js";
 import type { LabelManager } from "#control/LayerControl/label/index.js";
 import type { LayerDimension } from "#control/LayerControl/type.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import * as registry from "#control/LayerControl/ui/style/registry.js";
 
 describe("createLabelWritePart edge gates", () => {
@@ -32,7 +32,7 @@ describe("createLabelWritePart edge gates", () => {
     const setConfig = vi.fn();
     const part = createLabelWritePart({
       uiOf: () =>
-        asDouble<LayerUI>({ saveState: vi.fn(), events: { publish: vi.fn() } }),
+        asDouble<LayerUi>({ saveState: vi.fn(), events: { publish: vi.fn() } }),
       registryOf: () => asDouble<LayerRegistry>({ get: () => ({}) }),
       labelOf: () =>
         asDouble<LabelManager>({
@@ -66,7 +66,7 @@ describe("createLabelWritePart edge gates", () => {
     const setConfig = vi.fn();
     const part = createLabelWritePart({
       uiOf: () =>
-        asDouble<LayerUI>({ saveState: vi.fn(), events: { publish: vi.fn() } }),
+        asDouble<LayerUi>({ saveState: vi.fn(), events: { publish: vi.fn() } }),
       registryOf: () => asDouble<LayerRegistry>({ get: () => ({}) }),
       labelOf: () =>
         asDouble<LabelManager>({
@@ -94,7 +94,7 @@ describe("createLabelWritePart edge gates", () => {
     const setConfig = vi.fn();
     const saveState = vi.fn();
     const part = createLabelWritePart({
-      uiOf: () => asDouble<LayerUI>({ saveState }),
+      uiOf: () => asDouble<LayerUi>({ saveState }),
       registryOf: () =>
         asDouble<LayerRegistry>({
           get: () => ({
@@ -117,7 +117,7 @@ describe("createLabelWritePart edge gates", () => {
     );
     const publish = vi.fn();
     const part = createLabelWritePart({
-      uiOf: () => asDouble<LayerUI>({ saveState: vi.fn(), events: { publish } }),
+      uiOf: () => asDouble<LayerUi>({ saveState: vi.fn(), events: { publish } }),
       registryOf: () => asDouble<LayerRegistry>({ get: () => ({}) }),
       labelOf: () =>
         asDouble<LabelManager>({
@@ -140,7 +140,7 @@ describe("createLabelWritePart edge gates", () => {
   it("keeps a delegated no-op silent", () => {
     const publish = vi.fn();
     const part = createLabelWritePart({
-      uiOf: () => asDouble<LayerUI>({ events: { publish } }),
+      uiOf: () => asDouble<LayerUi>({ events: { publish } }),
       registryOf: () =>
         asDouble<LayerRegistry>({ get: () => ({ styleApply: () => false }) }),
       labelOf: () => ({}) as LabelManager,
@@ -155,7 +155,7 @@ describe("createLabelWritePart edge gates", () => {
   it("propagates a delegated throw without announcing", () => {
     const publish = vi.fn();
     const part = createLabelWritePart({
-      uiOf: () => asDouble<LayerUI>({ events: { publish } }),
+      uiOf: () => asDouble<LayerUi>({ events: { publish } }),
       registryOf: () =>
         asDouble<LayerRegistry>({
           get: () => ({
@@ -208,7 +208,7 @@ describe("createLabelWritePart edge gates", () => {
     const apply = vi.fn(() => true);
     const part = createLabelWritePart({
       uiOf: () =>
-        asDouble<LayerUI>({ saveState: vi.fn(), events: { publish: vi.fn() } }),
+        asDouble<LayerUi>({ saveState: vi.fn(), events: { publish: vi.fn() } }),
       registryOf: () => asDouble<LayerRegistry>({ get: () => undefined }),
       labelOf: () => ({}) as LabelManager,
       warn: vi.fn(),
@@ -221,7 +221,7 @@ describe("createLabelWritePart edge gates", () => {
     const apply = vi.fn(() => true);
     const part = createLabelWritePart({
       uiOf: () =>
-        asDouble<LayerUI>({ saveState: vi.fn(), events: { publish: vi.fn() } }),
+        asDouble<LayerUi>({ saveState: vi.fn(), events: { publish: vi.fn() } }),
       registryOf: () => asDouble<LayerRegistry>({ get: () => ({ styleApply: apply }) }),
       labelOf: () => ({}) as LabelManager,
       warn: vi.fn(),
@@ -234,7 +234,7 @@ describe("createLabelWritePart edge gates", () => {
     const apply = vi.fn(() => true);
     const part = createLabelWritePart({
       uiOf: () =>
-        asDouble<LayerUI>({ saveState: vi.fn(), events: { publish: vi.fn() } }),
+        asDouble<LayerUi>({ saveState: vi.fn(), events: { publish: vi.fn() } }),
       registryOf: () => asDouble<LayerRegistry>({ get: () => ({ styleApply: apply }) }),
       labelOf: () => ({}) as LabelManager,
       warn: vi.fn(),

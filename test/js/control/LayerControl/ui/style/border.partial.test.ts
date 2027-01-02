@@ -13,7 +13,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DIM, GEOM_TYPE, STYLE_MODE, type ValueConfig } from "#core/layer/index.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   BORDER_DIMENSION,
@@ -24,7 +24,7 @@ import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBa
 
 describe("border partial-coverage invariants (partial-coverage)", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   beforeEach(() => {
     ({ manager, ui } = initFixture());
@@ -42,7 +42,7 @@ describe("border partial-coverage invariants (partial-coverage)", () => {
 
   const openBorderRow = (
     manager: LayerController,
-    ui: LayerUI,
+    ui: LayerUi,
     id: string,
     leaves: ReturnType<typeof makeFeatureLeaf>[],
   ) => {
@@ -235,7 +235,7 @@ describe("border partial-coverage invariants (partial-coverage)", () => {
 
 describe("border options per geometry", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   beforeEach(() => {
     ({ manager, ui } = initFixture());
@@ -452,7 +452,7 @@ describe("border options per geometry", () => {
 
 describe("border solid derivation invariants", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   beforeEach(() => {
     ({ manager, ui } = initFixture());
@@ -586,7 +586,7 @@ describe("border solid derivation invariants", () => {
 
 describe("border category value wiring", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   beforeEach(() => {
     ({ manager, ui } = initFixture());
@@ -864,7 +864,7 @@ describe("border category value wiring", () => {
 
 describe("border VALUE mode with no value field (defensive fallbacks)", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   beforeEach(() => {
     ({ manager, ui } = initFixture());

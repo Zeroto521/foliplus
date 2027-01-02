@@ -3,7 +3,7 @@
 // Pure relocation of the controller's setLabel body. The part owns no state: every controller fact (panel, registry, label manager, warning sink) is an explicit dependency, so the public write path has exactly one owner. It exposes a tri-state plan (used by the unified setStyle so every domain is checked before any is written) and the single-domain commit. The announcement is the core style funnel's (core/layer/runtime/styleCommit): the origin is the caller's, never a default.
 import type { LabelManager } from "../label/index.js";
 import { STYLE_WRITE_STATUS, type StyleWritePlan } from "../type.js";
-import type { LayerUI } from "../ui/index.js";
+import type { LayerUi } from "../ui/index.js";
 import { getDimension } from "../ui/style/registry.js";
 import type { EventOrigin } from "#core/event/index.js";
 import {
@@ -16,7 +16,7 @@ import {
 } from "#core/layer/index.js";
 
 interface LabelWriteDeps {
-  uiOf: () => LayerUI | null;
+  uiOf: () => LayerUi | null;
   registryOf: () => LayerRegistry;
   labelOf: () => LabelManager;
   warn: (message: string, ...args: unknown[]) => void;

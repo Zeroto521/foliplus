@@ -632,7 +632,7 @@ describe("BaseControl", () => {
     // `effect` is the resource-type entry point: setup returns a cleanup
     // closure which is registered and runs on remove. This replaces the
     // "component stores a private cleanup field" pattern.
-    const cleanup = vi.fn();
+    const dispose = vi.fn();
 
     class TestCtrl extends BaseControl {
       static componentName = "TestCtrl";
@@ -644,13 +644,13 @@ describe("BaseControl", () => {
     mount(ctrl, map);
     ctrl.onAdd();
 
-    const setup = vi.fn(() => cleanup);
+    const setup = vi.fn(() => dispose);
     ctrl.effect(setup);
     expect(setup).toHaveBeenCalledTimes(1);
-    expect(cleanup).not.toHaveBeenCalled();
+    expect(dispose).not.toHaveBeenCalled();
 
     ctrl.onRemove();
-    expect(cleanup).toHaveBeenCalledTimes(1);
+    expect(dispose).toHaveBeenCalledTimes(1);
   });
 
   it("effect accepts a setup closure that returns a value with .cancel()", () => {
@@ -907,7 +907,7 @@ describe("BaseControl", () => {
     // Without this, a single throw in a component's destroy() would leave
     // every listener from that mounting permanently leaked — and the
     // `removed` flag would prevent any future attempt to clean them up.
-    const cleanup = vi.fn();
+    const dispose = vi.fn();
 
     class TestCtrl extends BaseControl {
       static componentName = "TestCtrl";
@@ -915,7 +915,7 @@ describe("BaseControl", () => {
         return document.createElement("div");
       }
       destroy() {
-        this.effect(() => cleanup);
+        this.effect(() => dispose);
         throw new Error("boom");
       }
     }
@@ -925,7 +925,7 @@ describe("BaseControl", () => {
     const signal = ctrl.signal;
 
     expect(() => ctrl.onRemove()).toThrow("boom");
-    expect(cleanup).toHaveBeenCalledTimes(1);
+    expect(dispose).toHaveBeenCalledTimes(1);
     expect(ctrl.cleanups).toHaveLength(0);
     expect(signal.aborted).toBe(true);
   });

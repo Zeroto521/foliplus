@@ -7,16 +7,16 @@ import { ensureModes } from "#core/lifecycle/index.js";
 import { NUMBER_FORMAT } from "#platform/format.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import {
   invalidateFieldCache,
   layerFields,
 } from "#control/LayerControl/ui/style/label.js";
 
-describe("LayerUI style panel", () => {
+describe("LayerUi style panel", () => {
   let manager: LayerController;
 
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   let map: any;
 

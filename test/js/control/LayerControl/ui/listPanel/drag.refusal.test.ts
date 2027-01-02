@@ -12,7 +12,7 @@ import {
 } from "./drag.fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/LayerControl/const.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import {
   handleDragOver,
   handleDragStart,
@@ -62,7 +62,7 @@ const crossRoleFixture = () =>
   });
 
 /** The folder row of one role: the bare key is not unique across roles. */
-const folderRowIn = (ui: LayerUI, role: string, key: string): HTMLElement =>
+const folderRowIn = (ui: LayerUi, role: string, key: string): HTMLElement =>
   Array.from(
     attachedPanel(ui).querySelectorAll<HTMLElement>(
       `[${CONST.DATA.FOLDER_KEY}="${key}"]`,

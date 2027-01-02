@@ -17,7 +17,7 @@ import {
 } from "#core/layer/index.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
 import { applyProjection, applyProjectionAll } from "#control/LayerControl/ui/apply.js";
-import { LayerUI } from "#control/LayerControl/ui/index.js";
+import { LayerUi } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import { intentVisibleOf, projectLayer } from "#control/LayerControl/ui/projection.js";
 
@@ -38,10 +38,10 @@ describe("executor: only intent authorises display", () => {
     const manager = createController(map, [
       { id: "authorHidden", name: "Hidden", role: "overlay", layer, isShown: false },
     ]);
-    manager.ui = new LayerUI(manager, TEST_ENV);
+    manager.ui = new LayerUi(manager, TEST_ENV);
 
     vi.useFakeTimers();
-    manager.attachUI(container);
+    manager.attachUi(container);
     vi.advanceTimersByTime(350);
     vi.useRealTimers();
 
@@ -61,10 +61,10 @@ describe("executor: only intent authorises display", () => {
     const manager = createController(map, [
       { id: "a", name: "A", role: "overlay", layer, isShown: false },
     ]);
-    manager.ui = new LayerUI(manager, TEST_ENV);
-    const ui = manager.ui as LayerUI;
+    manager.ui = new LayerUi(manager, TEST_ENV);
+    const ui = manager.ui as LayerUi;
     vi.useFakeTimers();
-    manager.attachUI(container);
+    manager.attachUi(container);
     vi.advanceTimersByTime(350);
     vi.useRealTimers();
 
@@ -99,10 +99,10 @@ describe("executor: intent authorises, policy only suppresses", () => {
     const manager = createController(map, [
       { id: "r", name: "Range", role: "overlay", layer },
     ]);
-    manager.ui = new LayerUI(manager, TEST_ENV);
-    const ui = manager.ui as LayerUI;
+    manager.ui = new LayerUi(manager, TEST_ENV);
+    const ui = manager.ui as LayerUi;
     vi.useFakeTimers();
-    manager.attachUI(container);
+    manager.attachUi(container);
     vi.advanceTimersByTime(350);
     vi.useRealTimers();
 
@@ -140,10 +140,10 @@ describe("executor: intent authorises, policy only suppresses", () => {
     const manager = createController(map, [
       { id: "s", name: "S", role: "overlay", layer },
     ]);
-    manager.ui = new LayerUI(manager, TEST_ENV);
-    const ui = manager.ui as LayerUI;
+    manager.ui = new LayerUi(manager, TEST_ENV);
+    const ui = manager.ui as LayerUi;
     vi.useFakeTimers();
-    manager.attachUI(container);
+    manager.attachUi(container);
     vi.advanceTimersByTime(350);
     vi.useRealTimers();
 
@@ -190,10 +190,10 @@ describe("executor: late-carrier replay", () => {
     const manager = createController(map, [
       { id: "h", name: "Heat", role: "overlay", canvas: oldCanvas },
     ]);
-    manager.ui = new LayerUI(manager, TEST_ENV);
-    const ui = manager.ui as LayerUI;
+    manager.ui = new LayerUi(manager, TEST_ENV);
+    const ui = manager.ui as LayerUi;
     vi.useFakeTimers();
-    manager.attachUI(container);
+    manager.attachUi(container);
     vi.advanceTimersByTime(350);
     vi.useRealTimers();
 
@@ -245,11 +245,11 @@ describe("executor: late-carrier replay", () => {
     const manager = createController(map, [
       { id: "a1", name: "Labels", role: "overlay", layer },
     ]);
-    manager.ui = new LayerUI(manager, TEST_ENV);
-    const ui = manager.ui as LayerUI;
+    manager.ui = new LayerUi(manager, TEST_ENV);
+    const ui = manager.ui as LayerUi;
 
     vi.useFakeTimers();
-    manager.attachUI(container);
+    manager.attachUi(container);
     vi.advanceTimersByTime(350);
     vi.useRealTimers();
 
@@ -299,10 +299,10 @@ describe("executor: late-carrier replay", () => {
     const manager = createController(map, [
       { id: "t1", name: "Token", role: "overlay", layer },
     ]);
-    manager.ui = new LayerUI(manager, TEST_ENV);
+    manager.ui = new LayerUi(manager, TEST_ENV);
 
     vi.useFakeTimers();
-    manager.attachUI(container);
+    manager.attachUi(container);
     vi.advanceTimersByTime(350);
     vi.useRealTimers();
 
@@ -350,11 +350,11 @@ describe("executor: coalesced redraw-branch repaint", () => {
     const manager = createController(map, [
       { id: "h", name: "Heat", role: "overlay", canvas, onOpacity },
     ]);
-    manager.ui = new LayerUI(manager, TEST_ENV);
-    const ui = manager.ui as LayerUI;
-    ui.attachUI(container);
+    manager.ui = new LayerUi(manager, TEST_ENV);
+    const ui = manager.ui as LayerUi;
+    ui.attachUi(container);
 
-    // attachUI triggers an initial projection (repaintMode="none"), so
+    // attachUi triggers an initial projection (repaintMode="none"), so
     // onOpacity is NOT called (no repaint). CSS opacity is set to the
     // default (1), but the canvas is not repainted.
     expect(onOpacity).not.toHaveBeenCalled();
@@ -424,9 +424,9 @@ describe("executor: coalesced redraw-branch repaint", () => {
     const manager = createController(map, [
       { id: "h", name: "Heat", role: "overlay", canvas, onOpacity },
     ]);
-    manager.ui = new LayerUI(manager, TEST_ENV);
-    const ui = manager.ui as LayerUI;
-    ui.attachUI(container);
+    manager.ui = new LayerUi(manager, TEST_ENV);
+    const ui = manager.ui as LayerUi;
+    ui.attachUi(container);
     setIntent(ui, "h", "opacity", 0.4);
     ui.intentStore.seedProvenance("h", ["opacity"]);
     applyProjection(ui, "h", "debounce");
@@ -460,9 +460,9 @@ describe("executor: coalesced redraw-branch repaint", () => {
         opacityBake: "commit" as const,
       },
     ]);
-    manager.ui = new LayerUI(manager, TEST_ENV);
-    const ui = manager.ui as LayerUI;
-    ui.attachUI(container);
+    manager.ui = new LayerUi(manager, TEST_ENV);
+    const ui = manager.ui as LayerUi;
+    ui.attachUi(container);
 
     // The commit branch bakes immediately on every commit: onOpacity fires
     // synchronously with the new value and no timer is scheduled.
@@ -492,11 +492,11 @@ describe("executor: coalesced redraw-branch repaint", () => {
     const manager = createController(map, [
       { id: "r", name: "Replay", role: "overlay", canvas, onOpacity },
     ]);
-    manager.ui = new LayerUI(manager, TEST_ENV);
-    const ui = manager.ui as LayerUI;
-    ui.attachUI(container);
+    manager.ui = new LayerUi(manager, TEST_ENV);
+    const ui = manager.ui as LayerUi;
+    ui.attachUi(container);
 
-    // attachUI triggers an initial projection (repaintMode="none"), so
+    // attachUi triggers an initial projection (repaintMode="none"), so
     // onOpacity is NOT called (no repaint). CSS opacity is set to the
     // default (1), but the canvas is not repainted.
     expect(onOpacity).not.toHaveBeenCalled();
@@ -543,10 +543,10 @@ describe("executor: idempotent writes", () => {
     const manager = createController(map, [
       { id: "p", name: "P", role: "overlay", layer, isShown: false },
     ]);
-    manager.ui = new LayerUI(manager, TEST_ENV);
-    const ui = manager.ui as LayerUI;
+    manager.ui = new LayerUi(manager, TEST_ENV);
+    const ui = manager.ui as LayerUi;
     vi.useFakeTimers();
-    manager.attachUI(container);
+    manager.attachUi(container);
     vi.advanceTimersByTime(350);
     vi.useRealTimers();
 
@@ -582,10 +582,10 @@ describe("executor: idempotent writes", () => {
       { id: "b", name: "B", role: "overlay", canvas: bCanvas },
       { id: "a", name: "A", role: "overlay", canvas: aCanvas },
     ]);
-    manager.ui = new LayerUI(manager, TEST_ENV);
-    const ui = manager.ui as LayerUI;
+    manager.ui = new LayerUi(manager, TEST_ENV);
+    const ui = manager.ui as LayerUi;
     vi.useFakeTimers();
-    manager.attachUI(container);
+    manager.attachUi(container);
     vi.advanceTimersByTime(350);
     vi.useRealTimers();
 
@@ -626,10 +626,10 @@ describe("applyProjectionAll: the sweep walks the registry, not the intent store
     const manager = createController(map, [
       { id: "a", name: "A", role: "overlay", layer: { options: {} } as L.Layer },
     ]);
-    manager.ui = new LayerUI(manager, TEST_ENV);
-    const ui = manager.ui as LayerUI;
+    manager.ui = new LayerUi(manager, TEST_ENV);
+    const ui = manager.ui as LayerUi;
     vi.useFakeTimers();
-    manager.attachUI(container);
+    manager.attachUi(container);
     vi.advanceTimersByTime(350);
     vi.useRealTimers();
 
@@ -646,10 +646,10 @@ describe("applyProjectionAll: the sweep walks the registry, not the intent store
     const manager = createController(map, [
       { id: "a", name: "A", role: "overlay", layer: { options: {} } as L.Layer },
     ]);
-    manager.ui = new LayerUI(manager, TEST_ENV);
-    const ui = manager.ui as LayerUI;
+    manager.ui = new LayerUi(manager, TEST_ENV);
+    const ui = manager.ui as LayerUi;
     vi.useFakeTimers();
-    manager.attachUI(container);
+    manager.attachUi(container);
     vi.advanceTimersByTime(350);
     vi.useRealTimers();
 
@@ -672,10 +672,10 @@ describe("executor: the branches behind the gates", () => {
   const boot = (layers: LayerSeed[]) => {
     const { container, map } = makeOffMapFixture();
     const manager = createController(map, layers);
-    manager.ui = new LayerUI(manager, TEST_ENV);
-    const ui = manager.ui as LayerUI;
+    manager.ui = new LayerUi(manager, TEST_ENV);
+    const ui = manager.ui as LayerUi;
     vi.useFakeTimers();
-    manager.attachUI(container);
+    manager.attachUi(container);
     vi.advanceTimersByTime(350);
     vi.useRealTimers();
     return { container, map, manager, ui };
@@ -694,10 +694,10 @@ describe("executor: the branches behind the gates", () => {
     const manager = createController(map, [
       { id: "on", name: "On", role: "overlay", layer },
     ]);
-    manager.ui = new LayerUI(manager, TEST_ENV);
-    const ui = manager.ui as LayerUI;
+    manager.ui = new LayerUi(manager, TEST_ENV);
+    const ui = manager.ui as LayerUi;
     vi.useFakeTimers();
-    manager.attachUI(container);
+    manager.attachUi(container);
     vi.advanceTimersByTime(350);
     vi.useRealTimers();
 
@@ -773,10 +773,10 @@ describe("executor: the branches behind the gates", () => {
     const manager = createController(map, [
       { id: "gone", name: "Gone", role: "overlay", layer },
     ]);
-    manager.ui = new LayerUI(manager, TEST_ENV);
-    const ui = manager.ui as LayerUI;
+    manager.ui = new LayerUi(manager, TEST_ENV);
+    const ui = manager.ui as LayerUi;
     vi.useFakeTimers();
-    manager.attachUI(container);
+    manager.attachUi(container);
     vi.advanceTimersByTime(350);
     vi.useRealTimers();
 
@@ -790,7 +790,7 @@ describe("executor: the branches behind the gates", () => {
     // The `?? false` fallbacks on both choice axes: `applyProjection`,
     // `intentVisibleOf` and `projectLayer` treat an empty store as "no user
     // choice", so a thin stub degrades to the author default.
-    const bare = asDouble<LayerUI>({
+    const bare = asDouble<LayerUi>({
       intentStore: new LayerIntentStore(),
       getAuthorVisible: () => undefined,
       hasAuthorVisible: () => false,
@@ -874,10 +874,10 @@ describe("executor: the branches behind the gates", () => {
     const manager = createController(map, [
       { id: "up", name: "Up", role: "overlay", layer },
     ]);
-    manager.ui = new LayerUI(manager, TEST_ENV);
-    const ui = manager.ui as LayerUI;
+    manager.ui = new LayerUi(manager, TEST_ENV);
+    const ui = manager.ui as LayerUi;
     vi.useFakeTimers();
-    manager.attachUI(container);
+    manager.attachUi(container);
     vi.advanceTimersByTime(350);
     vi.useRealTimers();
 
@@ -914,10 +914,10 @@ describe("membership invariants: only intent + author snapshot authorise members
     const manager = createController(map, [
       { id, name: id, role: "overlay", layer, isShown: false },
     ]);
-    manager.ui = new LayerUI(manager, TEST_ENV);
-    const ui = manager.ui as LayerUI;
+    manager.ui = new LayerUi(manager, TEST_ENV);
+    const ui = manager.ui as LayerUi;
     vi.useFakeTimers();
-    manager.attachUI(container);
+    manager.attachUi(container);
     vi.advanceTimersByTime(350);
     vi.useRealTimers();
     return { map, manager, ui, layer };

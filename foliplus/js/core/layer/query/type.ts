@@ -83,7 +83,7 @@ interface LayerVisibilityCommand {
 /** One UI-intent command: unfold and reveal a row without changing the
  *  layer's visibility or any layer document state. A separate arm from the
  *  visibility write on purpose - a presentation request is not a state value. */
-interface LayerUIIntentCommand {
+interface LayerUiIntentCommand {
   readonly kind: typeof LAYER_COMMAND.UI_INTENT;
   readonly id: string;
   readonly intent: UiIntent;
@@ -130,7 +130,7 @@ type LayerFilterCommandUnion =
 /** Every command the public dispatch funnel accepts. The union is the
  *  contract `capabilities.commands` is pinned to. */
 type LayerCommand =
-  LayerVisibilityCommand | LayerUIIntentCommand | LayerFilterCommandUnion;
+  LayerVisibilityCommand | LayerUiIntentCommand | LayerFilterCommandUnion;
 
 /** The published API capability table, derived from LAYER_API_CAPABILITIES
  *  (public.ts) so the advertised shape and the runtime value cannot drift. */
@@ -175,7 +175,7 @@ type LayerDispatchResult =
  * **Read-only contract.** LayerApi is the public surface other controls and
  * third-party code interact with. It deliberately does not expose any UI
  * state - no panel visibility, no row positions, no toggle-all state, no
- * focus rectangles. Those live inside LayerUI and are reached via the event
+ * focus rectangles. Those live inside LayerUi and are reached via the event
  * bus, not through this interface.
  *
  * Any future read accessor added to this interface (visibility, role, folder,

@@ -1,11 +1,11 @@
 // Completeness + isolation gates: the shared fixture must cover the failure
 // modes that two prior incidents (a missing `bindPopup` on marker mocks, a
-// missing state field on LayerUI) exposed, and the global beforeEach(resetState) must keep
-// localStorage clean across tests. Every field on `LayerUI` and every
+// missing state field on LayerUi) exposed, and the global beforeEach(resetState) must keep
+// localStorage clean across tests. Every field on `LayerUi` and every
 // constructor on `window.L` that production code touches is exercised here so
 // a new field landing in production code produces a loud test failure instead
 // of a silent crash a dozen tests downstream.
-import { configFactoryFor, makeLayerUIMock, restoreNativeFetch } from "./fixture.js";
+import { configFactoryFor, makeLayerUiMock, restoreNativeFetch } from "./fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
 
@@ -19,9 +19,9 @@ describe("window.L marker mock", () => {
   });
 });
 
-describe("makeLayerUIMock — LayerUI field completeness", () => {
-  it("covers every field the LayerUI constructor initialises", () => {
-    const ui = makeLayerUIMock();
+describe("makeLayerUiMock — LayerUi field completeness", () => {
+  it("covers every field the LayerUi constructor initialises", () => {
+    const ui = makeLayerUiMock();
     // Records (per-role user fold opinion)
     expect(typeof ui.listPanel.foldedRoles).toBe("object");
     expect(ui.listPanel.foldedRoles).not.toBeInstanceOf(Array);

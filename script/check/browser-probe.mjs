@@ -60,7 +60,7 @@ const errorMessage = error => (error instanceof Error ? error.message : String(e
  * compiling it as a function body; only a source that fails BOTH is
  * unrunnable. Returns the failure message, or null when it parses.
  */
-const probeParseError = source => {
+const probeParseErrorOrNull = source => {
   try {
     new Function(`return (${source})`);
     return null;
@@ -171,7 +171,7 @@ const buildReport = root => {
   const parseErrors = [];
   for (const probe of probes) {
     const source = fs.readFileSync(path.join(root, probe.file), "utf8");
-    const error = probeParseError(source);
+    const error = probeParseErrorOrNull(source);
     if (error) parseErrors.push({ probe: probe.name, error });
   }
 
@@ -365,7 +365,7 @@ export {
   isSupportName,
   main,
   parseProbeArgs,
-  probeParseError,
+  probeParseErrorOrNull,
   summaryLines,
   reportLines,
 };

@@ -13,11 +13,11 @@ const { attachCircleUiMock } = vi.hoisted(() => ({
       capturedCircleOpts = opts;
       // Simulate the real attachCircleUi, which self-registers its dispose via
       // registerFinalized (delete and clearAll both run it).
-      const cleanup = () => {};
+      const dispose = () => {};
       (
         mgr as { registerFinalized?: (c: () => void, id?: string) => () => void }
-      ).registerFinalized?.(cleanup, opts?.id);
-      return cleanup;
+      ).registerFinalized?.(dispose, opts?.id);
+      return dispose;
     },
   ),
 }));

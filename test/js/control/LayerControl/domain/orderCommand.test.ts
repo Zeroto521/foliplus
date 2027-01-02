@@ -11,7 +11,7 @@ import {
   folderDocKey,
 } from "#core/layer/index.js";
 import { createOrderCommands } from "#control/LayerControl/domain/orderCommand.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 
 type Internals = {
   orderDoc: { nodes: Record<string, unknown> };
@@ -374,7 +374,7 @@ describe("createOrderCommands", () => {
     const { manager } = initFixture();
     const rebuild = vi.fn();
     const { part, applySpy } = partFor(manager, vi.fn(), {
-      uiOf: () => asDouble<LayerUI>({ rebuildAfterLayoutChange: rebuild }),
+      uiOf: () => asDouble<LayerUi>({ rebuildAfterLayoutChange: rebuild }),
     });
     expect(part.createFolder("overlay", "Ops")).toEqual({ ok: true, key: "ops" });
     rebuild.mockClear();

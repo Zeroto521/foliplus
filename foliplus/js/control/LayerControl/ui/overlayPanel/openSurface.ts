@@ -32,7 +32,7 @@
 // No other file describes "what is open", so the exclusivity rule and the
 // close dispatch cannot drift apart.
 import { notifyRailSurfaceSync } from "../listPanel/railSurfaceSync.js";
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import type { FilterPanelState } from "./filter.js";
 
 /** The one floating surface that may be open, or null. See the extension
@@ -74,7 +74,7 @@ type SurfaceKind = (typeof SURFACE_KIND)[keyof typeof SURFACE_KIND];
 
 /** How one kind tears itself down: remove its DOM, release its subscriptions
  *  and clear its state. Written once per kind by the owning module. */
-type SurfaceCloser = (ui: LayerUI) => void;
+type SurfaceCloser = (ui: LayerUi) => void;
 
 /** The dispatch table. Deliberately populated by the owners rather than
  *  imported here: a table literal would make this module import the panels
@@ -93,7 +93,7 @@ const surfaces = new WeakMap<object, OpenSurface | null>();
  *  test fixtures that mirror the class. */
 const readSurface = (panel: object): OpenSurface | null => surfaces.get(panel) ?? null;
 
-const writeSurface = (ui: LayerUI, next: OpenSurface | null): void => {
+const writeSurface = (ui: LayerUi, next: OpenSurface | null): void => {
   surfaces.set(ui.overlayPanel, next);
   notifyRailSurfaceSync(ui);
 };
@@ -117,7 +117,7 @@ const registerSurfaceCloser = (
  *  leaves the machine at null. Without that, `openSurface` would see the dead
  *  surface and dispatch the same throwing closer a second time — turning one
  *  broken panel into a wedged control that cannot open anything. */
-const closeSurface = (ui: LayerUI): boolean => {
+const closeSurface = (ui: LayerUi): boolean => {
   const open = readSurface(ui.overlayPanel);
   if (!open) return false;
   try {
@@ -131,7 +131,7 @@ const closeSurface = (ui: LayerUI): boolean => {
 /** Open `next`, closing whatever else is open first. This is the exclusivity
  *  rule, in one place: no opener has to know the other kinds, and a caller
  *  that forgot `closeOverlays` still cannot leave two surfaces up. */
-const openSurface = (ui: LayerUI, next: OpenSurface): void => {
+const openSurface = (ui: LayerUi, next: OpenSurface): void => {
   if (readSurface(ui.overlayPanel)) closeSurface(ui);
   writeSurface(ui, next);
 };
@@ -139,7 +139,7 @@ const openSurface = (ui: LayerUI, next: OpenSurface): void => {
 /** Clear the state iff `kind` is the open one. The per-kind closers call this
  *  from inside their own teardown; a re-entrant close of a different kind is a
  *  no-op instead of a clobber. */
-const clearSurface = (ui: LayerUI, kind: SurfaceKind): void => {
+const clearSurface = (ui: LayerUi, kind: SurfaceKind): void => {
   if (readSurface(ui.overlayPanel)?.kind === kind) writeSurface(ui, null);
 };
 

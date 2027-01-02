@@ -6,11 +6,11 @@ import { formatTimestamp } from "#platform/format.js";
 import { createScopedTranslator } from "#platform/locale.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 
-describe("LayerUI attrs", () => {
+describe("LayerUi attrs", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
   let map: any;
 
   beforeEach(() => {
@@ -30,7 +30,7 @@ describe("LayerUI attrs", () => {
     ui.listPanel.foldedRoles = {};
     ui.intentStore.seedValues("isVisible", {});
     // Folded-group state is persisted to localStorage, so a fold from one test
-    // would be re-read by the next test's LayerUI constructor and present as
+    // would be re-read by the next test's LayerUi constructor and present as
     // already-folded.
     window.localStorage.removeItem(CONST.STORAGE.KEY);
   });
@@ -121,7 +121,7 @@ describe("LayerUI attrs", () => {
       );
 
     it("panel title and row labels come from the injected config, not window.CONFIG", () => {
-      // The LayerUI was built under window.CONFIG (name "LayerControl"); swap in
+      // The LayerUi was built under window.CONFIG (name "LayerControl"); swap in
       // a per-test config with its own locale table — every UI read must key off
       // it: the panel aria-label from translate("attributes_layer") and the row label
       // from translate("attr_type").

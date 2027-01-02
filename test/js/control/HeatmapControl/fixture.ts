@@ -1,6 +1,6 @@
 // Shared fixtures for HeatmapControl unit tests.
 // makeManager mirrors the heatmap runtime globals (h3/chroma/ss/LayerApi);
-// makeCtrl builds the HeatmapControlUI state object carrying its own CONFIG so
+// makeCtrl builds the HeatmapControlUi state object carrying its own CONFIG so
 // the UI functions can be exercised with per-instance configuration.
 import { makeConfig as makeControlConfig } from "#test/configFixture.js";
 import {
@@ -22,7 +22,7 @@ import type { FrameScheduler } from "#platform/frameBatch.js";
 import { createScopedTranslator, createTranslator } from "#platform/locale.js";
 import { createTimers } from "#platform/timer.js";
 import { HeatmapManager } from "#control/HeatmapControl/manager/index.js";
-import type { HeatmapControlUI } from "#control/HeatmapControl/ui/index.js";
+import type { HeatmapControlUi } from "#control/HeatmapControl/ui/index.js";
 
 /** Test scheduler: write-through, so existing assertions read the model on return. */
 const SYNC_FILTER_FRAME: FrameScheduler = {
@@ -224,11 +224,11 @@ function makeManagerOn(
   return manager;
 }
 
-/** HeatmapControlUI-shaped fixture carrying its own CONFIG + translator. */
+/** HeatmapControlUi-shaped fixture carrying its own CONFIG + translator. */
 function makeCtrl(
   mgr: HeatmapManager,
   config: ComponentConfig = makeConfig(),
-): HeatmapControlUI {
+): HeatmapControlUi {
   // initScan reaches the map via ctrl.mgr.map — mirror the window.map foliplus
   // stub (LayerApi + showHint) onto the manager's map so the API and hint
   // paths resolve to the same mocks the tests stub.

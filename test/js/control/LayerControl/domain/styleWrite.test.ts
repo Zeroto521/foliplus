@@ -7,7 +7,7 @@ import type { createBorderWritePart } from "#control/LayerControl/domain/borderW
 import type { createLabelWritePart } from "#control/LayerControl/domain/labelWrite.js";
 import { createStyleWritePart } from "#control/LayerControl/domain/styleWrite.js";
 import type { StyleWritePlan } from "#control/LayerControl/type.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 
 const planOf = (
   status: StyleWritePlan["status"],
@@ -27,7 +27,7 @@ const setup = ({
   layer?: Record<string, unknown>;
 } = {}) => {
   const publish = events?.publish;
-  const ui = asDouble<LayerUI>(events ? { events: { publish } } : {});
+  const ui = asDouble<LayerUi>(events ? { events: { publish } } : {});
   const labelPlan = vi.fn(() => label);
   const borderPlan = vi.fn(() => border);
   const part = createStyleWritePart({

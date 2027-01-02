@@ -345,7 +345,7 @@ class ExportManager {
       showGlobalHint(this, text, duration, withLoadingIcon);
   }
 
-  attachUI(ctrl: HTMLElement, toolBar: HTMLElement) {
+  attachUi(ctrl: HTMLElement, toolBar: HTMLElement) {
     this.exportCtrl = ctrl;
     this.exportToolBar = toolBar;
   }

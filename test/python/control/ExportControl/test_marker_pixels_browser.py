@@ -52,11 +52,13 @@ class TestExportMarkerPixelsBrowser:
             page.wait_for_selector(
                 ".foliplus-export-box", state="attached", timeout=5000
             )
-            page.locator(".foliplus-tool-bar .foliplus-confirm").click()
+            page.locator(".foliplus-tool-bar .foliplus-export-confirm").click()
             page.wait_for_selector(
-                ".foliplus-export-box.foliplus-locked", state="attached", timeout=5000
+                ".foliplus-export-box.foliplus-is-locked",
+                state="attached",
+                timeout=5000,
             )
-            page.locator(".foliplus-tool-bar .foliplus-confirm").click()
+            page.locator(".foliplus-tool-bar .foliplus-export-confirm").click()
             page.wait_for_function(
                 _js("ExportControl/wait_export_collapsed"), timeout=30000
             )

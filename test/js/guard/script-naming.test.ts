@@ -32,6 +32,20 @@
 //           boolean-prefix convention (a function whose returns are boolean
 //           *expressions* cannot be proven boolean without type info and is a
 //           follow-up pass); <Name>OrNull is the one allowed non-prefixed shape.
+//   RULE 8  a module-level function whose body has a `return null` literal
+//           must end with `OrNull` (the nullable-result suffix): the reader
+//           sees from the name that the function may return null.
+//   RULE 9  a module-level const array/Set of file paths (every element is a
+//           string literal with a file extension) must end with `_FILES`.
+//   RULE 10 a module-level const array/Set of directory paths (every element
+//           is a string literal containing `/` with no file extension) must
+//           end with `_DIRS`.
+//   RULE 11 a module-level const array/Set of callable names (every element
+//           is an identifier-like string literal, and the name ends with a
+//           callable plural such as `_CALLEES`/`_CALLS`/`_METHODS`/`_HANDLERS`)
+//           must end with `_NAMES`. The suffix detector keeps value sets such
+//           as POSITIONS or KIND_LITERALS out of scope: they are not names of
+//           callables, so the rule cannot misjudge them.
 //
 // Allowlist: one row per current violation (a file:line key) with the reason it
 // is not yet renamed. Each row is a burn-down entry: the tree scan must still
@@ -55,6 +69,21 @@ const ROOT = process.cwd();
 
 const UPPER = /^[A-Z][A-Z0-9_]*$/;
 const BOOLEAN_PREFIX = /^(is|has|are|can|should)/;
+/** A file path: a `/`-separated path whose last segment has an extension, or a
+ *  bare well-known file name. Namespace names like `window.foliplus.core` are
+ *  not file paths (no `/`, unknown extension). */
+const KNOWN_FILE_EXT_RE =
+  /^[A-Za-z0-9_@-]+\.(mjs|ts|tsx|js|json|css|md|py|yml|yaml|toml|rst|svg|png|html|info)$/;
+const FILE_PATH_CHARS_RE = /^[A-Za-z0-9_@./-]+$/;
+const isFilePath = (s: string): boolean =>
+  FILE_PATH_CHARS_RE.test(s) &&
+  (s.includes("/") ? /\.[A-Za-z][A-Za-z0-9]*$/.test(s) : KNOWN_FILE_EXT_RE.test(s));
+/** A directory path (one or more `/`-separated segments, no file extension in
+ *  any segment after the first). */
+const DIR_PATH_RE = /^[A-Za-z0-9_@.-]+(?:\/[A-Za-z0-9_@-]+)+\/?$/;
+const IDENTIFIER_RE = /^[A-Za-z_$][A-Za-z0-9_$]*$/;
+/** Plural nouns that name callables; a collection of them is a `_NAMES` set. */
+const CALLABLE_PLURAL_RE = /_(CALLEES|CALLS|METHODS|HANDLERS|FNS|FUNCTIONS)$/;
 
 /** Every .mjs module under `root/script/`, in deterministic order. */
 const scriptModules = (root: string): string[] => {
@@ -188,6 +217,88 @@ const kindOf = (text: string): ConstKind => {
   return "other";
 };
 
+/** The string-literal elements of a pure string array/Set initializer, or null
+ *  when the initializer is not exactly a list of string literals (identifiers,
+ *  numbers, objects or template literals make it a non-collection for the
+ *  element-type naming rules). */
+const stringElements = (init: string): string[] | null => {
+  const open = init.indexOf("[");
+  if (open < 0) return null;
+  const close = init.lastIndexOf("]");
+  if (close <= open) return null;
+  const body = init.slice(open + 1, close);
+  const strings: string[] = [];
+  const rest = body.replace(/(["'])((?:\\.|(?!\1).)*)\1/g, (_m, _q, s: string) => {
+    strings.push(s);
+    return "";
+  });
+  // After removing every string literal only separators may remain: an
+  // identifier, a number, an object literal or a template literal disqualifies.
+  if (!/^[\s,]*$/.test(rest)) return null;
+  return strings;
+};
+
+/** `return <expr>` statements that belong to the function body itself (brace
+ *  depth 1); returns inside a nested callback/function body are not this
+ *  function's own result and are excluded. Strings and comments are skipped so
+ *  a brace or the word `return` inside them cannot shift the depth. */
+const topLevelReturns = (body: string): string[] => {
+  const out: string[] = [];
+  let depth = 0;
+  let i = 0;
+  while (i < body.length) {
+    const c = body[i];
+    if (c === '"' || c === "'" || c === "`") {
+      i += 1;
+      while (i < body.length) {
+        if (body[i] === "\\") {
+          i += 2;
+          continue;
+        }
+        if (body[i] === c) {
+          i += 1;
+          break;
+        }
+        i += 1;
+      }
+      continue;
+    }
+    if (c === "/" && body[i + 1] === "/") {
+      const nl = body.indexOf("\n", i);
+      i = nl < 0 ? body.length : nl + 1;
+      continue;
+    }
+    if (c === "/" && body[i + 1] === "*") {
+      const close = body.indexOf("*/", i + 2);
+      i = close < 0 ? body.length : close + 2;
+      continue;
+    }
+    if (c === "{") {
+      depth += 1;
+      i += 1;
+      continue;
+    }
+    if (c === "}") {
+      depth -= 1;
+      i += 1;
+      continue;
+    }
+    if (
+      depth === 1 &&
+      body.startsWith("return", i) &&
+      !/[\w$]/.test(body[i - 1] ?? "") &&
+      !/[\w$]/.test(body[i + 6] ?? "")
+    ) {
+      const m = /^[ \t]+([^;\n]+)/.exec(body.slice(i + 6));
+      if (m) out.push(m[1].trim());
+      i += 6;
+      continue;
+    }
+    i += 1;
+  }
+  return out;
+};
+
 /** The body of a function/arrow whose `{` opens at `(startLine, startCol)`,
  *  brace-balanced across lines. Returns "" when the body is an expression
  *  (no brace) or unclosed. */
@@ -311,6 +422,28 @@ export const scanScriptNaming = (root: string): string[] => {
           );
         }
       }
+      if (kind === "array" || kind === "set") {
+        const elements = stringElements(init);
+        if (elements && elements.length > 0) {
+          if (elements.every(isFilePath) && !/_FILES$/.test(name)) {
+            problems.push(
+              `${rel}:${i + 1}: file collection ${name} must end with _FILES`,
+            );
+          } else if (elements.every(s => DIR_PATH_RE.test(s)) && !/_DIRS$/.test(name)) {
+            problems.push(
+              `${rel}:${i + 1}: directory collection ${name} must end with _DIRS`,
+            );
+          } else if (
+            elements.every(s => IDENTIFIER_RE.test(s)) &&
+            CALLABLE_PLURAL_RE.test(name) &&
+            !/_NAMES$/.test(name)
+          ) {
+            problems.push(
+              `${rel}:${i + 1}: callable-name collection ${name} must end with _NAMES`,
+            );
+          }
+        }
+      }
     }
     for (let i = 0; i < lines.length; i += 1) {
       const decl = /^function\s+([A-Za-z_$][\w$]*)\s*\(/.exec(lines[i]);
@@ -345,6 +478,11 @@ export const scanScriptNaming = (root: string): string[] => {
       ) {
         problems.push(
           `${rel}:${i + 1}: boolean function ${name} must start with is/has/are/can`,
+        );
+      }
+      if (topLevelReturns(body).some(r => r === "null") && !/OrNull$/.test(name)) {
+        problems.push(
+          `${rel}:${i + 1}: function ${name} returns null; name it ${name}OrNull`,
         );
       }
     }
@@ -475,6 +613,84 @@ describe("script naming", () => {
     try {
       expect(scanScriptNaming(dir)).toEqual([
         "script/a.mjs:1: boolean function done must start with is/has/are/can",
+      ]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("RED: a function that returns null must end with OrNull", () => {
+    const dir = probeTree({
+      "script/a.mjs":
+        "const readThing = () => {\n  if (!x) return null;\n  return x;\n};\n",
+    });
+    try {
+      expect(scanScriptNaming(dir)).toEqual([
+        "script/a.mjs:1: function readThing returns null; name it readThingOrNull",
+      ]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("GREEN: an OrNull function and a non-null function are accepted", () => {
+    const dir = probeTree({
+      "script/a.mjs":
+        "const readThingOrNull = () => {\n  if (!x) return null;\n  return x;\n};\nconst readThing = () => x;\n",
+    });
+    try {
+      expect(scanScriptNaming(dir)).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("RED: a file collection without _FILES is reported", () => {
+    const dir = probeTree({
+      "script/a.mjs":
+        'const GATE_SCRIPTS = ["script/build/a.mjs", "script/build/b.mjs"];\n',
+    });
+    try {
+      expect(scanScriptNaming(dir)).toEqual([
+        "script/a.mjs:1: file collection GATE_SCRIPTS must end with _FILES",
+      ]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("GREEN: a _FILES collection and a non-path value list are accepted", () => {
+    const dir = probeTree({
+      "script/a.mjs":
+        'const GATE_SCRIPT_FILES = ["script/build/a.mjs"];\nconst POSITIONS = ["topleft", "topright"];\nconst TOOL_LIST = ["esbuild", "svgo"];\n',
+    });
+    try {
+      expect(scanScriptNaming(dir)).toEqual([]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("RED: a directory collection without _DIRS is reported", () => {
+    const dir = probeTree({
+      "script/a.mjs": 'const SOURCE_TREES = ["foliplus/js", "foliplus/css"];\n',
+    });
+    try {
+      expect(scanScriptNaming(dir)).toEqual([
+        "script/a.mjs:1: directory collection SOURCE_TREES must end with _DIRS",
+      ]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("RED: a callable-name collection without _NAMES is reported", () => {
+    const dir = probeTree({
+      "script/a.mjs": 'const ENTRY_ALLOWED_CALLEES = new Set(["isEntry", "runCli"]);\n',
+    });
+    try {
+      expect(scanScriptNaming(dir)).toEqual([
+        "script/a.mjs:1: callable-name collection ENTRY_ALLOWED_CALLEES must end with _NAMES",
       ]);
     } finally {
       rmSync(dir, { recursive: true, force: true });

@@ -14,12 +14,12 @@ import { PANEL_CLASS } from "#ui/className/panel.js";
 import { SLIDER_CLASS } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 
-describe("LayerUI filter panel", () => {
+describe("LayerUi filter panel", () => {
   let manager: LayerController;
 
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   const registerPoints = (id = "pnt", owner = makeOwner([10, 20, 30])) => {
     manager.registerLayer({
@@ -422,9 +422,9 @@ describe("LayerUI filter panel", () => {
 });
 
 // ── Result / Clear / keyboard / row state ──
-describe("LayerUI filter panel — result, Clear and row state", () => {
+describe("LayerUi filter panel — result, Clear and row state", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   const registerPoints = (id = "pnt", counts?: { kept: number; total: number }) => {
     const values = [10, 20, 30];

@@ -28,7 +28,7 @@ import { resolve } from "node:path";
  *  A missing manifest is not itself stale — a baseline capture from a bare
  *  checkout has no manifest at all — so the caller distinguishes "no manifest"
  *  (skip source-drift) from "manifest says stale" (fail/warn). */
-const readManifest = root => {
+const readManifestOrNull = root => {
   const path = resolve(root, "foliplus/dist", "manifest.json");
   if (!existsSync(path)) return null;
   try {
@@ -70,7 +70,7 @@ const baselineStaleProblems = (baseline, current, deps = {}) => {
   // recomputed hash) rather than re-deriving it; a manifest with no sourceHash
   // comes from an older build script and is not a staleness signal.
   const manifest =
-    deps.manifest !== undefined ? deps.manifest : readManifest(deps.root);
+    deps.manifest !== undefined ? deps.manifest : readManifestOrNull(deps.root);
   if (manifest && typeof manifest === "object") {
     const tree = computeSourceHash(deps.root);
     if (manifest.sourceHash && manifest.sourceHash !== tree) {
@@ -88,4 +88,4 @@ const baselineStaleProblems = (baseline, current, deps = {}) => {
   return problems;
 };
 
-export { baselineStaleProblems, readManifest };
+export { baselineStaleProblems, readManifestOrNull };

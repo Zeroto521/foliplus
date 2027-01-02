@@ -37,7 +37,7 @@
  * getter returns null so the author's face stays in force — the next
  * scheduler tick rebuilds the cache.
  */
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import { pinStyleOnHighlight } from "./pin.js";
 import {
   type StyleCarrier,
@@ -101,7 +101,7 @@ type FlatScalar = {
   /** The style slot the flatScalar lands in (e.g. `fillOpacity`, `weight`). */
   key: string;
   /** The live reader for this face's flatScalar intent. */
-  read: (ui: LayerUI, layerId: string) => number | undefined;
+  read: (ui: LayerUi, layerId: string) => number | undefined;
 };
 
 /** The face-specific surface of the by-value mode. One declaration per style
@@ -119,9 +119,9 @@ type ValueFaceDecl = {
   /** The leaf walker reaching only the carrier leaves for this face. */
   walkLeaves: ValueLeafWalker;
   /** Whether the value mode is active for a layer (the face's mode check). */
-  isValueActive: (ui: LayerUI, layerId: string, value: ValueConfig) => boolean;
+  isValueActive: (ui: LayerUi, layerId: string, value: ValueConfig) => boolean;
   /** The live value config for this face (the pin's default live reader). */
-  readValueConfig: (ui: LayerUI, layerId: string) => ValueConfig | undefined;
+  readValueConfig: (ui: LayerUi, layerId: string) => ValueConfig | undefined;
   /** The diagnostic label for a ramp build failure (the face's prose). */
   logLabel: string;
 };
@@ -163,7 +163,7 @@ const forgetDegradedHint = (map: object, layerId: string): void => {
  *  The face-specific surface is the `decl`; the two optional readers default
  *  to the decl's own readers so a caller can drive the mode with a decl alone. */
 const paintByValue = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   value: ValueConfig,
   decl: ValueFaceDecl,

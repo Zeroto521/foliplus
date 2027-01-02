@@ -78,14 +78,14 @@ describe("bindOutsideCollapse", () => {
     const row = document.createElement("button");
     portalList.appendChild(row);
     document.body.appendChild(portalList);
-    const release = registerPortalRoot(portalList, container);
+    const dispose = registerPortalRoot(portalList, container);
     try {
       bindOutsideCollapse({ container });
       row.click();
       expect(container.classList.contains("foliplus-is-expanded")).toBe(true);
       expect(container.classList.contains("foliplus-is-collapsed")).toBe(false);
     } finally {
-      release();
+      dispose();
     }
     // Once released the same node is ordinary page furniture again.
     row.click();
@@ -114,8 +114,8 @@ describe("bindOutsideCollapse", () => {
 
   it("returns cleanup that removes the listener", () => {
     const container = makePanel();
-    const cleanup = bindOutsideCollapse({ container });
-    cleanup();
+    const dispose = bindOutsideCollapse({ container });
+    dispose();
     const outside = document.createElement("div");
     document.body.appendChild(outside);
     outside.click();
@@ -128,8 +128,8 @@ describe("bindOutsideCollapse", () => {
     const container = makePanel();
     const inside = document.createElement("div");
     container.appendChild(inside);
-    const cleanup = bindOutsideCollapse({ container });
-    cleanup();
+    const dispose = bindOutsideCollapse({ container });
+    dispose();
 
     inside.dispatchEvent(new MouseEvent("click", { bubbles: true }));
     const outside = document.createElement("div");
@@ -150,7 +150,7 @@ describe("bindOutsideCollapse", () => {
       ctrl.appendChild(content);
       const btn = document.createElement("button");
       content.appendChild(btn);
-      const cleanup = bindOutsideCollapse({ container: ctrl });
+      const dispose = bindOutsideCollapse({ container: ctrl });
 
       // LayerControl's fold click replaces the list, so the pressed button is
       // gone by the time the document-level handler runs.
@@ -162,7 +162,7 @@ describe("bindOutsideCollapse", () => {
       expect(ctrl.classList.contains("foliplus-is-expanded")).toBe(true);
       expect(ctrl.classList.contains("foliplus-is-collapsed")).toBe(false);
 
-      cleanup();
+      dispose();
       ctrl.remove();
     });
   });
@@ -172,7 +172,7 @@ describe("bindOutsideCollapse", () => {
       const ctrl = document.createElement("div");
       ctrl.className = "foliplus-panel foliplus-ctrl-fold foliplus-is-expanded";
       document.body.appendChild(ctrl);
-      const cleanup = bindOutsideCollapse({ container: ctrl });
+      const dispose = bindOutsideCollapse({ container: ctrl });
 
       const outside = document.createElement("div");
       document.body.appendChild(outside);
@@ -181,7 +181,7 @@ describe("bindOutsideCollapse", () => {
       expect(ctrl.classList.contains("foliplus-is-collapsed")).toBe(true);
       expect(ctrl.classList.contains("foliplus-is-expanded")).toBe(false);
 
-      cleanup();
+      dispose();
       ctrl.remove();
       outside.remove();
     });

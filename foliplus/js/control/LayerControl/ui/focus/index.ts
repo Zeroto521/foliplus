@@ -5,7 +5,7 @@
 // stays unchanged.
 import { announceCommits, applyProjectionAll } from "../apply.js";
 import { ROW_NOUN, type RowNoun } from "../rowNoun.js";
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import { closeOverlays } from "../teardown.js";
 import { showFocusDisabledHint } from "./hint.js";
 import { computeLayerBounds, drawFocusMask, drawFocusRect } from "./overlay.js";
@@ -30,7 +30,7 @@ const rowNoun = (
 ): RowNoun => (isGroupRow(layerInfo, layer) ? ROW_NOUN.GROUP : ROW_NOUN.LAYER);
 
 /** Toggle visibility of the currently focused layer. */
-const toggleFocusedLayer = (ui: LayerUI): void => {
+const toggleFocusedLayer = (ui: LayerUi): void => {
   // Through the shell instance, not an import of `listPanel/keyboard.js`:
   // `keyboard.js` imports this file (`../focus/index.js`) for the
   // focus-disabled hints, so a value import back would re-close that cycle.
@@ -64,7 +64,7 @@ const toggleFocusedLayer = (ui: LayerUI): void => {
  * 7. Auto-cancel on any subsequent map `moveend`/`zoomend` so the rect
  *    doesn't linger while the user navigates elsewhere.
  */
-const focusLayer = (ui: LayerUI, layerId: string) => {
+const focusLayer = (ui: LayerUi, layerId: string) => {
   // Guard: any component holding the map (measuring, exporting, searching,
   // locating) blocks focus. One guard at the entry covers all call sites
   // (double-click, overflow menu, Alt+Enter, Enter) so none of them leak.
@@ -212,14 +212,14 @@ const focusLayer = (ui: LayerUI, layerId: string) => {
 };
 
 /** Return true if a focus animation is currently active. */
-const isFocusing = (ui: LayerUI): boolean => {
+const isFocusing = (ui: LayerUi): boolean => {
   return (
     ui.focusController.focusRect != null || ui.focusController.focusingLayerId != null
   );
 };
 
 /** Cancel an in-flight focus: remove rect + mask + row highlight. */
-const cancelFocus = (ui: LayerUI): void => {
+const cancelFocus = (ui: LayerUi): void => {
   dismissFocus(ui);
   ui.c.map.foliplus!.hint.set(ui.config.name, "", ui.translate("focus_cancelled"), {
     duration: HINT_DURATION.SHORT,
@@ -227,7 +227,7 @@ const cancelFocus = (ui: LayerUI): void => {
 };
 
 /** Internal: tear down focus visuals + state (no hint). */
-const dismissFocus = (ui: LayerUI): void => {
+const dismissFocus = (ui: LayerUi): void => {
   // Release LayerControl's focus mode so other components' primary actions
   // (export, measure) are unblocked. `ensureModes` is idempotent per map but
   // has a first-call side effect — it installs the per-map `unload` cleanup
@@ -318,7 +318,7 @@ const dismissFocus = (ui: LayerUI): void => {
 };
 
 /** Register a one-shot moveend/zoomend handler that auto-cancels focus. */
-const registerAutoCancel = (ui: LayerUI, layerId: string): void => {
+const registerAutoCancel = (ui: LayerUi, layerId: string): void => {
   ui.focusController.focusingLayerId = layerId;
   const handler = () => {
     if (ui.focusController.focusingLayerId !== layerId) return;
@@ -344,7 +344,7 @@ const registerAutoCancel = (ui: LayerUI, layerId: string): void => {
 };
 
 /** Remove the map move/zoom auto-cancel handlers. */
-const clearAutoCancel = (ui: LayerUI): void => {
+const clearAutoCancel = (ui: LayerUi): void => {
   if (ui.focusController.onFocusMapMove) {
     ui.c.map.off("moveend", ui.focusController.onFocusMapMove);
     ui.c.map.off("zoomend", ui.focusController.onFocusMapMove);
@@ -354,7 +354,7 @@ const clearAutoCancel = (ui: LayerUI): void => {
 
 /** Highlight the layer row that is being focused (list → map linkage). */
 const highlightFocusedRow = (
-  ui: LayerUI,
+  ui: LayerUi,
   itemEl: HTMLElement | null,
   layerId: string,
 ): void => {
@@ -368,7 +368,7 @@ const highlightFocusedRow = (
  *  found from the owner (`focusingLayerId`), never by reading the class back
  *  out of the DOM — the projection is one-way, so a stale class on a row the
  *  owner no longer names is not a highlight. */
-const clearFocusedRowHighlight = (ui: LayerUI): void => {
+const clearFocusedRowHighlight = (ui: LayerUi): void => {
   const id = ui.focusController.focusingLayerId;
   if (id === null) return;
   const prev = ui.uiContainer?.querySelector(

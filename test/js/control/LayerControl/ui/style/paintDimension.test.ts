@@ -8,7 +8,7 @@
 // hooks, rebuild the detail on a mode switch — is what this locks.
 import { describe, expect, it, vi } from "vitest";
 import { DIM, STYLE_MODE, type StyleMode } from "#core/layer/index.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import {
   type PaintDimension,
   type PaintSubDimension,
@@ -19,11 +19,11 @@ import {
 } from "#control/LayerControl/ui/style/paintDimension.js";
 import type { StyleBag, StyleFace } from "#control/LayerControl/ui/style/styleBag.js";
 
-/** A minimal LayerUI duck — the engine only touches ui.c.map.getContainer()
+/** A minimal LayerUi duck — the engine only touches ui.c.map.getContainer()
  *  and ui.translate() for the row; the literal carries those two for real and the
  *  rest of the panel surface stays absent (the proxy's auto-stub would
  *  answer container reads with a bare vi.fn instead of the element). */
-const makeUI = (): LayerUI => {
+const makeUI = (): LayerUi => {
   const container = document.createElement("div");
   document.body.appendChild(container);
   return {
@@ -35,7 +35,7 @@ const makeUI = (): LayerUI => {
       },
     },
     translate: (key: string) => key,
-  } as LayerUI;
+  } as LayerUi;
 };
 
 /** A mock PaintDimension adapter — the engine's seam. */

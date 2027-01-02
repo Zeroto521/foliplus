@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
-  inlineSVGComputedStyles,
+  inlineSvgComputedStyles,
   isCorsBlocked,
   pooledEach,
 } from "#control/ExportControl/renderer/util.js";
@@ -87,7 +87,7 @@ describe("pooledEach", () => {
   });
 });
 
-describe("inlineSVGComputedStyles", () => {
+describe("inlineSvgComputedStyles", () => {
   const mount = (markup: string): { svg: SVGSVGElement; clone: SVGSVGElement } => {
     const host = document.createElement("div");
     host.innerHTML = markup;
@@ -111,7 +111,7 @@ describe("inlineSVGComputedStyles", () => {
     const { svg, clone } = mount(
       `<svg data-export-test xmlns="http://www.w3.org/2000/svg"><rect class="export-test-unfilled" width="10" height="10"/></svg>`,
     );
-    inlineSVGComputedStyles(svg, clone);
+    inlineSvgComputedStyles(svg, clone);
     const rect = clone.querySelector("rect") as SVGRectElement;
     expect(rect.style.fill).toBe("none");
     expect(rect.style.stroke).toBe("rgb(255, 0, 0)");
@@ -126,7 +126,7 @@ describe("inlineSVGComputedStyles", () => {
     const { svg, clone } = mount(
       `<svg data-export-test xmlns="http://www.w3.org/2000/svg"><circle r="5" fill="none" stroke="#00f"/></svg>`,
     );
-    inlineSVGComputedStyles(svg, clone);
+    inlineSvgComputedStyles(svg, clone);
     const circle = clone.querySelector("circle") as SVGCircleElement;
     expect(circle.getAttribute("fill")).toBe("none");
   });
@@ -138,7 +138,7 @@ describe("inlineSVGComputedStyles", () => {
     const { svg, clone } = mount(
       `<svg data-export-test xmlns="http://www.w3.org/2000/svg"><rect class="export-test-solid" width="10" height="10"/></svg>`,
     );
-    inlineSVGComputedStyles(svg, clone);
+    inlineSvgComputedStyles(svg, clone);
     const rect = clone.querySelector("rect") as SVGRectElement;
     expect(rect.style.stroke).toBe("none");
     expect(rect.style.fill).toBe("rgb(255, 0, 0)");
@@ -149,7 +149,7 @@ describe("inlineSVGComputedStyles", () => {
     const { svg, clone } = mount(
       `<svg data-export-test xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10" style="fill:#0f0;stroke:#000"/><path d="M0 0h4" style="fill:#000"/></svg>`,
     );
-    inlineSVGComputedStyles(svg, clone);
+    inlineSvgComputedStyles(svg, clone);
     const rect = clone.querySelector("rect") as SVGRectElement;
     const path = clone.querySelector("path") as SVGPathElement;
     expect(rect.style.fill).toBe("rgb(0, 255, 0)");
@@ -164,7 +164,7 @@ describe("inlineSVGComputedStyles", () => {
     const { svg, clone } = mount(
       `<svg data-export-test xmlns="http://www.w3.org/2000/svg"><rect width="10" height="10" style="display:none;fill:none"/><circle r="5" style="fill:#f00"/></svg>`,
     );
-    inlineSVGComputedStyles(svg, clone);
+    inlineSvgComputedStyles(svg, clone);
     expect(clone.querySelector("rect")).toBeNull();
     const circle = clone.querySelector("circle") as SVGCircleElement;
     expect(circle.style.fill).toBe("rgb(255, 0, 0)");

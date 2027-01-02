@@ -85,9 +85,9 @@ describe("LayerControl registerInteractions", () => {
 
   it("returns a cleanup function", () => {
     const ui = makeUI();
-    const cleanup = registerInteractions(ui);
-    expect(typeof cleanup).toBe("function");
-    cleanup();
+    const dispose = registerInteractions(ui);
+    expect(typeof dispose).toBe("function");
+    dispose();
   });
 
   it("is a no-op when the panel is gone — no document-level shortcuts", () => {
@@ -96,10 +96,10 @@ describe("LayerControl registerInteractions", () => {
     // shortcuts at all, so the registration never reaches the manager.
     const ui = makeUI();
     ui.uiContainer = null;
-    const cleanup = registerInteractions(ui);
-    expect(typeof cleanup).toBe("function");
+    const dispose = registerInteractions(ui);
+    expect(typeof dispose).toBe("function");
     expect(ensureInteraction).not.toHaveBeenCalled();
-    cleanup();
+    dispose();
   });
 
   it("registers all 7 keyboard shortcuts via InteractionManager", () => {
