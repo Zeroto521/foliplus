@@ -240,7 +240,7 @@ describe("LayerControl handleMoreClick", () => {
 
 // ===========================================================================
 describe("LayerControl handleMoreMenuClick", () => {
-  function buildMenu(disabled: boolean = false): {
+  function buildMenu(isDisabled: boolean = false): {
     ui: any;
     li: HTMLElement;
   } {
@@ -249,7 +249,7 @@ describe("LayerControl handleMoreMenuClick", () => {
     menu.className = "foliplus-layer-more-menu";
     const li = document.createElement("button");
     li.dataset.action = "focus-layer";
-    if (disabled) li.setAttribute("aria-disabled", "true");
+    if (isDisabled) li.setAttribute("aria-disabled", "true");
     menu.appendChild(li);
 
     openSurface(ui, {

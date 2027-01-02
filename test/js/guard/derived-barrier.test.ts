@@ -174,15 +174,15 @@ function barrierBodyRange(src: string): { start: number; end: number } | null {
   );
   if (startIdx < 0) return null;
   let depth = 0;
-  let opened = false;
+  let isOpened = false;
   for (let i = startIdx; i < lines.length; i++) {
     for (const ch of lines[i]) {
       if (ch === "{") {
         depth++;
-        opened = true;
+        isOpened = true;
       } else if (ch === "}") {
         depth--;
-        if (opened && depth === 0) return { start: startIdx + 1, end: i + 1 };
+        if (isOpened && depth === 0) return { start: startIdx + 1, end: i + 1 };
       }
     }
   }

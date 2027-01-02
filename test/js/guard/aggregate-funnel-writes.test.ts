@@ -147,7 +147,7 @@ interface Rule {
   key: string;
   file: string;
   funnels: string[];
-  versioned: boolean;
+  isVersioned: boolean;
   why: string;
 }
 // Key = "<owner>.<method>" or "raw:<literal>". One rule per write *channel*,
@@ -162,7 +162,7 @@ const RULES: Rule[] = [
       key: `intentStore.${method}`,
       file: "control/LayerControl/domain/intentWrite.ts",
       funnels: ["writeIntent"],
-      versioned: false,
+      isVersioned: false,
       why: "the one intent write entry dispatches this channel; the bump stays in the caller funnel",
     }),
   ),
@@ -170,35 +170,35 @@ const RULES: Rule[] = [
     key: "raw:INTENT.IS_VISIBLE",
     file: "control/LayerControl/ui/state.ts",
     funnels: ["setVisibleIntent"],
-    versioned: true,
+    isVersioned: true,
     why: "the visibility write enters writeIntent from here; this funnel owns the bump",
   },
   {
     key: "authorDefaults.set",
     file: "control/LayerControl/ui/index.ts",
     funnels: ["setAuthorVisible"],
-    versioned: true,
+    isVersioned: true,
     why: "author-default visible must bump",
   },
   {
     key: "raw:this.orderDocValue =",
     file: "control/LayerControl/controller.ts",
     funnels: ["setOrderDoc", "applyCommand"],
-    versioned: true,
+    isVersioned: true,
     why: "order doc writes happen only in the setOrderDoc storage port/applyCommand",
   },
   {
     key: "raw:listPanel.foldedRoles[",
     file: "control/LayerControl/domain/uiPreferenceWrite.ts",
     funnels: ["writeUiPreference"],
-    versioned: false,
+    isVersioned: false,
     why: "role folds stay version-free",
   },
   {
     key: "raw:listPanel.foldedFolders[",
     file: "control/LayerControl/domain/uiPreferenceWrite.ts",
     funnels: ["writeUiPreference"],
-    versioned: false,
+    isVersioned: false,
     why: "folder folds stay version-free",
   },
 ];
@@ -318,14 +318,14 @@ const violations = (sources: Record<string, string>): string[] => {
       // they cannot bump its version; the applyCommand commit bumps after the
       // view is recomputed.
       if (
-        rule.versioned &&
+        rule.isVersioned &&
         fn !== "init" &&
         fn !== "setOrderDoc" &&
         !body.includes("bumpPanelVersion(")
       ) {
         hits.push(`${rule.file}: funnel ${fn}() writes without bumpPanelVersion()`);
       }
-      if (!rule.versioned && body.includes("bumpPanelVersion(")) {
+      if (!rule.isVersioned && body.includes("bumpPanelVersion(")) {
         hits.push(`${rule.file}: unversioned funnel ${fn}() bumps panelVersion`);
       }
     }

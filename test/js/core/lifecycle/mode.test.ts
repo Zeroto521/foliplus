@@ -56,15 +56,15 @@ afterEach(() => {
  *  leaf is a genuine Path instance carrying the interactive flag the lock
  *  reads; its _path element mirrors the mounted state Leaflet would give it,
  *  and the group walk is the spied eachLayer reaching the real group. */
-const makeMapWithLeaf = (interactive = true) => {
+const makeMapWithLeaf = (isInteractive = true) => {
   const el = document.createElement("path");
-  if (interactive) el.classList.add("leaflet-interactive");
+  if (isInteractive) el.classList.add("leaflet-interactive");
   const leaf = new RealLeaflet.Polyline(
     [
       [0, 0],
       [1, 1],
     ],
-    { interactive },
+    { interactive: isInteractive },
   );
   const map = makeMap();
   const group = new RealLeaflet.LayerGroup([leaf]);

@@ -231,10 +231,10 @@ describe("ui/list syncRowOrder — incremental reorder", { timeout: 30_000 }, ()
 
   it("survives a subscriber that re-registers the same id mid-announcement", () => {
     const { manager, ui } = initFixture({ data: benchData(3, 2) });
-    let replaced = false;
+    let isReplaced = false;
     ui.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, payload => {
-      if (payload.id !== "overlay_1" || replaced) return;
-      replaced = true;
+      if (payload.id !== "overlay_1" || isReplaced) return;
+      isReplaced = true;
       manager.registerLayer({ id: "overlay_1", name: "Overlay 1 again" });
     });
 

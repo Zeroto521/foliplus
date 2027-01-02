@@ -56,7 +56,7 @@ export function makeRenderer(
         layerIds: string[];
         getLayerPanes: () => never[];
         getVisibility: () => {
-          visible: boolean;
+          isVisible: boolean;
           intentVisible: boolean;
           reason: null;
         };
@@ -91,7 +91,7 @@ export function makeRenderer(
         layerIds: [],
         getLayerPanes: () => [],
         getVisibility: () => ({
-          visible: true,
+          isVisible: true,
           intentVisible: true,
           reason: null,
         }),
@@ -259,8 +259,8 @@ export const withApi = (
   getLayerPanes,
   getVisibility: (id: string) => {
     const entry = layers.find(l => l.id === id);
-    const visible = entry?.isVisible ?? true;
-    return { isVisible: visible, intentVisible: visible, reason: null };
+    const isVisible = entry?.isVisible ?? true;
+    return { isVisible: isVisible, intentVisible: isVisible, reason: null };
   },
   getExportFacts: (id: string) => {
     const entry = layers.find(l => l.id === id);

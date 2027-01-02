@@ -278,19 +278,19 @@ describe("createLocationMarker", () => {
     // popup must stay closed and keep its loading placeholder.
     const openPopup = vi.fn().mockReturnThis();
     const setPopupContent = vi.fn();
-    let open = true;
+    let isOpen = true;
     const marker = {
       bindPopup: vi.fn().mockReturnThis(),
       openPopup,
       setPopupContent,
       getPopup: () => ({
         _closeButton: null,
-        isOpen: () => open,
+        isOpen: () => isOpen,
       }),
     };
     window.L.marker = vi.fn(() => marker);
     const deferred = new Promise<string>(resolve => {
-      open = false;
+      isOpen = false;
       setTimeout(() => resolve("Resolved Address"), 0);
     });
     reverse.mockReturnValue(deferred);
@@ -350,8 +350,8 @@ describe("createLocationMarker", () => {
         release = resolve;
       }),
     );
-    let live = true;
-    map.hasLayer = vi.fn(() => live);
+    let isLive = true;
+    map.hasLayer = vi.fn(() => isLive);
     return {
       marker,
       release: async (addr: string) => {
@@ -360,10 +360,10 @@ describe("createLocationMarker", () => {
         await Promise.resolve();
       },
       detach: () => {
-        live = false;
+        isLive = false;
       },
       attach: () => {
-        live = true;
+        isLive = true;
       },
     };
   };

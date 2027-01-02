@@ -64,17 +64,17 @@ const isCallTo = (node: ts.Node | undefined, name: string): boolean =>
 
 /** True when the subtree contains a call to trimDeclaredString. */
 const containsTrimCall = (root: ts.Node): boolean => {
-  let found = false;
+  let isFound = false;
   const visit = (node: ts.Node): void => {
-    if (found) return;
+    if (isFound) return;
     if (isCallTo(node, TRIM_FN)) {
-      found = true;
+      isFound = true;
       return;
     }
     node.forEachChild(visit);
   };
   visit(root);
-  return found;
+  return isFound;
 };
 
 /**
@@ -88,7 +88,7 @@ const declarationsInScope = (
   scope: ts.Node,
   name: string,
 ): ts.VariableDeclaration[] => {
-  const found: ts.VariableDeclaration[] = [];
+  const isFound: ts.VariableDeclaration[] = [];
   const collect = (node: ts.Node): void => {
     if (node !== scope && (ts.isBlock(node) || ts.isFunctionLike(node))) return;
     if (
@@ -96,7 +96,7 @@ const declarationsInScope = (
       ts.isIdentifier(node.name) &&
       node.name.text === name
     ) {
-      found.push(node);
+      isFound.push(node);
       return;
     }
     node.forEachChild(collect);
@@ -104,7 +104,7 @@ const declarationsInScope = (
   if (ts.isBlock(scope) || ts.isSourceFile(scope)) {
     for (const statement of scope.statements) collect(statement);
   }
-  return found;
+  return isFound;
 };
 
 /**

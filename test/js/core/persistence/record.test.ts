@@ -215,12 +215,12 @@ describe("record authority", () => {
     vi.useFakeTimers();
     try {
       const store = new Map<string, unknown>();
-      let accepting = false;
+      let isAccepting = false;
       const port = {
         read: (key: string): unknown =>
           store.has(key) ? structuredClone(store.get(key)) : null,
         write: (key: string, value: unknown): boolean => {
-          if (!accepting) return false;
+          if (!isAccepting) return false;
           store.set(key, structuredClone(value));
           return true;
         },
@@ -242,7 +242,7 @@ describe("record authority", () => {
       ).toBe(false);
       // `a`'s pre-transaction update is still the authority and still dirty.
       expect(handle.read()).toEqual({ version: 1, a: 1 });
-      accepting = true;
+      isAccepting = true;
       expect(handle.flush()).toBe(true);
       expect(store.get("probe")).toEqual({ version: 1, a: 1 });
     } finally {

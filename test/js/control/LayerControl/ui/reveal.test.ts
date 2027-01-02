@@ -7,8 +7,8 @@ import * as CONST from "#control/LayerControl/const.js";
 import { revealLayer } from "#control/LayerControl/ui/reveal.js";
 
 const maps: any[] = [];
-const fixture = (folded: boolean) => {
-  if (folded) seedControlFold({ overlay: true }, { "folder:overlay:roads": true });
+const fixture = (isFolded: boolean) => {
+  if (isFolded) seedControlFold({ overlay: true }, { "folder:overlay:roads": true });
   const result = initFixture({
     data: [
       {
@@ -19,7 +19,7 @@ const fixture = (folded: boolean) => {
         layer: polygonLayer(),
       },
     ],
-    seedOrderTree: folded
+    seedOrderTree: isFolded
       ? {
           blocks: { roads: { kind: "folder", key: "roads", name: "Roads" } },
           roles: {

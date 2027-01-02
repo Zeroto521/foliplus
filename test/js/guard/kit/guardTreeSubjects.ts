@@ -159,7 +159,7 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
   "body-mount-guard":
     "statically recognizable direct/optional/parent-prop document.body mounts carry a body-mount-exempt reason; variable aliases remain review-only",
   "bool-naming":
-    "boolean declaration names carry a boolean prefix: a bare adjective or participle bool (active, focused, destroyed) is renamed to isX/hasX/canX against a burn-down allowlist, with the control/ui/core-layer naming batches exempt until their own guards land",
+    "boolean declaration names carry a boolean prefix: a bare adjective or participle bool (active, focused, destroyed) is renamed to isX/hasX/canX in the whole production tree and in test/js, against exact burn-down allowlists (production: external Leaflet option; tests: production getter/record fields the shapes mirror)",
   "browser-snippet":
     "every browser probe is cited by a consumer and no two probes share a body",
   "config-contract-key":

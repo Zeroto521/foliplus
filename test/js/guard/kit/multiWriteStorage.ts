@@ -281,12 +281,12 @@ const scanFile = (file: string, source: string): StorageRecord[] => {
   };
 
   const visit = (node: ts.Node): void => {
-    let pushed = false;
+    let isPushed = false;
     if (isFunctionLike(node)) {
       // An unnamed scope is "(anonymous)" here; the funnel answer in `enclosing`
       // keeps climbing instead, which is why the shared step returns undefined.
       pushScope(immediateName(node, sf) ?? "(anonymous)");
-      pushed = true;
+      isPushed = true;
       const parameters = (node as ts.FunctionLikeDeclaration).parameters ?? [];
       for (const parameter of parameters) {
         if (!ts.isIdentifier(parameter.name)) continue;
@@ -301,7 +301,7 @@ const scanFile = (file: string, source: string): StorageRecord[] => {
     } else if (ts.isClassDeclaration(node) || ts.isClassExpression(node)) {
       classStack.push(node.name?.text ?? "(anonymous class)");
       pushScope();
-      pushed = true;
+      isPushed = true;
     } else if (
       ts.isBlock(node) ||
       ts.isModuleBlock(node) ||
@@ -312,7 +312,7 @@ const scanFile = (file: string, source: string): StorageRecord[] => {
       ts.isCatchClause(node)
     ) {
       pushScope();
-      pushed = true;
+      isPushed = true;
     }
     if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name)) {
       const fn = nearestFn();
@@ -326,7 +326,7 @@ const scanFile = (file: string, source: string): StorageRecord[] => {
     const write = writeTargetOf(node);
     if (write) record(write.target, write.productive, node);
     ts.forEachChild(node, visit);
-    if (pushed) {
+    if (isPushed) {
       if (ts.isClassDeclaration(node) || ts.isClassExpression(node)) classStack.pop();
       popScope();
     }

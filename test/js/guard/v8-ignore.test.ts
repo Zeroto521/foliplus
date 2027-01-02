@@ -39,16 +39,16 @@ export function isLabelMeaningful(line: string): boolean {
 /** Collect every ignore directive in one file. A directive is a
  *  `v8 ignore next` or `v8 ignore start` line; `v8 ignore stop` lines are
  *  closers, not directives, and are skipped. Returns { line, labeled, block }. */
-function collectDirectives(file: string): { line: number; labeled: boolean }[] {
+function collectDirectives(file: string): { line: number; isLabeled: boolean }[] {
   const lines = readFileSync(file, "utf-8").split(/\r?\n/);
-  const directives: { line: number; labeled: boolean }[] = [];
+  const directives: { line: number; isLabeled: boolean }[] = [];
   for (let i = 0; i < lines.length; i++) {
     if (/v8 ignore (next|start)/.test(lines[i])) {
       // Label must appear in the 2 lines above (not counting the ignore line
       // itself) and name a real reason (not a TODO/FIXME/XXX placeholder).
       const window = lines.slice(Math.max(0, i - 2), i);
-      const labeled = window.some(isLabelMeaningful);
-      directives.push({ line: i + 1, labeled });
+      const isLabeled = window.some(isLabelMeaningful);
+      directives.push({ line: i + 1, isLabeled });
     }
   }
   return directives;
@@ -56,7 +56,7 @@ function collectDirectives(file: string): { line: number; labeled: boolean }[] {
 
 describe("v8 ignore comments are labeled and bounded", () => {
   const files = [...walkFiles(JS_DIR, { skip: SKIP_DIR, extensions: [".ts"] })];
-  const perFile = new Map<string, { line: number; labeled: boolean }[]>();
+  const perFile = new Map<string, { line: number; isLabeled: boolean }[]>();
   let total = 0;
   for (const file of files) {
     const dirs = collectDirectives(file);
@@ -70,7 +70,7 @@ describe("v8 ignore comments are labeled and bounded", () => {
     const unlabeled: string[] = [];
     for (const [file, dirs] of perFile) {
       for (const d of dirs) {
-        if (!d.labeled) unlabeled.push(`${file}:${d.line}`);
+        if (!d.isLabeled) unlabeled.push(`${file}:${d.line}`);
       }
     }
     expect(unlabeled).toEqual([]);

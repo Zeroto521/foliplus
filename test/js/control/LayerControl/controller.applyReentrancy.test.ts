@@ -13,10 +13,10 @@ import type { LayerController } from "#control/LayerControl/controller.js";
 
 /** The event bus has on/off only: guard the handler so it runs once. */
 const once = (fn: () => void): (() => void) => {
-  let fired = false;
+  let isFired = false;
   return () => {
-    if (fired) return;
-    fired = true;
+    if (isFired) return;
+    isFired = true;
     fn();
   };
 };
@@ -136,13 +136,13 @@ describe("apply reentrancy", () => {
       "orderDoc",
     )!;
     let docReads = 0;
-    let armed = false;
+    let isArmed = false;
     Object.defineProperty(manager, "orderDoc", {
       configurable: true,
       get() {
-        if (armed) {
+        if (isArmed) {
           docReads += 1;
-          armed = false;
+          isArmed = false;
           throw new Error("queued boom");
         }
         return orderDocDesc.get!.call(this);
@@ -150,7 +150,7 @@ describe("apply reentrancy", () => {
     });
     let nested: CommandOutcome[] = [];
     const depths = observeHandlerDepth(manager, () => {
-      armed = true;
+      isArmed = true;
       nested = [
         manager.applyCommand({
           kind: COMMAND_TYPES.ABSENT,

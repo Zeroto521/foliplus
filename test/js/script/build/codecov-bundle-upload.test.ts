@@ -269,10 +269,10 @@ describe("runUpload", () => {
       env: {},
       event: null,
     })) as {
-      uploaded: boolean;
+      isUploaded: boolean;
       payload: { assets: unknown[] };
     };
-    expect(result.uploaded).toBe(false);
+    expect(result.isUploaded).toBe(false);
     expect(result.payload.assets).toHaveLength(1);
     expect(fetchImpl).not.toHaveBeenCalled();
     const written = JSON.parse(readFileSync(resolve(tmp, "payload.json"), "utf-8")) as {
@@ -294,7 +294,7 @@ describe("runUpload", () => {
       env: {},
       event: null,
     });
-    expect(result.uploaded).toBe(false);
+    expect(result.isUploaded).toBe(false);
     expect(fetchImpl).not.toHaveBeenCalled();
   });
 
@@ -350,11 +350,11 @@ describe("runUpload", () => {
       event: null,
       fetchImpl,
     })) as {
-      uploaded: boolean;
+      isUploaded: boolean;
       url?: string;
       payload: { assets: unknown[] };
     };
-    expect(result.uploaded).toBe(true);
+    expect(result.isUploaded).toBe(true);
     expect(result.url).toBe("https://signed");
     expect(fetchImpl).toHaveBeenCalledTimes(2);
   });

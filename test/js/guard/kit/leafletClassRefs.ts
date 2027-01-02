@@ -196,14 +196,14 @@ const collect = (sf: ts.SourceFile): AliasGraph => {
 /** Every local name that can hold a Leaflet geometry class, fixed point. */
 const taintedNames = (graph: AliasGraph): ReadonlyMap<string, string> => {
   const tainted = new Map(graph.seeds);
-  let changed = true;
-  while (changed) {
-    changed = false;
+  let isChanged = true;
+  while (isChanged) {
+    isChanged = false;
     for (const [target, source] of graph.edges) {
       const held = tainted.get(source);
       if (held !== undefined && !tainted.has(target)) {
         tainted.set(target, held);
-        changed = true;
+        isChanged = true;
       }
     }
     for (const [fn, value] of graph.returns) {
@@ -214,7 +214,7 @@ const taintedNames = (graph: AliasGraph): ReadonlyMap<string, string> => {
         direct ?? (ts.isIdentifier(inner) ? tainted.get(inner.text) : undefined);
       if (held !== undefined) {
         tainted.set(fn, held);
-        changed = true;
+        isChanged = true;
       }
     }
   }

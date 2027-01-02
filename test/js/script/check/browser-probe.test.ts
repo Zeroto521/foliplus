@@ -27,10 +27,10 @@ const roots: string[] = [];
 
 type FixtureOptions = {
   allReferenced?: boolean;
-  broken?: boolean;
-  dangling?: boolean;
+  hasBroken?: boolean;
+  hasDangling?: boolean;
 
-  nested?: boolean;
+  hasNested?: boolean;
   python?: boolean;
 };
 
@@ -39,10 +39,10 @@ const makeFixture = (options: FixtureOptions = {}): string => {
   roots.push(root);
   write(join(root, "test/js/browser/Alpha/one.js"), "() => 1;\n");
   write(join(root, "test/js/browser/Alpha/two.js"), "const x = 2;\n");
-  if (options.nested) {
+  if (options.hasNested) {
     write(join(root, "test/js/browser/root-level.js"), "() => 3;\n");
   }
-  if (options.broken) {
+  if (options.hasBroken) {
     write(join(root, "test/js/browser/Alpha/broken.js"), "const = ;\n");
   }
   if (options.python !== false) {
@@ -66,7 +66,7 @@ const makeFixture = (options: FixtureOptions = {}): string => {
         "Y = _js(name)",
       ].join("\n")}\n`,
     );
-    if (options.dangling) {
+    if (options.hasDangling) {
       write(
         join(root, "test/python/test_more.py"),
         `Z = _js(${String.fromCharCode(39)}Alpha/missing${String.fromCharCode(39)})\n`,
@@ -166,7 +166,7 @@ describe("buildReport — inline JS strings", () => {
 
 describe("buildReport — inventory", () => {
   it("counts probes, orphans, dangling references and indirect calls", () => {
-    const report = buildReport(makeFixture({ dangling: true, nested: true }));
+    const report = buildReport(makeFixture({ hasDangling: true, hasNested: true }));
     expect(report.totals.probes).toBe(3);
     expect(report.totals.parsed).toBe(3);
     expect(report.totals.parseErrors).toBe(0);
@@ -183,7 +183,7 @@ describe("buildReport — inventory", () => {
   });
 
   it("flags a probe that no longer parses", () => {
-    const report = buildReport(makeFixture({ broken: true }));
+    const report = buildReport(makeFixture({ hasBroken: true }));
     expect(report.totals.parseErrors).toBe(1);
     expect(report.parseErrors).toEqual([
       { probe: "Alpha/broken", error: expect.stringContaining("Unexpected token") },
@@ -326,7 +326,7 @@ describe("renderers", () => {
 
 describe("main — CLI contract", () => {
   it("writes the JSON artifact and the job summary", () => {
-    const root = makeFixture({ dangling: true });
+    const root = makeFixture({ hasDangling: true });
     const summary = join(root, "summary.md");
     const code = main(
       ["--json", "out.json", "--github-summary"],
@@ -348,9 +348,9 @@ describe("main — CLI contract", () => {
   it("returns 1 under --strict only when the corpus has errors", () => {
     expect(main(["--strict"], {}, makeFixture())).toBe(0);
 
-    const broken = makeFixture({ broken: true });
-    expect(main(["--strict"], {}, broken)).toBe(1);
-    expect(main([], {}, broken)).toBe(0);
+    const hasBroken = makeFixture({ hasBroken: true });
+    expect(main(["--strict"], {}, hasBroken)).toBe(1);
+    expect(main([], {}, hasBroken)).toBe(0);
   });
 
   it("runs as a script against this checkout", () => {

@@ -314,7 +314,7 @@ describe("OverlayRegistry", () => {
       const fake = makeEntry({
         id: OVERLAY_IDS.LAYER_ATTRS,
         panels: () => [own],
-        open: false,
+        isOpen: false,
       });
       registry.register(fake.entry);
       press(child(own), "mousedown");

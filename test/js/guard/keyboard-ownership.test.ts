@@ -59,11 +59,11 @@ const OWNED_KEYS = new Set([
  *  Name-based on `key`, so a renamed event param is still caught. */
 function readsOwnedKey(fn: ts.Node): boolean {
   const keyNames = new Set(["key"]);
-  let found = false;
+  let isFound = false;
   const isOwnedLiteral = (n: ts.Expression): boolean =>
     ts.isStringLiteral(n) && OWNED_KEYS.has(n.text);
   const visit = (node: ts.Node): void => {
-    if (found) return;
+    if (isFound) return;
     if (ts.isParameter(node) && ts.isIdentifier(node.name)) {
       if (/^(event|ev|e|key|ke)$/.test(node.name.text)) keyNames.add(node.name.text);
     } else if (ts.isBinaryExpression(node)) {
@@ -81,7 +81,7 @@ function readsOwnedKey(fn: ts.Node): boolean {
           (readsKey(node.left) && isOwnedLiteral(node.right)) ||
           (readsKey(node.right) && isOwnedLiteral(node.left))
         ) {
-          found = true;
+          isFound = true;
           return;
         }
       }
@@ -93,7 +93,7 @@ function readsOwnedKey(fn: ts.Node): boolean {
       if (onKey) {
         for (const clause of node.caseBlock.clauses) {
           if (ts.isCaseClause(clause) && isOwnedLiteral(clause.expression)) {
-            found = true;
+            isFound = true;
             return;
           }
         }
@@ -105,13 +105,13 @@ function readsOwnedKey(fn: ts.Node): boolean {
       );
       if (allOwned && node.elements.length > 0) {
         keyNames.add("__owned_set__");
-        found = found || false; // presence alone is not a hit; see visit of parent
+        isFound = isFound || false; // presence alone is not a hit; see visit of parent
       }
     }
     ts.forEachChild(node, visit);
   };
   visit(fn);
-  return found;
+  return isFound;
 }
 
 /** The keydown callback: an inline function/arrow, or the name of a

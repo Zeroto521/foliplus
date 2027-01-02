@@ -68,15 +68,15 @@ const enclosingBlock = (code: string, line: number): string[] | null => {
   }
   if (start < 0) return null;
   let depth = 0;
-  let opened = false;
+  let isOpened = false;
   for (let i = start; i < lines.length; i++) {
     for (const ch of lines[i]) {
       if (ch === "{") {
         depth += 1;
-        opened = true;
+        isOpened = true;
       } else if (ch === "}") {
         depth -= 1;
-        if (opened && depth === 0) return lines.slice(start, i + 1);
+        if (isOpened && depth === 0) return lines.slice(start, i + 1);
       }
     }
   }

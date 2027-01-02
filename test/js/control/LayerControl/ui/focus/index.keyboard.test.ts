@@ -406,7 +406,7 @@ describe("LayerUI focus", () => {
       opts: {
         color?: boolean;
         type?: string;
-        checked?: boolean;
+        isChecked?: boolean;
         indeterminate?: boolean;
         layerId?: string;
       } = {},
@@ -414,10 +414,10 @@ describe("LayerUI focus", () => {
       const item = document.createElement("div");
       if (opts.color) item.dataset.layerType = ROLE.BASE;
       if (opts.type !== undefined) item.dataset.layerType = opts.type;
-      if (opts.checked !== undefined || opts.indeterminate !== undefined) {
+      if (opts.isChecked !== undefined || opts.indeterminate !== undefined) {
         const box = document.createElement("input");
         box.type = "checkbox";
-        if (opts.checked !== undefined) box.checked = opts.checked;
+        if (opts.isChecked !== undefined) box.checked = opts.isChecked;
         if (opts.indeterminate !== undefined) box.indeterminate = opts.indeterminate;
         item.appendChild(box);
       }
@@ -426,7 +426,7 @@ describe("LayerUI focus", () => {
     };
 
     it("returns undefined for a visible row, and for a row without a checkbox", () => {
-      expect(focusDisabledReason(ui, row({ checked: true }))).toBeUndefined();
+      expect(focusDisabledReason(ui, row({ isChecked: true }))).toBeUndefined();
       expect(focusDisabledReason(ui, row())).toBeUndefined();
     });
 
@@ -436,14 +436,14 @@ describe("LayerUI focus", () => {
     });
 
     it("returns 'hidden' for a hidden row", () => {
-      expect(focusDisabledReason(ui, row({ checked: false }))).toBe("hidden");
+      expect(focusDisabledReason(ui, row({ isChecked: false }))).toBe("hidden");
     });
 
     it("does not treat an indeterminate (partially visible) group row as hidden", () => {
       // A group row's checkbox is tri-state; only a fully unchecked row is
       // hidden, so a partially visible branch stays focusable.
       expect(
-        focusDisabledReason(ui, row({ checked: false, indeterminate: true })),
+        focusDisabledReason(ui, row({ isChecked: false, indeterminate: true })),
       ).toBeUndefined();
     });
 
@@ -452,21 +452,23 @@ describe("LayerUI focus", () => {
       // not the row is on. Consulted first (as they once were) they would let
       // an off basemap keep an enabled Style entry, so the unchecked check has
       // to come ahead of them.
-      expect(focusDisabledReason(ui, row({ type: ROLE.BASE, checked: false }))).toBe(
+      expect(focusDisabledReason(ui, row({ type: ROLE.BASE, isChecked: false }))).toBe(
         "hidden",
       );
-      expect(focusDisabledReason(ui, row({ color: true, checked: false }))).toBe(
+      expect(focusDisabledReason(ui, row({ color: true, isChecked: false }))).toBe(
         "hidden",
       );
       // A checked basemap keeps the basemap verdict: no extent to focus on.
-      expect(focusDisabledReason(ui, row({ type: ROLE.BASE, checked: true }))).toBe(
+      expect(focusDisabledReason(ui, row({ type: ROLE.BASE, isChecked: true }))).toBe(
         "base",
       );
-      expect(focusDisabledReason(ui, row({ color: true, checked: true }))).toBe("base");
+      expect(focusDisabledReason(ui, row({ color: true, isChecked: true }))).toBe(
+        "base",
+      );
     });
 
     it("returns 'no_bounds' when the surface reports capabilities.hasBounds false", () => {
-      const item = row({ checked: true, layerId: "nob" });
+      const item = row({ isChecked: true, layerId: "nob" });
       const layerInfo = { id: "nob" } as LayerRecord;
       vi.spyOn(ui.c.layerRegistry, "get").mockReturnValue(layerInfo);
       vi.spyOn(ui.c, "surfaceFor").mockReturnValue({
@@ -476,7 +478,7 @@ describe("LayerUI focus", () => {
     });
 
     it("returns undefined for a row whose surface has bounds", () => {
-      const item = row({ checked: true, layerId: "with" });
+      const item = row({ isChecked: true, layerId: "with" });
       const layerInfo = { id: "with" } as LayerRecord;
       vi.spyOn(ui.c.layerRegistry, "get").mockReturnValue(layerInfo);
       vi.spyOn(ui.c, "surfaceFor").mockReturnValue({
@@ -486,7 +488,7 @@ describe("LayerUI focus", () => {
     });
 
     it("returns undefined when no layer is registered (first post-attach pass)", () => {
-      const item = row({ checked: true, layerId: "unknown" });
+      const item = row({ isChecked: true, layerId: "unknown" });
       vi.spyOn(ui.c.layerRegistry, "get").mockReturnValue(undefined);
       expect(focusDisabledReason(ui, item)).toBeUndefined();
     });

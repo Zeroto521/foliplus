@@ -67,10 +67,10 @@ it("a reentrant correction never hands a later subscriber a stale intent", () =>
   const { ui, manager } = initFixture();
   const id = "overlay1";
 
-  let corrected = false;
+  let isCorrected = false;
   ui.events.on(EVENTS.LAYER_VISIBILITY_INTENT_CHANGED, payload => {
-    if (payload.id !== id || corrected) return;
-    corrected = true;
+    if (payload.id !== id || isCorrected) return;
+    isCorrected = true;
     manager.setVisible(id, true);
   });
   const received: boolean[] = [];
@@ -95,10 +95,10 @@ it("a reentrant flip inside the CHANGE callback announces the intent once", () =
   const { ui, manager } = initFixture();
   const id = "overlay1";
 
-  let corrected = false;
+  let isCorrected = false;
   ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload => {
-    if (payload.id !== id || corrected) return;
-    corrected = true;
+    if (payload.id !== id || isCorrected) return;
+    isCorrected = true;
     manager.setVisible(id, true);
   });
   const intents: boolean[] = [];
@@ -261,11 +261,11 @@ it("a CHANGE that retires its layer suppresses the intent half", () => {
   const changes: string[] = [];
   const intents: string[] = [];
   const memberships: string[] = [];
-  let retired = false;
+  let isRetired = false;
   ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload => {
     changes.push(payload.id);
-    if (payload.id === "overlay1" && !retired) {
-      retired = true;
+    if (payload.id === "overlay1" && !isRetired) {
+      isRetired = true;
       manager.unregisterLayer("overlay1");
     }
   });

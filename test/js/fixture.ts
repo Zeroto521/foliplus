@@ -380,7 +380,7 @@ export type LayerUIMock = Omit<LayerUI, "authorDefaults"> & {
   authorDefaults: Map<string, boolean>;
   getAuthorVisible: (id: string) => boolean | undefined;
   hasAuthorVisible: (id: string) => boolean;
-  setAuthorVisible: (id: string, visible: boolean) => void;
+  setAuthorVisible: (id: string, isVisible: boolean) => void;
   currentColor: string;
   manager: { foo: number };
   readonly m: { foo: number };
@@ -465,9 +465,9 @@ export function makeLayerUIMock(extra: Overrides = {}): LayerUIMock {
   });
   base.getAuthorVisible ??= (id: string) => base.authorDefaults.get(id);
   base.hasAuthorVisible ??= (id: string) => base.authorDefaults.has(id);
-  base.setAuthorVisible ??= (id: string, visible: boolean) => {
-    if (base.getAuthorVisible(id) === visible) return;
-    base.authorDefaults.set(id, visible);
+  base.setAuthorVisible ??= (id: string, isVisible: boolean) => {
+    if (base.getAuthorVisible(id) === isVisible) return;
+    base.authorDefaults.set(id, isVisible);
     base.bumpPanelVersion();
   };
   // `m` is a getter alias for `manager` on the real class.

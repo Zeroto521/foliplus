@@ -23,7 +23,7 @@ type ThrowSite = {
   readonly file: string;
   readonly line: number;
   readonly message: string;
-  readonly prefixed: boolean;
+  readonly isPrefixed: boolean;
 };
 
 /** Every class declared in one source, keyed by its name, with the expression
@@ -72,21 +72,21 @@ const customSuperPrefixed = (
 ): boolean => {
   if (!extendsError(name, classes)) return false;
   let result = false;
-  let done = false;
+  let isDone = false;
   const visit = (node: ts.Node): void => {
-    if (done) return;
+    if (isDone) return;
     if (ts.isClassDeclaration(node) && node.name?.text === name) {
       for (const member of node.members) {
         if (ts.isConstructorDeclaration(member) && member.body) {
           const scanSuper = (n: ts.Node): void => {
-            if (done) return;
+            if (isDone) return;
             if (
               ts.isCallExpression(n) &&
               (n.expression.kind === ts.SyntaxKind.SuperKeyword ||
                 (ts.isIdentifier(n.expression) && n.expression.text === "super"))
             ) {
               result = isPrefixed(n.arguments?.[0] ?? null);
-              done = true;
+              isDone = true;
               return;
             }
             ts.forEachChild(n, scanSuper);
@@ -97,7 +97,7 @@ const customSuperPrefixed = (
       }
       // No explicit constructor: the default passes the throw-site arguments
       // to super, so the throw site judges the message.
-      done = true;
+      isDone = true;
       return;
     }
     ts.forEachChild(node, visit);
@@ -147,14 +147,14 @@ const throwSites = (file: string, source: string): ThrowSite[] => {
         // A project-owned error subclass may build its message inside the
         // constructor (`super(log.msg(...))`), so the throw-site first argument
         // alone would mis-read a prefixed message as bare.
-        const prefixed =
+        const isPrefixedMessage =
           isPrefixed(message) ||
           (!ERROR_CONSTRUCTORS.has(ctor) && customSuperPrefixed(sf, ctor, classes));
         out.push({
           file,
           line: sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1,
           message: message?.getText(sf) ?? "<no message>",
-          prefixed,
+          isPrefixed: isPrefixedMessage,
         });
       }
     }
@@ -269,7 +269,7 @@ const prefixProblems = (
     }
   }
   for (const site of sites) {
-    if (site.prefixed) continue;
+    if (site.isPrefixed) continue;
     if (!allowed.has(keyOf(site))) {
       problems.push(
         `${keyOf(site)}: bare throw needs log.msg(...) or an allowlist reason: ${site.message}`,
@@ -277,7 +277,7 @@ const prefixProblems = (
     }
   }
   for (const entry of allowlist) {
-    if (!sites.some(site => keyOf(site) === keyOf(entry) && !site.prefixed)) {
+    if (!sites.some(site => keyOf(site) === keyOf(entry) && !site.isPrefixed)) {
       problems.push(
         `${keyOf(entry)}: stale allowlist entry - no bare throw at this line`,
       );
@@ -323,7 +323,7 @@ describe("throw prefix", () => {
       palette,
       "the PaletteConfigError subclass throw must be scanned",
     ).toBeDefined();
-    expect(palette?.prefixed).toBe(true);
+    expect(palette?.isPrefixed).toBe(true);
     const filterHost = sites.find(
       s => s.file === "foliplus/js/core/layer/runtime/filterStore.ts",
     );
@@ -331,7 +331,7 @@ describe("throw prefix", () => {
       filterHost,
       "the FilterHostFailure subclass throw must be scanned",
     ).toBeDefined();
-    expect(filterHost?.prefixed).toBe(true);
+    expect(filterHost?.isPrefixed).toBe(true);
   });
 
   it("turns RED on a bare throw", () => {

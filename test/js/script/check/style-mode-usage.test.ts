@@ -105,9 +105,9 @@ describe("style-mode-usage inventory", () => {
       "core/layer/intent.ts",
       "if (m === FILL_MODE.VALUE) {}\nconst f = (m: FillMode) => m;\n",
     );
-    const { failing } = asDouble<{ failing: boolean }>(migrationCheck(dir));
+    const { isFailing } = asDouble<{ isFailing: boolean }>(migrationCheck(dir));
     rmSync(dir, { recursive: true, force: true });
-    expect(failing).toBe(true);
+    expect(isFailing).toBe(true);
   });
 
   it("--check passes when no value/type FILL_MODE reference remains (comment-only tolerated)", () => {
@@ -115,9 +115,9 @@ describe("style-mode-usage inventory", () => {
       "core/layer/intent.ts",
       'const STYLE_MODE = { SOLID: "solid" };\n// FILL_MODE comment stays\n',
     );
-    const { failing } = asDouble<{ failing: boolean }>(migrationCheck(dir));
+    const { isFailing } = asDouble<{ isFailing: boolean }>(migrationCheck(dir));
     rmSync(dir, { recursive: true, force: true });
-    expect(failing).toBe(false);
+    expect(isFailing).toBe(false);
   });
 
   it("respects --root by scanning only the given tree", () => {
@@ -135,9 +135,9 @@ describe("legacy-alias guard (--check-legacy-alias)", () => {
       "foliplus/js/control/LayerControl/persistence/index.ts",
       "const m = data.fillStyleMode;\n",
     );
-    const { failing, sites } = legacyAliasCheck(dir);
+    const { isFailing, sites } = legacyAliasCheck(dir);
     rmSync(dir, { recursive: true, force: true });
-    expect(failing).toBe(false);
+    expect(isFailing).toBe(false);
     expect(sites).toHaveLength(0);
   });
 
@@ -147,9 +147,9 @@ describe("legacy-alias guard (--check-legacy-alias)", () => {
       "foliplus/js/control/LayerControl/persistence/index.ts",
       'const LEGACY_FILL_MODE_KEY = "fillMode";\nconst x = data.fillMode;\n',
     );
-    const { failing, sites } = legacyAliasCheck(dir);
+    const { isFailing, sites } = legacyAliasCheck(dir);
     rmSync(dir, { recursive: true, force: true });
-    expect(failing).toBe(true);
+    expect(isFailing).toBe(true);
     expect(sites.filter(s => s.fatal)).toHaveLength(2);
   });
 
@@ -158,9 +158,9 @@ describe("legacy-alias guard (--check-legacy-alias)", () => {
       "foliplus/js/control/LayerControl/persistence/index.ts",
       "// the old key was fillMode\nconst m = data.fillStyleMode;\n",
     );
-    const { failing, sites } = legacyAliasCheck(dir);
+    const { isFailing, sites } = legacyAliasCheck(dir);
     rmSync(dir, { recursive: true, force: true });
-    expect(failing).toBe(false);
+    expect(isFailing).toBe(false);
     expect(sites.some(s => !s.fatal && /fillMode/.test(s.text))).toBe(true);
   });
 
@@ -169,9 +169,9 @@ describe("legacy-alias guard (--check-legacy-alias)", () => {
       "foliplus/js/control/LayerControl/persistence/index.ts",
       "/**\n * the old fillMode key\n */\nconst m = data.fillStyleMode;\n",
     );
-    const { failing } = legacyAliasCheck(dir);
+    const { isFailing } = legacyAliasCheck(dir);
     rmSync(dir, { recursive: true, force: true });
-    expect(failing).toBe(false);
+    expect(isFailing).toBe(false);
   });
 
   it("fails on a bare 'fillMode' inside a string template in code", () => {
@@ -179,9 +179,9 @@ describe("legacy-alias guard (--check-legacy-alias)", () => {
       "foliplus/js/control/LayerControl/persistence/index.ts",
       "const key = `fillMode`;\n",
     );
-    const { failing } = legacyAliasCheck(dir);
+    const { isFailing } = legacyAliasCheck(dir);
     rmSync(dir, { recursive: true, force: true });
-    expect(failing).toBe(true);
+    expect(isFailing).toBe(true);
   });
 });
 
@@ -263,9 +263,9 @@ describe("style-mode-usage CLI dispatch and edge cases", () => {
       "foliplus/js/control/LayerControl/persistence/index.ts",
       "/* fillMode */\nconst m = data.fillStyleMode;\n",
     );
-    const { failing } = legacyAliasCheck(dir);
+    const { isFailing } = legacyAliasCheck(dir);
     rmSync(dir, { recursive: true, force: true });
-    expect(failing).toBe(false);
+    expect(isFailing).toBe(false);
   });
 });
 
@@ -301,9 +301,9 @@ describe("style-mode-usage remaining branch coverage", () => {
 
   it("check reports failing on a tree with a violation", () => {
     const dir = synth("core/layer/intent.ts", "const m = FILL_MODE.VALUE;");
-    const r = asDouble<{ failing: boolean }>(migrationCheck(dir));
+    const r = asDouble<{ isFailing: boolean }>(migrationCheck(dir));
     rmSync(dir, { recursive: true, force: true });
-    expect(r.failing).toBe(true);
+    expect(r.isFailing).toBe(true);
   });
 
   it("inventory sorts hits across files and keeps per-file order", () => {
@@ -323,9 +323,9 @@ describe("style-mode-usage remaining branch coverage", () => {
       "foliplus/js/control/LayerControl/persistence/index.ts":
         "const m = data.fillStyleMode; // note /* fillMode */ extra\n",
     });
-    const { failing } = legacyAliasCheck(dir);
+    const { isFailing } = legacyAliasCheck(dir);
     rmSync(dir, { recursive: true, force: true });
-    expect(failing).toBe(false);
+    expect(isFailing).toBe(false);
   });
 
   it("classifies a line with both a FILL_MODE constant and a FillMode type annotation as type", () => {
@@ -353,11 +353,11 @@ describe("style-mode-usage remaining branch coverage", () => {
       "core/layer/intent.ts": "const m: FillMode = FILL_MODE.VALUE;\n",
     });
     const r = asDouble<{
-      failing: boolean;
+      isFailing: boolean;
       perFace: Record<string, { value: number; type: number }>;
     }>(migrationCheck(dir));
     rmSync(dir, { recursive: true, force: true });
-    expect(r.failing).toBe(true);
+    expect(r.isFailing).toBe(true);
   });
 
   it("main --root consumes the following argument as the root", () => {

@@ -373,7 +373,7 @@ describe("fill row — original colors", () => {
       "LayerControl.style_fill_original_continuous",
     );
 
-    const fallback = initWithAuthorScale({ scale: null, distinct: 64, capped: true });
+    const fallback = initWithAuthorScale({ scale: null, distinct: 64, isCapped: true });
 
     expect(colorsBoxOf(blockOf(fallback.ui)).title).toBe(
       "LayerControl.style_fill_original_colors",
@@ -503,7 +503,7 @@ describe("fill row — original colors", () => {
 
       distinct: 20,
 
-      capped: true,
+      isCapped: true,
     });
 
     const second = initWithAuthorScale({
@@ -513,7 +513,7 @@ describe("fill row — original colors", () => {
 
       distinct: 20,
 
-      capped: true,
+      isCapped: true,
     });
 
     // The same color set paints the same bar on every render: the order is a
@@ -915,7 +915,7 @@ describe("fill row — original colors", () => {
 
       distinct: 0,
 
-      capped: false,
+      isCapped: false,
     });
 
     const row = blockOf(ui);

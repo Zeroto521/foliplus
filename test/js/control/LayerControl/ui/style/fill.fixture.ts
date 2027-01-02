@@ -300,7 +300,7 @@ export const initWithAuthorScale = ({
 
   distinct = stops.length,
 
-  capped = false,
+  isCapped = false,
 }: {
   stops?: readonly string[];
 
@@ -322,7 +322,7 @@ export const initWithAuthorScale = ({
 
   distinct?: number;
 
-  capped?: boolean;
+  isCapped?: boolean;
 } = {}) => {
   installLeafletGlobals();
 
@@ -352,7 +352,7 @@ export const initWithAuthorScale = ({
 
           stops: [...stops],
 
-          ...(capped ? { isCapped: true } : {}),
+          ...(isCapped ? { isCapped: true } : {}),
 
           ...(scale ? { scale } : {}),
         },
