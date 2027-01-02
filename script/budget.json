@@ -7,7 +7,7 @@
       "minHeadroomBytes": 1024,
       "caps": {
         "foliplus-LayerControl.min.js": 85000,
-        "foliplus-common.min.js": 85000,
+        "foliplus-common.min.js": 90000,
         "foliplus-MeasureControl.min.js": 50000,
         "foliplus-ExportControl.min.js": 40000,
         "foliplus-HeatmapControl.min.js": 30000,

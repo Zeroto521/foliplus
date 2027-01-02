@@ -1,5 +1,6 @@
 // test/js/control/LayerControl/ui/panelOpen — the panel's open intent round-tripped through the control record.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { flushLayerDoc } from "#core/layer/index.js";
 import { bindFoldOverlay, createPanelControl } from "#ui/index.js";
 import { ControlStatePersistence } from "#control/LayerControl/persistence/controlState.js";
 import { panelOpenOptions } from "#control/LayerControl/ui/panelOpen.js";
@@ -129,7 +130,7 @@ describe("LayerControl panel open intent", () => {
 
     panel.toggleBtn!.click();
     expect(isExpanded(panel)).toBe(true);
-    persistence.flushAll();
+    flushLayerDoc(window.map);
     expect(storedData().isPanelOpen).toBe(true);
 
     // A fresh process reads the record: the next mount comes back expanded.
@@ -147,7 +148,7 @@ describe("LayerControl panel open intent", () => {
 
     headerOf(panel).click();
     expect(isExpanded(panel)).toBe(false);
-    persistence.flushAll();
+    flushLayerDoc(window.map);
     expect(storedData().isPanelOpen).toBe(false);
     expect(isExpanded(mountPanel(new ControlStatePersistence()))).toBe(false);
   });
@@ -179,7 +180,7 @@ describe("LayerControl panel open intent", () => {
     const panel = mountPanel(persistence);
 
     panel.toggleBtn!.click();
-    persistence.flushAll();
+    flushLayerDoc(window.map);
 
     expect(storedData()).toMatchObject({
       foldedRoles: { overlay: true },
@@ -198,7 +199,7 @@ describe("LayerControl panel open intent", () => {
     // reach the intent record, not only the DOM class.
     document.body.click();
     expect(isExpanded(panel)).toBe(false);
-    persistence.flushAll();
+    flushLayerDoc(window.map);
     expect(storedData().isPanelOpen).toBe(false);
 
     // Next session: the stored intent says closed, so the panel must not
@@ -220,7 +221,7 @@ describe("LayerControl panel open intent", () => {
     // opens — same requirement: the close is an intent, not a bare class flip.
     expect(close()).toBe(true);
     expect(isExpanded(panel)).toBe(false);
-    persistence.flushAll();
+    flushLayerDoc(window.map);
     expect(storedData().isPanelOpen).toBe(false);
     expect(isExpanded(mountPanel(new ControlStatePersistence()))).toBe(false);
   });

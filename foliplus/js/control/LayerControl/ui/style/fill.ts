@@ -112,6 +112,7 @@ import {
 import * as CONST from "#control/LayerControl/const.js";
 import { readDeclaredBorder } from "#control/LayerControl/declared/index.js";
 import { intentKeysOf } from "#control/LayerControl/domain/dimensionVocabulary.js";
+import { CONTENT_CHANGE_KIND } from "#control/LayerControl/type.js";
 
 /** Whether the layer's surface can honestly carry a fill write.
  *  Pure capability check: `capabilities.fill === "native"`.
@@ -867,7 +868,7 @@ const FILL_DIMENSION = defineDimension<{
    *  joins one array and is automatically both gated and replayed. The gate
    *  answers before any scheduler box is allocated. */
   contentChange: {
-    kind: "frame",
+    kind: CONTENT_CHANGE_KIND.FRAME,
     face: FACE.FILL,
     when: (ui, layerId) =>
       FILL_INTENT_KEYS.some(key => getIntent(ui, layerId, key) !== undefined) ||

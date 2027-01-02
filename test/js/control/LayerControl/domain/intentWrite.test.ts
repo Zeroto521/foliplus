@@ -3,7 +3,10 @@
 import { asDouble } from "#test/fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import { INTENT, type LayerOverride } from "#core/layer/index.js";
-import { writeIntent } from "#control/LayerControl/domain/intentWrite.js";
+import {
+  INTENT_WRITE_KIND,
+  writeIntent,
+} from "#control/LayerControl/domain/intentWrite.js";
 import type { LayerIntentStore } from "#control/LayerControl/domain/layerIntentStore.js";
 
 const makeStore = () =>
@@ -20,6 +23,21 @@ const makeStore = () =>
   });
 
 describe("writeIntent", () => {
+  it("pins the kind table's keys and values", () => {
+    expect(INTENT_WRITE_KIND).toEqual({
+      SET_VALUE: "setValue",
+      SET: "set",
+      SET_RAW: "setRaw",
+      CLEAR: "clear",
+      CLEAR_VALUE: "clearValue",
+      DROP: "drop",
+      MARK: "mark",
+      UNMARK: "unmark",
+      HYDRATE: "hydrate",
+    });
+    expect(Object.keys(INTENT_WRITE_KIND)).toHaveLength(9);
+  });
+
   it("routes every kind to its own store mutator", () => {
     const store = makeStore();
     const key = INTENT.IS_VISIBLE;

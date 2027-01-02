@@ -206,6 +206,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "the six declared derived caches keep every write in its declared funnel and exactly one invalidation source; a terminal event channel keeps a consumer",
   "derived-field-write-points":
     "the LayerRecord filter/type mirrors are written only in their controller funnel functions",
+  "kind-dictionary-drift":
+    "the write-kind tables are pinned key-by-key, every union discriminant with a matching as const table derives from the table instead of a bare literal copy, and every main union discriminant is named kind",
   "multi-write-storage":
     "every persistent storage two functions can write is declared with one commit funnel, a revision gate or a precise exemption; a new second writer cannot go unaudited",
   "export-decoupling": "ExportControl must not reference LayerControl internals",

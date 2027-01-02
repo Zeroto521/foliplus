@@ -64,6 +64,13 @@ import { resolve } from "node:path";
 // (`bundle.fuse.caps`). Each value was `2 * measured` at the commit that set
 // it, rounded up to the nearest 5 KB. Raising one is a review event — the PR
 // should name the change that made the current value too tight.
+//
+// The common bundle cap was raised from 85,000 to 90,000 after the
+// kind-dictionary batch added the five shared tables (FILL_SCALE_KIND,
+// LAYER_MUTATION_KIND, PANE_RELEASE_KIND, VALIDATION_KIND, TIMER_KIND);
+// the previous cap had less than 1 KB of headroom and the growth is
+// deliberate, not an accidental inline. Measured 85,123 at that raise; every
+// run prints the current measured size and remaining headroom per artifact.
 const FUSE_CAPS = BUDGETS.bundle.fuse.caps;
 
 const renderTable = rows => {

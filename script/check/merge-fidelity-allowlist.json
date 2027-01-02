@@ -598,5 +598,15 @@
     "file": "script/README.md",
     "reason": "The merge commit 1c09fb737 resolved the conflict by taking main's perf-budget row, and Prettier then realigned the table (this branch renamed args.mjs to arg-parser.mjs in the same file). Follow-up commit 5fdbbcaf8 restored main's perf-budget row whitespace verbatim, so at head main's added line is present byte-for-byte and the only diff against main is this PR's arg-parser rename. The fidelity delta is a historical merge-commit whitespace artifact, not a reverted main hunk; the pin follows main's current blob so a later main hunk in this file resurfaces.",
     "mainBlob": "d39058598310c41b5c52ce5cbda8b9d6e1b17803"
+  },
+  {
+    "file": "test/js/guard/listener-guard.test.ts",
+    "reason": "Main #2699 shifted lifecycle.ts listener lines to 391.. and 962/967 when it added clearSurface. This PR removes the duplicate flush-control-state teardown step in the same file, so the merged lifecycle.ts has map.on at 961/966 and the listener-guard pins follow the merged file (the earlier lines and #2699's clearSurface are preserved verbatim). The two-pin difference is this PR's own line removal, not a reverted main change.",
+    "mainBlob": "6f0615fa30c6b369a5e9e73c325cdc645c39162f"
+  },
+  {
+    "file": "script/check/merge-fidelity-allowlist.json",
+    "reason": "Main #2699's allowlist is kept verbatim; this branch adds only its reviewed listener-guard entry above (the merged listener pins follow lifecycle.ts after this PR's own line removal). The merged allowlist is a strict superset of main's, so the fidelity delta is the reviewed new entry, not a reverted main hunk; the self pin follows main's current blob so a later main change resurfaces.",
+    "mainBlob": "6a8564b3b4de605bdfc3500be2f0806818f5f530"
   }
 ]
