@@ -192,7 +192,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/overlayPanel/menu.ts",
-    nearLine: 201,
+    nearLine: 204,
     lineAnchor: 'owner: "layer",',
     contextAnchor: 'const controller: PanelController = createPanel({ owner: "layer",',
     reason: 'createPanel owner:"layer" — UI panel owner tag',

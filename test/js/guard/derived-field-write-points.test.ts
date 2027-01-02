@@ -611,3 +611,173 @@ describe("apply domain registry", () => {
     expect(ui?.status).toBe("guarded");
   });
 });
+
+// ---------------------------------------------------------------------------
+// The write-kind discriminants: the two domain tables are the only source of
+// the strings. A call site that spells `kind: "drop"` again, or a union/case
+// that goes back to a literal, would be accepted by the type and silently
+// create a second copy of a value the table owns. The scan below is AST-based:
+// it reads the second argument of every writeIntent / writeUiPreference call
+// and the two definition files, so comments and code-looking strings never
+// count. A non-inline write (a variable object) or a missing `kind` is flagged
+// too: the guard expects the table member at the call site, not a copy.
+
+const WRITE_KIND_TABLES = {
+  writeIntent: "INTENT_WRITE_KIND",
+  writeUiPreference: "UI_PREFERENCE_WRITE_KIND",
+} as const;
+
+const WRITE_KIND_DEFINITIONS = [
+  "foliplus/js/control/LayerControl/domain/intentWrite.ts",
+  "foliplus/js/control/LayerControl/domain/uiPreferenceWrite.ts",
+] as const;
+
+interface WriteKindScan {
+  files: number;
+  calls: number;
+  problems: string[];
+}
+
+/** Every write call in one source, and the `kind` problems of each. */
+const scanWriteKindSource = (
+  rel: string,
+  source: string,
+): { calls: number; problems: string[] } => {
+  const sf = sourceFile(rel, source);
+  const problems: string[] = [];
+  let calls = 0;
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isCallExpression(node) &&
+      ts.isIdentifier(node.expression) &&
+      Object.prototype.hasOwnProperty.call(WRITE_KIND_TABLES, node.expression.text)
+    ) {
+      const write = node.expression.text as keyof typeof WRITE_KIND_TABLES;
+      calls += 1;
+      const table = WRITE_KIND_TABLES[write];
+      let kind = "";
+      const arg = node.arguments[1];
+      if (arg !== undefined && ts.isObjectLiteralExpression(arg)) {
+        for (const prop of arg.properties) {
+          if (
+            ts.isPropertyAssignment(prop) &&
+            ts.isIdentifier(prop.name) &&
+            prop.name.text === "kind"
+          ) {
+            kind = prop.initializer.getText(sf);
+          }
+        }
+      }
+      const { line } = sf.getLineAndCharacterOfPosition(node.getStart(sf));
+      if (!new RegExp(`^${table}\\.[A-Z][A-Z0-9_]*$`).test(kind)) {
+        problems.push(
+          `${rel}:${line + 1}: ${write} passes kind ${kind || "(missing)"} instead of a ${table} member`,
+        );
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return { calls, problems };
+};
+
+/** Every production write call and its kind problems. */
+const scanWriteKindCalls = (root: string): WriteKindScan => {
+  const scan: WriteKindScan = { files: 0, calls: 0, problems: [] };
+  for (const file of walkFiles(join(root, "foliplus/js"), { extensions: [".ts"] })) {
+    scan.files += 1;
+    const rel = relative(root, file).replace(/\\/g, "/");
+    const source = readFileSync(file, "utf8");
+    const found = scanWriteKindSource(rel, source);
+    scan.calls += found.calls;
+    scan.problems.push(...found.problems);
+  }
+  return scan;
+};
+
+/** Literal `kind` type members and literal `case` labels in one definition file. */
+const scanWriteKindDefinitionSource = (rel: string, source: string): string[] => {
+  const sf = sourceFile(rel, source);
+  const problems: string[] = [];
+  const visit = (node: ts.Node): void => {
+    if (
+      ts.isPropertySignature(node) &&
+      ts.isIdentifier(node.name) &&
+      node.name.text === "kind" &&
+      node.type !== undefined &&
+      ts.isLiteralTypeNode(node.type) &&
+      ts.isStringLiteral(node.type.literal)
+    ) {
+      const { line } = sf.getLineAndCharacterOfPosition(node.getStart(sf));
+      problems.push(
+        `${rel}:${line + 1}: kind is typed as the literal ${node.type.literal.text} instead of a table member`,
+      );
+    }
+    if (ts.isCaseClause(node) && ts.isStringLiteral(node.expression)) {
+      const { line } = sf.getLineAndCharacterOfPosition(node.getStart(sf));
+      problems.push(
+        `${rel}:${line + 1}: switch case uses the literal ${node.expression.text} instead of a table member`,
+      );
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sf);
+  return problems;
+};
+
+describe("write-kind discriminants", () => {
+  const scan = scanWriteKindCalls(REPO);
+
+  it("scans the production tree, not an empty walk", () => {
+    expect(scan.files).toBeGreaterThan(300);
+    expect(scan.calls).toBeGreaterThanOrEqual(18);
+    for (const write of Object.keys(WRITE_KIND_TABLES)) {
+      expect(
+        scanWriteKindSource("probe.ts", `const x = ${write}(store, { kind: "x" });`)
+          .calls,
+      ).toBe(1);
+    }
+  }, 60_000);
+
+  it("names every write kind through its table, never a literal", () => {
+    expect(scan.problems).toEqual([]);
+  });
+
+  it("keeps the domain definitions on table members", () => {
+    const problems = WRITE_KIND_DEFINITIONS.flatMap(rel =>
+      scanWriteKindDefinitionSource(rel, readFileSync(join(REPO, rel), "utf8")),
+    );
+    expect(problems).toEqual([]);
+  });
+
+  it("turns RED on a kind literal injected at a call site", () => {
+    const rel = "foliplus/js/control/LayerControl/ui/state.ts";
+    const source = readFileSync(join(REPO, rel), "utf8");
+    const injected = source.replace(
+      /kind: INTENT_WRITE_KIND\.HYDRATE/,
+      'kind: "hydrate"',
+    );
+    expect(injected).not.toBe(source);
+    expect(scanWriteKindSource(rel, injected).problems).not.toEqual([]);
+  });
+
+  it("turns RED on a literal case label or a literal kind type", () => {
+    const intentRel = "foliplus/js/control/LayerControl/domain/intentWrite.ts";
+    const intentSrc = readFileSync(join(REPO, intentRel), "utf8");
+    const injectedCase = intentSrc.replace(
+      /case INTENT_WRITE_KIND\.DROP:/,
+      'case "drop":',
+    );
+    expect(injectedCase).not.toBe(intentSrc);
+    expect(scanWriteKindDefinitionSource(intentRel, injectedCase)).not.toEqual([]);
+
+    const uiRel = "foliplus/js/control/LayerControl/domain/uiPreferenceWrite.ts";
+    const uiSrc = readFileSync(join(REPO, uiRel), "utf8");
+    const injectedKind = uiSrc.replace(
+      /readonly kind: typeof UI_PREFERENCE_WRITE_KIND\.FOLD;/,
+      'readonly kind: "fold";',
+    );
+    expect(injectedKind).not.toBe(uiSrc);
+    expect(scanWriteKindDefinitionSource(uiRel, injectedKind)).not.toEqual([]);
+  });
+});

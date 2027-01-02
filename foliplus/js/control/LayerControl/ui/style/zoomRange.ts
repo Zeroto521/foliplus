@@ -31,7 +31,10 @@ import * as coreLayer from "#core/layer/index.js";
 import { dom } from "#platform/dom.js";
 import { PANEL_CLASS, Slider, sliderOf } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { writeIntent } from "#control/LayerControl/domain/intentWrite.js";
+import {
+  INTENT_WRITE_KIND,
+  writeIntent,
+} from "#control/LayerControl/domain/intentWrite.js";
 
 /** Whether the layer's surface can honestly carry a zoom-range write.
  *  Pure capability check: capabilities.zoomRange !== "none".
@@ -206,7 +209,7 @@ const applyZoomRangeLive = (
   const layerInfo = ui.c.layerRegistry.get(layerId);
   if (!layerInfo) return;
   writeIntent(ui.intentStore, {
-    kind: "setValue",
+    kind: INTENT_WRITE_KIND.SET_VALUE,
     id: layerId,
     key: INTENT.ZOOM_RANGE,
     value: [min, max],

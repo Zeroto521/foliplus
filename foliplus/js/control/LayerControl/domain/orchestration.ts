@@ -12,7 +12,7 @@ import { readDeclaredOpacity } from "../declared/index.js";
 import type { LabelManager } from "../label/index.js";
 import type { LayerPersistence } from "../persistence/index.js";
 import { RAIL_PUSH } from "../ui/listPanel/railVocabulary.js";
-import { writeIntent } from "./intentWrite.js";
+import { INTENT_WRITE_KIND, writeIntent } from "./intentWrite.js";
 import type { LayerIntentStore } from "./layerIntentStore.js";
 import { containerFacePaints } from "./visibility.js";
 import { hasLabelField } from "#core/label/index.js";
@@ -570,10 +570,15 @@ class LayerOrchestration {
     // The order slot is the doc node (suppressed on delete, dropped on clear)
     // — the controller owns that and reports orderDropped itself; the old
     // savedOrder string[] prune is gone.
-    const intentDropped = writeIntent(this.intentStore, { kind: "drop", id }) === true;
+    const intentDropped =
+      writeIntent(this.intentStore, { kind: INTENT_WRITE_KIND.DROP, id }) === true;
     let nameCleared = false;
     if (opts.clearName && this.intentStore.get(id, INTENT.NAME) != null) {
-      writeIntent(this.intentStore, { kind: "clearValue", id, key: INTENT.NAME });
+      writeIntent(this.intentStore, {
+        kind: INTENT_WRITE_KIND.CLEAR_VALUE,
+        id,
+        key: INTENT.NAME,
+      });
       nameCleared = true;
     }
     return { intentDropped, nameCleared };
