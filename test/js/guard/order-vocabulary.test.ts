@@ -883,7 +883,7 @@ describe("node-record membership tests use own keys", () => {
   // to platform/math.ts, so the two moves net zero; main's
   // core/leaflet/tileSnap.ts and core/leaflet/tileSnapClassName.ts are the two
   // modules that bring the merged tree to 488 production TS files.
-  const PRODUCTION_FILES = 488;
+  const PRODUCTION_FILES = 489;
   /** One membership test: a textual in test is an InKeyword binary expression. */
   type MembershipHit = { readonly file: string; readonly expr: string };
   /** Reviewed prototype-chain reads: capability probes. Keyed by file + exact

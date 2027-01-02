@@ -164,7 +164,7 @@ const FILE_WHITELIST: readonly {
     file: "foliplus/js/control/LayerControl/ui/lifecycle.ts",
     line: 390,
     lines: [
-      390, 391, 392, 393, 394, 395, 396, 397, 398, 401, 414, 415, 431, 717, 961, 966,
+      390, 391, 392, 393, 394, 395, 396, 397, 398, 401, 414, 415, 431, 717, 960, 965,
     ],
     reason: "container/map listeners are unbound through this lifecycle",
   },
