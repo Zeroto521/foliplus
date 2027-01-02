@@ -4,11 +4,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { EVENTS } from "#core/event/index.js";
 import { FILTER_KIND, type LayerFilterModel } from "#core/layer/index.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 
 describe("cross-panel contract: external actions × open overlays", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   beforeEach(() => {
     ({ manager, ui } = initFixture({}));

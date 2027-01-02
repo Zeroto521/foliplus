@@ -164,7 +164,7 @@ const parseExportNames = exportList => {
 /** Resolve a relative specifier in an `export * from` clause to an existing
  *  source file. `./mod.js` may live on disk as `mod.ts`; a bare specifier
  *  (an alias such as `#platform/dom.js`) is left to esbuild and returns null. */
-const resolveModuleFile = (dir, spec) => {
+const resolveModuleFileOrNull = (dir, spec) => {
   if (!spec.startsWith(".")) return null;
   const base = resolve(dir, spec);
   const candidates = spec.endsWith(".js")
@@ -229,7 +229,7 @@ const collectExportSurface = (filePath, seen = new Set(), depth = 0) => {
   for (const m of source.matchAll(EXPORT_NAMED_FROM_RE)) {
     const parsed = parseExportNames(m[1]);
     for (const n of parsed.types) types.add(n);
-    const target = resolveModuleFile(dir, m[2]);
+    const target = resolveModuleFileOrNull(dir, m[2]);
     const surface = target
       ? collectExportSurface(target, new Set(seen), depth + 1)
       : null;
@@ -239,7 +239,7 @@ const collectExportSurface = (filePath, seen = new Set(), depth = 0) => {
     }
   }
   for (const m of source.matchAll(EXPORT_STAR_FROM_RE)) {
-    const target = resolveModuleFile(dir, m[1]);
+    const target = resolveModuleFileOrNull(dir, m[1]);
     if (!target) continue;
     const surface = collectExportSurface(target, new Set(seen), depth + 1);
     for (const n of surface.values) values.add(n);

@@ -53,7 +53,7 @@
 // guard test (registry.test.ts) locks the CURRENT slot shape, so a change
 // either completes the migration or stops bolting style slots onto a content
 // dimension by mistake.
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import { dimsInRole } from "./dimTable.js";
 import "./dimensionRegistration.js";
 import {
@@ -77,7 +77,7 @@ import type { LayerDimension } from "#control/LayerControl/type.js";
  *  miss; the cast states that contract instead of branching on a null mode no
  *  test can reach. */
 const gatedRows = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   keys: readonly string[],
 ): LayerDimension[] => {

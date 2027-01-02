@@ -21,7 +21,7 @@ import { DEFAULT_SCHEMES, METHOD } from "#core/value/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import type { LayerDimension } from "#control/LayerControl/type.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { INTENT, setIntent } from "#control/LayerControl/ui/intent.js";
 import { onLayerContentChanged } from "#control/LayerControl/ui/lifecycle.js";
 import {
@@ -54,9 +54,9 @@ vi.mock("#control/LayerControl/ui/listPanel/visibility.js", async importOriginal
   toggleAll: vi.fn(),
 }));
 
-describe("LayerUI lifecycle — defensive rails", () => {
+describe("LayerUi lifecycle — defensive rails", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
   let map: any;
 
   beforeEach(() => {
@@ -562,7 +562,7 @@ it("isLive tracks the attached panel", () => {
 
 describe("removal membership hint — the classify-degradation dedup drops its id", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
   let map: any;
 
   beforeEach(() => {
@@ -600,7 +600,7 @@ describe("removal membership hint — the classify-degradation dedup drops its i
     scheme: DEFAULT_SCHEMES[0],
   });
 
-  /** Take the hint channel back before painting. attachUI has already
+  /** Take the hint channel back before painting. attachUi has already
    *  swapped the fixture's `showHint` for the hint manager's own bound
    *  method, so counting hints needs the channel restored to a spy.
    */
@@ -666,7 +666,7 @@ describe("removal membership hint — the classify-degradation dedup drops its i
 
 describe("onLayerContentChanged — the registry replays", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
   let map: any;
 
   // One layer that qualifies for every replaying face: an areal setStyle
@@ -977,9 +977,9 @@ const BEFORE_NOTIFY = [
   "scheduleStyleDimApply(",
 ];
 
-describe("attachUI — the registry Escape subscription", () => {
+describe("attachUi — the registry Escape subscription", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
   let map: any;
 
   beforeEach(() => {

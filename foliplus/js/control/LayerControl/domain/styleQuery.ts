@@ -6,7 +6,7 @@
 // dimension value to LayerStyleSnapshot has one owner, not a parallel table;
 // the part owns no state and takes every controller dependency explicitly.
 import type { LabelManager } from "../label/index.js";
-import type { LayerUI } from "../ui/index.js";
+import type { LayerUi } from "../ui/index.js";
 import { DIM_ORDER, getDimension } from "../ui/style/registry.js";
 import {
   DIM,
@@ -32,7 +32,7 @@ type Mutable<T> = { -readonly [K in keyof T]: T[K] };
  *  Label is NOT in DIM_ORDER (it is the content dimension of the Label
  *  role, not a paint dimension of the layer role) — the caller adds it. */
 const getStyleSnapshot = (
-  ui: LayerUI,
+  ui: LayerUi,
   id: string,
   layerInfo: LayerRecord | undefined,
 ): Partial<LayerStyleSnapshot> => {
@@ -53,7 +53,7 @@ const getStyleSnapshot = (
 };
 
 interface StyleQueryDeps {
-  uiOf: () => LayerUI | null;
+  uiOf: () => LayerUi | null;
   registryOf: () => LayerRegistry;
   labelOf: () => LabelManager;
   warn: (message: string, ...args: unknown[]) => void;

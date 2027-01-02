@@ -103,7 +103,7 @@ const SVG_STYLE_PROPS = [
  *  An element whose own computed `display` is "none" is removed from the
  *  clone instead of styled: the clone goes through an <img>, which ignores
  *  inline display, so removal is the only reliable exclusion. */
-const inlineSVGComputedStyles = (svgEl: SVGElement, clone: SVGElement): void => {
+const inlineSvgComputedStyles = (svgEl: SVGElement, clone: SVGElement): void => {
   const originals = svgEl.querySelectorAll("*");
   const clones = clone.querySelectorAll("*");
   for (let i = 0; i < clones.length && i < originals.length; i++) {
@@ -147,6 +147,6 @@ export {
   pooledEach,
   effectiveOpacity,
   withAlpha,
-  inlineSVGComputedStyles,
+  inlineSvgComputedStyles,
   noteAssetFailure,
 };

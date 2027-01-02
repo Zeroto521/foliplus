@@ -10,15 +10,15 @@ import { SLIDER_CLASS, sliderOf } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import { applyProjection } from "#control/LayerControl/ui/apply.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import { renderDelegatedStylePanel } from "#control/LayerControl/ui/style/delegated.js";
 import { resetLayerOpacity } from "#control/LayerControl/ui/style/opacity.js";
 import { resetLayerZoomRange } from "#control/LayerControl/ui/style/zoomRange.js";
 
-describe("LayerUI style panel — zoom range", () => {
+describe("LayerUi style panel — zoom range", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
   let map: any;
 
   beforeEach(() => {

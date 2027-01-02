@@ -7,7 +7,7 @@
 // announcement is the core style funnel's: exactly one LAYER_STYLE_CHANGED when
 // at least one domain changed, none for an all-noop patch or a throw.
 import { STYLE_WRITE_STATUS } from "../type.js";
-import type { LayerUI } from "../ui/index.js";
+import type { LayerUi } from "../ui/index.js";
 import type { createBorderWritePart } from "./borderWrite.js";
 import type { createLabelWritePart } from "./labelWrite.js";
 import type { EventOrigin } from "#core/event/index.js";
@@ -23,7 +23,7 @@ import {
 import { asObject, isObjectLike } from "#platform/object.js";
 
 interface StyleWriteDeps {
-  uiOf: () => LayerUI | null;
+  uiOf: () => LayerUi | null;
   registryOf: () => LayerRegistry;
   labelWrite: ReturnType<typeof createLabelWritePart>;
   borderWrite: ReturnType<typeof createBorderWritePart>;

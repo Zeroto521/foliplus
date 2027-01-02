@@ -3,12 +3,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ensureModes } from "#core/lifecycle/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { getIntent } from "#control/LayerControl/ui/intent.js";
 
-describe("LayerUI rename", () => {
+describe("LayerUi rename", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
   let map: any;
 
   beforeEach(() => {
@@ -28,7 +28,7 @@ describe("LayerUI rename", () => {
     ui.listPanel.foldedRoles = {};
     ui.intentStore.seedValues("isVisible", {});
     // Folded-group state is persisted to localStorage, so a fold from one test
-    // would be re-read by the next test's LayerUI constructor and present as
+    // would be re-read by the next test's LayerUi constructor and present as
     // already-folded.
     window.localStorage.removeItem(CONST.STORAGE.KEY);
   });
@@ -472,7 +472,7 @@ describe("LayerUI rename", () => {
       ) as HTMLInputElement;
       input.value = "New Name";
 
-      // toggleFocusedLayer is a module function with no LayerUI face; the
+      // toggleFocusedLayer is a module function with no LayerUi face; the
       // checkbox assertion below is the observable proof that no toggle ran.
 
       input.dispatchEvent(

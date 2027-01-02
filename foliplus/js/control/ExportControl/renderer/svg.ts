@@ -1,14 +1,14 @@
 // control/ExportControl/renderer/svg — SVG pane rendering: serialise, inline computed props, load as an image
 // SVG pane rendering: serialise, inline computed props, load as an image,
 // and draw under the pane's effective opacity.
-// Moved from renderer.ts — renderPaneSVG.
+// Moved from renderer.ts — renderPaneSvg.
 import * as CONST from "../const.js";
 import type { RenderContext } from "../type.js";
 import { isExportExcluded, loadImage } from "../util.js";
-import { effectiveOpacity, inlineSVGComputedStyles, withAlpha } from "./util.js";
+import { effectiveOpacity, inlineSvgComputedStyles, withAlpha } from "./util.js";
 
 /** Render SVG content from a single pane. */
-const renderPaneSVG = async (
+const renderPaneSvg = async (
   container: HTMLElement,
   rc: RenderContext,
   pane: HTMLElement,
@@ -64,7 +64,7 @@ const renderPaneSVG = async (
       //    SKIP_EXPORT: different data source (getComputedStyle vs
       //    querySelectorAll) and different semantics (layout-driven hiding vs
       //    explicit opt-out).
-      inlineSVGComputedStyles(svgEl, clone);
+      inlineSvgComputedStyles(svgEl, clone);
 
       // Content a component opted out of — prune the clone, never the live
       // DOM, since the map still needs the preview while drawing continues.
@@ -103,4 +103,4 @@ const renderPaneSVG = async (
   }
 };
 
-export { renderPaneSVG };
+export { renderPaneSvg };

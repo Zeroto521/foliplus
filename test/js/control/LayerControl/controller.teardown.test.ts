@@ -392,11 +392,11 @@ describe("LayerController", () => {
     );
   });
 
-  it("attachUI delegates to the UI", () => {
-    manager.ui = makeDerivedUI({ attachUI: vi.fn() });
+  it("attachUi delegates to the UI", () => {
+    manager.ui = makeDerivedUI({ attachUi: vi.fn() });
     const div = document.createElement("div");
-    manager.attachUI(div);
-    expect(manager.ui!.attachUI).toHaveBeenCalledWith(div);
+    manager.attachUi(div);
+    expect(manager.ui!.attachUi).toHaveBeenCalledWith(div);
   });
 
   it("destroy cleans up the UI container and unbinds", () => {

@@ -63,7 +63,7 @@ function makeManager() {
   const map = makeMapMock();
   const manager = new ExportManager(map, makeProducer(map).producer);
   const toolBar = document.createElement("div");
-  manager.attachUI(asInvalidInput<HTMLElement>(null), toolBar);
+  manager.attachUi(asInvalidInput<HTMLElement>(null), toolBar);
   return manager;
 }
 
@@ -75,7 +75,7 @@ describe("ExportControl ui — extra hint and toolbar paths", () => {
   it("unlock toolbar buttons re-arm, and removeCropBox collapses the control", () => {
     const manager = makeManager();
     const ctrl = document.createElement("div");
-    manager.attachUI(ctrl, manager.exportToolBar!);
+    manager.attachUi(ctrl, manager.exportToolBar!);
     showCropBox(manager);
     // The crop box is the only consumer of the dot look: assert the built DOM
     // carries the shared dot tokens plus the local positioning hook.
@@ -112,7 +112,7 @@ describe("ExportControl ui — extra hint and toolbar paths", () => {
   it("locked toolbar export button starts the export", () => {
     const manager = makeManager();
     const ctrl = document.createElement("div");
-    manager.attachUI(ctrl, manager.exportToolBar!);
+    manager.attachUi(ctrl, manager.exportToolBar!);
     showCropBox(manager);
     manager.lockCropBox();
     // The locked toolbar's confirm action is `() => mgr.startExport()`; drive
@@ -528,7 +528,7 @@ describe("ExportControl ui — crop-state guards and locked map sync", () => {
     };
     const map = eventsMap();
     const manager = new ExportManager(map, makeProducer(map).producer);
-    manager.attachUI(asInvalidInput<HTMLElement>(null), document.createElement("div"));
+    manager.attachUi(asInvalidInput<HTMLElement>(null), document.createElement("div"));
     return { manager, map };
   };
 

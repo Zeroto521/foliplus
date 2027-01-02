@@ -117,7 +117,7 @@ describe("filterRuntime — host lifecycle", () => {
   it("invalidateContent drops the host memo and replays its committed filter", () => {
     const runtime = runtimeOf(makeMap());
     const host = makeHost();
-    const release = runtime.registerFilterHost(registration("L1", "generic", host));
+    const dispose = runtime.registerFilterHost(registration("L1", "generic", host));
     runtime.restore("L1", "generic", RANGE);
 
     runtime.invalidateContent("L1");
@@ -127,13 +127,13 @@ describe("filterRuntime — host lifecycle", () => {
     runtime.invalidateContent("");
     runtime.invalidateContent("ghost");
     expect(host.invalidate).toHaveBeenCalledTimes(1);
-    release();
+    dispose();
   });
 
   it("registers a host, reads a frozen pure-data model and disposer removes it", () => {
     const runtime = runtimeOf(makeMap());
     const host = makeHost();
-    const release = runtime.registerFilterHost(registration("L1", "generic", host));
+    const dispose = runtime.registerFilterHost(registration("L1", "generic", host));
     runtime.setFilterDeclaration("L1", "generic", RANGE);
 
     const slot = runtime.getFilterSlot("L1", "generic") as LayerFilterSlot;
@@ -160,8 +160,8 @@ describe("filterRuntime — host lifecycle", () => {
     expect(Object.isFrozen(model)).toBe(true);
     expect("onField" in model).toBe(false);
 
-    release();
-    release(); // idempotent
+    dispose();
+    dispose(); // idempotent
     expect(runtime.getFilterSlot("L1", "generic")).not.toBeNull(); // declaration still exists
     expect(runtime.getFilterModel("L1", "generic")).toBeNull();
   });
@@ -339,10 +339,10 @@ describe("filterRuntime — host lifecycle", () => {
     map.foliplus.onError = onError;
     const runtime = runtimeOf(map);
     for (const source of ["generic", "measure"]) {
-      const release = runtime.registerFilterHost(
+      const dispose = runtime.registerFilterHost(
         registration("L1", source, makeHost(), 1, false),
       );
-      release();
+      dispose();
     }
     // No third-party host took a reserved slot...
     expect(runtime.getFilterSlot("L1", "generic")).toBeNull();
@@ -418,7 +418,7 @@ describe("filterRuntime — host lifecycle", () => {
 
   it("clears a declaration with undefined and returns null when only a tombstone remains", () => {
     const runtime = runtimeOf(makeMap());
-    const release = runtime.registerFilterHost(registration("L1", "p", makeHost()));
+    const dispose = runtime.registerFilterHost(registration("L1", "p", makeHost()));
     runtime.setFilterDeclaration("L1", "p", RANGE);
     expect(runtime.getFilterSlot("L1", "p")?.declared).toBe(RANGE);
     runtime.setFilterDeclaration("L1", "p", undefined);
@@ -428,7 +428,7 @@ describe("filterRuntime — host lifecycle", () => {
     expect(cleared?.declared).toBeUndefined();
     expect(cleared?.intentOwned).toBe(false);
     expect(cleared?.value).toBeUndefined();
-    release();
+    dispose();
     expect(runtime.getFilterSlot("L1", "p")).toBeNull();
     // Declaration-only slot: set -> visible, undefined -> null, invalid -> ignored.
     const bare = runtimeOf(makeMap());

@@ -138,9 +138,9 @@ class TestExportControlRendering:
         translate(-50%, -50%) shifts the dot on hover.
         """
         css = read_css("foliplus/css/control/ExportControl.css")
-        assert "&:not(.foliplus-locked):is(:hover, :active)" in css
+        assert "&:not(.foliplus-is-locked):is(:hover, :active)" in css
         # Box press deepens the soft shadow only — no transform.
-        idx = css.find("&:not(.foliplus-locked):is(:hover, :active)")
+        idx = css.find("&:not(.foliplus-is-locked):is(:hover, :active)")
         assert idx != -1
         block = css[idx : css.index("}", idx) + 1]
         assert "scale(" not in block, block

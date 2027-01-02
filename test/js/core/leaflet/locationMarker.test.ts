@@ -344,18 +344,18 @@ describe("createLocationMarker", () => {
       getPopup: () => ({ _closeButton: null, isOpen: vi.fn(() => true) }),
     };
     window.L.marker = vi.fn(() => marker);
-    let release: (addr: string) => void = () => {};
+    let resolveAddress: (addr: string) => void = () => {};
     reverse.mockReturnValue(
       new Promise<string>(resolve => {
-        release = resolve;
+        resolveAddress = resolve;
       }),
     );
     let live = true;
     map.hasLayer = vi.fn(() => live);
     return {
       marker,
-      release: async (addr: string) => {
-        release(addr);
+      settleAddress: async (addr: string) => {
+        resolveAddress(addr);
         await Promise.resolve();
         await Promise.resolve();
       },
@@ -374,7 +374,7 @@ describe("createLocationMarker", () => {
     // that is not on the map has no owner left to repaint — the control was
     // destroyed (destroy() -> removeMarker()) or the pin was replaced — so the
     // address is dropped before it reaches onAddress.
-    const { marker, release, detach } = pendingAddress();
+    const { marker, settleAddress, detach } = pendingAddress();
     const onAddress = vi.fn();
 
     create(
@@ -395,7 +395,7 @@ describe("createLocationMarker", () => {
     );
 
     detach();
-    await release("Resolved Address");
+    await settleAddress("Resolved Address");
 
     expect(
       onAddress,
@@ -407,7 +407,7 @@ describe("createLocationMarker", () => {
   it("still repaints the popup while the pin is on the map", async () => {
     // The gate is liveness, not a blanket drop: a marker that is still on the
     // map must receive its resolved address.
-    const { marker, release } = pendingAddress();
+    const { marker, settleAddress } = pendingAddress();
     const onAddress = vi.fn();
 
     create(
@@ -427,7 +427,7 @@ describe("createLocationMarker", () => {
       false,
     );
 
-    await release("Resolved Address");
+    await settleAddress("Resolved Address");
 
     expect(onAddress).toHaveBeenCalledWith("Resolved Address");
     expect(marker.setPopupContent).toHaveBeenCalled();

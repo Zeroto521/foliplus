@@ -7,7 +7,7 @@ import { type LayerRecord, ROLE, normalizeFolderName } from "#core/layer/index.j
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import {
   applyVisibility,
   displayName,
@@ -25,7 +25,7 @@ describe("ui/list displayName", () => {
   it("resolves a registered/renamed id through the registry name", () => {
     const intentStore = new LayerIntentStore();
     intentStore.setValue("a", "name", "Renamed");
-    const ui = asDouble<LayerUI>({
+    const ui = asDouble<LayerUi>({
       intentStore,
       c: { layerRegistry: { get: () => ({ name: "Original" }) } },
       translate: (k: string) => k,
@@ -368,7 +368,7 @@ describe("ui/list row placement", () => {
         members: {},
       },
     };
-    const rowTokens = (ui: LayerUI): string[] =>
+    const rowTokens = (ui: LayerUi): string[] =>
       Array.from(attachedPanel(ui).children).map(el => {
         const folderKey = el.getAttribute(CONST.DATA.FOLDER_KEY);
         if (folderKey !== null) return `folder:${folderKey}`;
@@ -855,7 +855,7 @@ describe("late registration keeps the persisted folder placement", () => {
     { id: "B", name: "B", role: ROLE.OVERLAY, folder: "", layer: polygonLayer() },
   ];
 
-  const rowTokens = (ui: LayerUI): string[] =>
+  const rowTokens = (ui: LayerUi): string[] =>
     Array.from(attachedPanel(ui).children).map(el => {
       const key = el.getAttribute(CONST.DATA.FOLDER_KEY);
       if (key !== null) return `folder:${key}`;
@@ -997,7 +997,7 @@ describe("late registration keeps the persisted folder placement", () => {
 
 describe("clean-empty-folders button and role header order", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   beforeEach(() => {
     ({ manager, ui } = initFixture());
@@ -1102,7 +1102,7 @@ describe("role header identity key", () => {
   // that also carries it, and the role read off that element would be wrong or
   // missing. These guards lock the key the climb reads — and the climb itself.
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   beforeEach(() => {
     window.localStorage.clear();

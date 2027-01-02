@@ -17,7 +17,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ValueConfig } from "#core/layer/index.js";
 import { DEFAULT_SCHEMES, METHOD } from "#core/value/index.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { pinStyleOnHighlight } from "#control/LayerControl/ui/style/pin.js";
 import { FACE, walkStyleLeaves } from "#control/LayerControl/ui/style/styleBag.js";
 import {
@@ -67,7 +67,7 @@ const makeFeatureLayer = (features: Array<{ properties: Record<string, unknown> 
   };
 };
 
-const makeUI = (layer: unknown): LayerUI =>
+const makeUI = (layer: unknown): LayerUi =>
   makeDerivedUI({
     c: {
       layerRegistry: new Map([["demo1", { id: "demo1", layer }]]),

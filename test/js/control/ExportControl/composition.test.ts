@@ -10,7 +10,7 @@ import { ExportManager } from "#control/ExportControl/manager.js";
 // across three composed parts; the class body owns each name as a one-line
 // delegate, and no declare skeleton or prototype table may come back.
 const CLASS_METHODS = [
-  "attachUI",
+  "attachUi",
   "isExporting",
   "registerShortcuts",
   "setExportPhase",
@@ -19,7 +19,7 @@ const CLASS_METHODS = [
 const EXPORT_MANAGER_SURFACE = [
   "abortExport",
   "applyRect",
-  "attachUI",
+  "attachUi",
   "checkPixelLimit",
   "claimDownload",
   "defaultRect",

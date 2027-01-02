@@ -19,7 +19,7 @@ import {
   openSurface,
   registerSurfaceCloser,
 } from "../overlayPanel/openSurface.js";
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import { closeOverlays, subscribeLayerTearDown } from "../teardown.js";
 import { disposeBorderRow, resetLayerBorder } from "./border.js";
 import { renderDelegatedStylePanel } from "./delegated.js";
@@ -70,7 +70,7 @@ import {
 
 /** Build the style panel DOM for a layer. Returns null when the layer owns
  *  neither a capable Label dimension nor a capable Layer dimension. */
-const renderStylePanel = (ui: LayerUI, layerId: string): HTMLElement | null => {
+const renderStylePanel = (ui: LayerUi, layerId: string): HTMLElement | null => {
   // Third-party canvas layers (heatmap, measure) declare their own controls
   // via styleApply — render those instead of the label panel.
   if (styleCapability(ui, layerId).canDelegateStyle) {
@@ -136,7 +136,7 @@ const renderStylePanel = (ui: LayerUI, layerId: string): HTMLElement | null => {
 
 /** Bind the panel DOM shared by an open and an in-place refresh. */
 const bindStylePanel = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   panel: HTMLElement,
   controller: PanelController,
@@ -424,7 +424,7 @@ const bindStylePanel = (
  *  layer's own row — the same "drop below the trigger" rule the attributes
  *  panel uses — through the shared fixed-position pin, so it is not clipped by
  *  the row list's scroll box. */
-const openStylePanel = (ui: LayerUI, layerId: string): void => {
+const openStylePanel = (ui: LayerUi, layerId: string): void => {
   if (!layerId) return;
 
   // The row-lookup guard runs before teardown: an unknown id would clear
@@ -497,7 +497,7 @@ const openStylePanel = (ui: LayerUI, layerId: string): void => {
  *  The controller, overlay entry and pin stay; only the panel DOM and its row
  *  binders are replaced, preserving the scroll position.
  */
-const refreshStylePanel = (ui: LayerUI, layerId: string): void => {
+const refreshStylePanel = (ui: LayerUi, layerId: string): void => {
   const item = ui.uiContainer?.querySelector(
     `${CONST.SEL.LAYER_ITEM}[${CONST.DATA.LAYER_ID}="${CSS.escape(layerId)}"]`,
   ) as HTMLElement | null;
@@ -536,7 +536,7 @@ const refreshStylePanel = (ui: LayerUI, layerId: string): void => {
 };
 
 /** Close the style panel. setFocus = true returns focus to the layer row. */
-const closeStylePanel = (ui: LayerUI, setFocus: boolean): void => {
+const closeStylePanel = (ui: LayerUi, setFocus: boolean): void => {
   // A pending apply frame (any face — fill / stroke / size / label) must land
   // before the panel disappears: closing is a commit boundary, not a cancel
   // (reset cancels explicitly). One hook covers every face, scoped to this UI

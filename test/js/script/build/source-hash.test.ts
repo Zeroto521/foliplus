@@ -17,8 +17,8 @@ import { repoRoot } from "#script/build/build-path.mjs";
 import {
   BUILD_ENTRY,
   CONFIG_FILES,
-  GATE_SCRIPTS,
-  SOURCE_TREES,
+  GATE_SCRIPT_FILES,
+  SOURCE_DIRS,
   buildInputScripts,
   buildInputs,
   computeSourceHash,
@@ -448,7 +448,7 @@ describe("build inputs vs gate scripts", () => {
   it("derives every build input from the entry graph on the real repository", () => {
     const REPO = repoRoot(import.meta.url);
     const derived = buildInputs(REPO);
-    expect(derived).toEqual(expect.arrayContaining([...SOURCE_TREES, BUILD_ENTRY]));
+    expect(derived).toEqual(expect.arrayContaining([...SOURCE_DIRS, BUILD_ENTRY]));
     // The drift this replaced, pinned by name: the shared argv parser is
     // imported by the entry, so it must be an input without a hand entry.
     expect(derived).toContain("script/arg-parser.mjs");
@@ -467,7 +467,7 @@ describe("build inputs vs gate scripts", () => {
     const derived = buildInputScripts(REPO).filter(path =>
       path.startsWith("script/build/"),
     );
-    const gates = [...GATE_SCRIPTS].sort();
+    const gates = [...GATE_SCRIPT_FILES].sort();
 
     // Coverage both ways: a new script that is neither reachable nor listed
     // fails here instead of silently escaping the hash.
@@ -480,7 +480,7 @@ describe("build inputs vs gate scripts", () => {
 
   it("rejects a gate entry that no longer exists (stale allowlist)", () => {
     const REPO = repoRoot(import.meta.url);
-    for (const path of GATE_SCRIPTS) {
+    for (const path of GATE_SCRIPT_FILES) {
       expect(existsSync(resolve(REPO, path)), `${path} is listed but absent`).toBe(
         true,
       );

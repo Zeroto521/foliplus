@@ -34,7 +34,7 @@ const DEFAULT_MAIN = "origin/main";
 const git = (args, cwd) =>
   execFileSync("git", args, { cwd, encoding: "utf8", stdio: "pipe" });
 
-const tryGit = (args, cwd) => {
+const tryGitOrNull = (args, cwd) => {
   try {
     return git(args, cwd);
   } catch {
@@ -42,7 +42,7 @@ const tryGit = (args, cwd) => {
   }
 };
 
-const mergeTreeOf = (base, main, branch, repo) => {
+const mergeTreeOfOrNull = (base, main, branch, repo) => {
   const args = ["merge-tree", "--write-tree", `--merge-base=${base}`, main, branch];
   try {
     return git(args, repo).split("\n")[0].trim();
@@ -151,30 +151,34 @@ const isExcusedByPin = (allowlist, file, mainBlob) => {
 // Git emits NUL-delimited paths with -z, so spaces and Windows separators are
 // data rather than delimiters. Git itself always reports repository paths with
 // forward slashes; normalizeRepoPath also accepts allowlists authored with \.
-const filesChanged = (a, b, repo) => {
-  const out = tryGit(["diff", "--name-only", "-z", "--no-renames", a, b], repo);
+const filesChangedOrNull = (a, b, repo) => {
+  const out = tryGitOrNull(["diff", "--name-only", "-z", "--no-renames", a, b], repo);
   if (out === null) return null;
   return new Set(out.split("\0").filter(Boolean));
 };
 
 const diffSummary = (main, head, file, repo) =>
-  tryGit(["diff", "--numstat", "--no-renames", `${main}..${head}`, "--", file], repo);
+  tryGitOrNull(
+    ["diff", "--numstat", "--no-renames", `${main}..${head}`, "--", file],
+    repo,
+  );
 
-const fileContent = (rev, file, repo) => tryGit(["show", `${rev}:${file}`], repo) ?? "";
+const fileContent = (rev, file, repo) =>
+  tryGitOrNull(["show", `${rev}:${file}`], repo) ?? "";
 
 const blobId = (rev, file, repo) =>
-  tryGit(["rev-parse", "--verify", `${rev}:${file}`], repo)?.trim() ?? null;
+  tryGitOrNull(["rev-parse", "--verify", `${rev}:${file}`], repo)?.trim() ?? null;
 
 const parentsOf = (rev, repo) => {
-  const out = tryGit(["rev-list", "--parents", "-n", "1", rev], repo);
+  const out = tryGitOrNull(["rev-list", "--parents", "-n", "1", rev], repo);
   if (out === null) return [];
   return out.trim().split(/\s+/).slice(1);
 };
 
 const isAncestor = (ancestor, descendant, repo) =>
-  tryGit(["merge-base", "--is-ancestor", ancestor, descendant], repo) !== null;
+  tryGitOrNull(["merge-base", "--is-ancestor", ancestor, descendant], repo) !== null;
 
-const mergeBaseOf = (a, b, repo) => tryGit(["merge-base", a, b], repo);
+const mergeBaseOf = (a, b, repo) => tryGitOrNull(["merge-base", a, b], repo);
 
 const patchHunks = patch => {
   const hunks = [];
@@ -298,7 +302,7 @@ const patchPreservesMainOrNull = (patch, resultContent) => {
 };
 
 const mainPatch = (base, main, file, repo) =>
-  tryGit(
+  tryGitOrNull(
     ["diff", "--unified=0", "--no-color", "--no-ext-diff", base, main, "--", file],
     repo,
   );
@@ -326,7 +330,10 @@ const scanMergeReverts = ({
     return { error: `git merge-base failed for ${main}..${branch}` };
   }
   const baseRef = base || globalBase.trim();
-  const mergesText = tryGit(["rev-list", "--merges", `${baseRef}..${branch}`], repo);
+  const mergesText = tryGitOrNull(
+    ["rev-list", "--merges", `${baseRef}..${branch}`],
+    repo,
+  );
   if (mergesText === null) {
     return { error: `git rev-list --merges failed for ${baseRef}..${branch}` };
   }
@@ -381,7 +388,7 @@ const scanMergeReverts = ({
       };
     }
     const baseAtMerge = preMergeBase.trim();
-    const autoTree = mergeTreeOf(baseAtMerge, mainParent, branchParent, repo);
+    const autoTree = mergeTreeOfOrNull(baseAtMerge, mainParent, branchParent, repo);
     /* v8 ignore next 3 -- parent refs were resolved above; defensive git failure */
     if (autoTree === null) {
       return { error: `git merge-tree failed for parents of ${merge}` };
@@ -389,7 +396,7 @@ const scanMergeReverts = ({
     if (latestMainParent === null || isAncestor(latestMainParent, mainParent, repo)) {
       latestMainParent = mainParent;
     }
-    const changedBeforeMerge = filesChanged(baseAtMerge, mainParent, repo);
+    const changedBeforeMerge = filesChangedOrNull(baseAtMerge, mainParent, repo);
     /* v8 ignore next 5 -- valid parent refs make this diff failure unreachable */
     if (changedBeforeMerge === null) {
       return {
@@ -435,7 +442,7 @@ const scanMergeReverts = ({
   }
 
   if (latestMainParent === null) return { violations, hits };
-  const changedOnMain = filesChanged(latestMainParent, main, repo);
+  const changedOnMain = filesChangedOrNull(latestMainParent, main, repo);
   /* v8 ignore next 3 -- both refs were resolved; defensive git failure */
   if (changedOnMain === null) {
     return { error: `git diff --name-only failed for ${latestMainParent}..${main}` };
@@ -501,7 +508,7 @@ const allowlistAtRef = (ref, allowlistPath, repo) => {
     : path.resolve(repo, allowlistPath);
   const rel = path.relative(repo, resolved).split(path.sep).join("/");
   if (rel === "" || rel.startsWith("..")) return new Set();
-  const document = tryGit(["show", `${ref}:${rel}`], repo);
+  const document = tryGitOrNull(["show", `${ref}:${rel}`], repo);
   if (document === null) return new Set();
   const parsed = JSON.parse(document);
   if (!Array.isArray(parsed)) return new Set();
@@ -641,11 +648,11 @@ export {
   blobId,
   diffSummary,
   fileContent,
-  filesChanged,
+  filesChangedOrNull,
   findMergeReverts,
   loadAllowlistPins,
   main,
-  mergeTreeOf,
+  mergeTreeOfOrNull,
   normalizeRepoPath,
   parentsOf,
   parseMergeFidelityArgs,

@@ -8,7 +8,7 @@ import { resolve } from "node:path";
 import { expect, vi } from "vitest";
 import { dropdownOf } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import {
   FILL_DIMENSION,
   commitFillOpacity,
@@ -465,7 +465,7 @@ export const initWithRampedLayer = (values: number[] = [1, 5, 9]) => {
  *  rAF-coalesced, so a test that asserts the write must flush first. */
 
 export const commitNow = (
-  ui: LayerUI,
+  ui: LayerUi,
 
   layerId: string,
 
@@ -560,7 +560,7 @@ export const initWithValues = (values: number[] = [1, 5, 9]) => {
   return { manager, ui, layer };
 };
 
-export const openPanel = (ui: LayerUI): HTMLElement => {
+export const openPanel = (ui: LayerUi): HTMLElement => {
   const item = findItem(ui, "overlay1");
 
   ui.openStylePanel("overlay1");

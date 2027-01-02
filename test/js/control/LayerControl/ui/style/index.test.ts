@@ -12,16 +12,16 @@ import { NUMBER_FORMAT } from "#platform/format.js";
 import { registerPortalRoot } from "#platform/portalRoot.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import {
   closeStylePanel,
   invalidateFieldCache,
 } from "#control/LayerControl/ui/style/index.js";
 
-describe("LayerUI style panel", () => {
+describe("LayerUi style panel", () => {
   let manager: LayerController;
 
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   let map: any;
 
@@ -449,7 +449,7 @@ describe("LayerUI style panel", () => {
     // produce the dismissal this test asserts — only trigger ownership can.
     expect(panelOf(item)).toBe(panel);
     expect(panel.contains(foreign)).toBe(false);
-    const release = registerPortalRoot(foreign, foreignTrigger);
+    const dispose = registerPortalRoot(foreign, foreignTrigger);
 
     try {
       foreignRow.dispatchEvent(
@@ -458,7 +458,7 @@ describe("LayerUI style panel", () => {
 
       expect(panelOf(item)).toBeUndefined();
     } finally {
-      release();
+      dispose();
       foreign.remove();
       foreignTrigger.remove();
     }
@@ -481,7 +481,7 @@ describe("LayerUI style panel", () => {
     foreignRow.className = "foliplus-scheme-picker-item";
     foreign.appendChild(foreignRow);
     document.body.appendChild(foreign);
-    const release = registerPortalRoot(foreign, foreignTrigger);
+    const dispose = registerPortalRoot(foreign, foreignTrigger);
 
     try {
       // jsdom does not populate event.target on dispatch, so pin it directly.
@@ -491,7 +491,7 @@ describe("LayerUI style panel", () => {
 
       expect(panelOf(item)).toBeUndefined();
     } finally {
-      release();
+      dispose();
       foreign.remove();
       foreignTrigger.remove();
     }

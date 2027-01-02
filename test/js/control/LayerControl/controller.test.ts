@@ -21,7 +21,7 @@ import {
 import { withBringToFrontPatch } from "#control/LayerControl/bringToFrontGuard.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { saveState } from "#control/LayerControl/ui/state.js";
 
 // ===========================================================================
@@ -191,7 +191,7 @@ describe("LayerController", () => {
       syncToggleAll: vi.fn(),
       intentStore: makeStore(),
       saveState: () => saveState(m.ui!),
-    }) as LayerUI;
+    }) as LayerUi;
 
     expect(m.unregisterLayer("keepcfg")).toBe(true);
     expect(m.label.hasConfig("keepcfg")).toBe(true);
@@ -467,7 +467,7 @@ describe("LayerController", () => {
     expect(api.layerIds).toEqual(manager.layerIds);
     // LayerControl owns the generic host; release it so the probe can register.
     filterHostOf(manager).disposeHosts();
-    const release = api.registerFilterHost({
+    const dispose = api.registerFilterHost({
       layerId: id,
       source: "generic",
       contractVersion: 1,
@@ -478,9 +478,9 @@ describe("LayerController", () => {
         dimensions: () => [],
       },
     });
-    expect(typeof release).toBe("function");
-    release!();
-    release!();
+    expect(typeof dispose).toBe("function");
+    dispose!();
+    dispose!();
     api.setFilterDeclaration(id, "generic", undefined);
     expect(api.getFilterSlot(id, "generic")).toBeNull();
     expect(api.getFilterModel(id, "generic")).toBeNull();

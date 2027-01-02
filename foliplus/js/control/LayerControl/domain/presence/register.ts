@@ -41,7 +41,7 @@ import {
   type VisibilityCommitBatch,
   collectCommits,
 } from "#control/LayerControl/ui/apply.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 
 interface PresenceRegisterDeps {
   factory: LayerFactory;
@@ -49,7 +49,7 @@ interface PresenceRegisterDeps {
   translate: (key: string) => string;
   domain: LayerOrchestration;
   registryOf: () => LayerRegistry;
-  uiOf: () => LayerUI | null;
+  uiOf: () => LayerUi | null;
   mapOf: () => L.Map;
   uiContainerOf: () => HTMLElement | null;
   pendingRegistrationsOf: () => LayerRecord[];

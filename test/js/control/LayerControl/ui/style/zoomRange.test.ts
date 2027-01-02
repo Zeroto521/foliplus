@@ -16,7 +16,7 @@ import { SLIDER_CLASS, sliderOf } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
 import type { LayerPersistence } from "#control/LayerControl/persistence/index.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { setIntent } from "#control/LayerControl/ui/intent.js";
 import { projectLayer } from "#control/LayerControl/ui/projection.js";
 import {
@@ -33,7 +33,7 @@ const mockMap = {
   hasLayer: vi.fn(() => false),
 };
 
-const mockUI: LayerUI = makeDerivedUI({
+const mockUI: LayerUi = makeDerivedUI({
   c: {
     map: mockMap,
     layers: [],

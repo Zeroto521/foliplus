@@ -21,7 +21,7 @@ import {
   rowCells,
   shortSha,
   summarize,
-  toolVersion,
+  toolVersionOrNull,
 } from "#script/build/bundle-size-check.mjs";
 import { stripLeadingBlockComment } from "#script/build/bundle-size-lib.mjs";
 
@@ -916,18 +916,18 @@ describe("emit", () => {
   });
 });
 
-describe("toolVersion", () => {
+describe("toolVersionOrNull", () => {
   it("returns null for a package that is not installed at the root", () => {
     // `emit` records null for a tool the build no longer needs; the drift
     // warning reads "absent" for the same case.
-    expect(toolVersion(mkTmp(), "esbuild")).toBeNull();
+    expect(toolVersionOrNull(mkTmp(), "esbuild")).toBeNull();
   });
 
   it("returns null when the manifest has no version field", () => {
     const root = mkTmp();
     mkdirSync(join(root, "node_modules", "esbuild"), { recursive: true });
     writeFileSync(join(root, "node_modules", "esbuild", "package.json"), "{}", "utf-8");
-    expect(toolVersion(root, "esbuild")).toBeNull();
+    expect(toolVersionOrNull(root, "esbuild")).toBeNull();
   });
 
   it("reads the version from the manifest", () => {
@@ -938,7 +938,7 @@ describe("toolVersion", () => {
       JSON.stringify({ name: "esbuild", version: "0.24.2" }),
       "utf-8",
     );
-    expect(toolVersion(root, "esbuild")).toBe("0.24.2");
+    expect(toolVersionOrNull(root, "esbuild")).toBe("0.24.2");
   });
 });
 
@@ -1038,7 +1038,7 @@ describe("toolchain drift", () => {
 
   it("prints absent for a tool missing from the checkout", () => {
     // The drift line names the tool's current version — or "absent" when the
-    // checkout no longer has it installed. toolVersion reads ROOT's
+    // checkout no longer has it installed. toolVersionOrNull reads ROOT's
     // node_modules, so the failure is injected through JSON.parse: an esbuild
     // manifest that cannot be read resolves to null, which the drift line
     // renders as "absent" instead of → a version. The baseline file does not
@@ -1395,7 +1395,7 @@ describe("cli entry point", () => {
   // the unit tests cannot reach: the `if (isMain)` guard, the real dist scan, and
   // the missing-baseline path. `--root` is the only thing varied — it points at
   // a scratch tree that is a git checkout for the script but has no node_modules,
-  // so an unresolvable tool exercises the catch in `toolVersion`.
+  // so an unresolvable tool exercises the catch in `toolVersionOrNull`.
   const run = (root: string, ...argv: string[]) =>
     runProcess(root, ...(argv.length ? argv : ["--baseline=absent.json"]));
 
@@ -1533,15 +1533,15 @@ describe("cli entry point", () => {
   );
 
   it("treats an unreadable tool manifest as absent, not fatal", () => {
-    // `toolVersion` guards `JSON.parse`; the guard must not take the run down.
-    // A real malformed manifest cannot be produced here — `toolVersion` reads
+    // `toolVersionOrNull` guards `JSON.parse`; the guard must not take the run down.
+    // A real malformed manifest cannot be produced here — `toolVersionOrNull` reads
     // from the checkout's own node_modules — so the throw is injected.
     const parse = JSON.parse;
     JSON.parse = () => {
       throw new Error("bad json");
     };
     try {
-      expect(toolVersion(process.cwd(), "esbuild")).toBeNull();
+      expect(toolVersionOrNull(process.cwd(), "esbuild")).toBeNull();
     } finally {
       JSON.parse = parse;
     }

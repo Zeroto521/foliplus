@@ -2,7 +2,7 @@
 // LayerControl UI — Row projection: intent + derived state → the row's visual.
 //
 // The layer row used to be both painter and reconciler. This file takes the
-// painting half and makes it a projection, so `LayerUI` is left with painting
+// painting half and makes it a projection, so `LayerUi` is left with painting
 // only.
 //
 // Nothing here writes to the map, the registry, or the persisted record. The
@@ -17,7 +17,7 @@ import { setLabelTitle } from "../context.js";
 import { INTENT, getIntent } from "../intent.js";
 import { inZoomRange, intentVisibleOf, projectLayer } from "../projection.js";
 import { ROW_NOUN, withNoun } from "../rowNoun.js";
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import {
   type LayerRecord,
   ROLE,
@@ -132,7 +132,7 @@ const rowView = (cell: RowCell, labels: RowLabels): RowView => ({
  *  (re-registration, type refresh) can no longer resurrect the original
  *  third-party name over a rename.
  */
-const displayName = (ui: LayerUI, id: string): string => {
+const displayName = (ui: LayerUi, id: string): string => {
   return (
     (getIntent(ui, id, INTENT.NAME) as string | undefined) ??
     ui.c.layerRegistry.get(id)?.name ??
@@ -155,7 +155,7 @@ const displayName = (ui: LayerUI, id: string): string => {
  *  stamp the snapshot — the row is a projection, not a writer.
  */
 const rowType = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerInfo: LayerRecord,
   layer: L.Layer | null,
 ): { svg: string; key: string } => {
@@ -185,7 +185,7 @@ const rowType = (
   }
   if (layer) {
     const gtype = ui.c.surfaceFor(layerInfo).geometryType();
-    return { svg: Util.getTypeSVG(gtype), key: `type_${gtype}` };
+    return { svg: Util.getTypeSvg(gtype), key: `type_${gtype}` };
   }
   return { svg: SVGs.ICON_UNKNOWN, key: "type_unknown" };
 };
@@ -216,12 +216,12 @@ const roleCountText = (total: number, on: number): string =>
  *  unit noun differs, and it is the caller's key: a folder counts registered
  *  layers, a group counts its unregistered Leaflet sub-layers.
  *
- *  @param {LayerUI} ui - Layer UI (owns the translator).
+ *  @param {LayerUi} ui - Layer UI (owns the translator).
  *  @param {string} key - Locale key carrying the sentence.
  *  @param {number} on - Visible count.
  *  @param {number} total - Total count.
  *  @returns {string} The resolved tooltip. */
-const countTooltip = (ui: LayerUI, key: string, on: number, total: number): string =>
+const countTooltip = (ui: LayerUi, key: string, on: number, total: number): string =>
   ui.translate(key).replace("{on}", String(on)).replace("{total}", String(total));
 
 /**
@@ -230,7 +230,7 @@ const countTooltip = (ui: LayerUI, key: string, on: number, total: number): stri
  *  Everything the row shows is read here and nothing is written, so the row
  *  cannot read a stale decoration and looking at a layer cannot move the map.
  */
-const buildRowCell = (ui: LayerUI, layerInfo: LayerRecord): RowCell => {
+const buildRowCell = (ui: LayerUi, layerInfo: LayerRecord): RowCell => {
   const layer = ui.c.findLayer(layerInfo);
   const isChecked = intentVisibleOf(ui, layerInfo.id);
   const type = rowType(ui, layerInfo, layer);
@@ -324,7 +324,7 @@ const buildRowCell = (ui: LayerUI, layerInfo: LayerRecord): RowCell => {
  *  updates the rest rather than being skipped. An empty `typeSvg` leaves the
  *  icon column as it is — nothing to paint is not the same as a blank.
  */
-const applyRowView = (ui: LayerUI, item: HTMLElement, cell: RowCell): void => {
+const applyRowView = (ui: LayerUi, item: HTMLElement, cell: RowCell): void => {
   const view = rowView(cell, {
     select: ui.translate("select_tooltip"),
     deselect: ui.translate("deselect_tooltip"),

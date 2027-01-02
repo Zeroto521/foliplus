@@ -12,7 +12,7 @@ import {
   authorZoomBoundsForLayer,
   deleteApplied,
 } from "#control/LayerControl/ui/apply.js";
-import { LayerUI } from "#control/LayerControl/ui/index.js";
+import { LayerUi } from "#control/LayerControl/ui/index.js";
 import { setIntent } from "#control/LayerControl/ui/intent.js";
 
 // The carrier dispatcher is where the branches live: one write target per
@@ -32,10 +32,10 @@ describe("executor: carrier dispatch", () => {
   const boot = (layers: LayerSeed[]) => {
     const { container, map } = makeOffMapFixture();
     const manager = createController(map, layers);
-    manager.ui = new LayerUI(manager, TEST_ENV);
-    const ui = manager.ui as LayerUI;
+    manager.ui = new LayerUi(manager, TEST_ENV);
+    const ui = manager.ui as LayerUi;
     vi.useFakeTimers();
-    manager.attachUI(container);
+    manager.attachUi(container);
     vi.advanceTimersByTime(350);
     vi.useRealTimers();
     return { container, map, manager, ui };
@@ -929,7 +929,7 @@ describe("executor: carrier dispatch", () => {
     expect(map.removeLayer).toHaveBeenCalledWith(layer);
   });
 
-  it("the LayerUI delegates reach the same executor", () => {
+  it("the LayerUi delegates reach the same executor", () => {
     const { ui, map, manager } = boot([
       {
         id: "d",

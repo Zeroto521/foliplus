@@ -258,13 +258,13 @@ class TestExportCropBoxBrowser:
                 timeout=5000,
             )
             # Lock via confirm button
-            page.locator(".foliplus-tool-bar .foliplus-confirm").click()
+            page.locator(".foliplus-tool-bar .foliplus-export-confirm").click()
             page.wait_for_selector(
-                ".foliplus-export-box.foliplus-locked",
+                ".foliplus-export-box.foliplus-is-locked",
                 state="attached",
                 timeout=5000,
             )
-            assert page.locator(".foliplus-export-box.foliplus-locked").is_visible()
+            assert page.locator(".foliplus-export-box.foliplus-is-locked").is_visible()
 
     def test_arrow_keys_nudge_crop_box(self, browser, tmp_path):
         """Arrow keys nudge the unlocked crop box by NUDGE_STEP without panning."""
@@ -400,16 +400,18 @@ class TestExportCropBoxBrowser:
             )
 
             # Lock
-            page.locator(".foliplus-tool-bar .foliplus-confirm").click()
+            page.locator(".foliplus-tool-bar .foliplus-export-confirm").click()
             page.wait_for_selector(
-                ".foliplus-export-box.foliplus-locked", state="attached", timeout=5000
+                ".foliplus-export-box.foliplus-is-locked",
+                state="attached",
+                timeout=5000,
             )
-            assert page.locator(".foliplus-export-box.foliplus-locked").is_visible()
+            assert page.locator(".foliplus-export-box.foliplus-is-locked").is_visible()
 
             # Unlock (cancel resets to unlocked)
-            page.locator(".foliplus-tool-bar .foliplus-cancel").click()
+            page.locator(".foliplus-tool-bar .foliplus-export-cancel").click()
             page.wait_for_selector(
-                ".foliplus-export-box:not(.foliplus-locked)",
+                ".foliplus-export-box:not(.foliplus-is-locked)",
                 state="attached",
                 timeout=5000,
             )

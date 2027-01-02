@@ -427,68 +427,8 @@ const acronymCounts = (sources: ReadonlyMap<string, string>): Map<string, number
  *  reason naming the identifiers and the acronym run. A count that grows, a
  *  file that stops violating, or a file that disappears is RED, so the table
  *  can only shrink. Reasons are >= 20 characters (auditable). */
-const ACRONYM_BASELINE: Readonly<Record<string, { count: number; reason: string }>> = {
-  "foliplus/js/control/ExportControl/manager.ts": {
-    count: 1,
-    reason: "attachUI method: the UI acronym must be attachUi",
-  },
-  "foliplus/js/control/ExportControl/renderer/index.ts": {
-    count: 1,
-    reason: "renderPaneSVG method: the SVG acronym must be renderPaneSvg",
-  },
-  "foliplus/js/control/ExportControl/renderer/svg.ts": {
-    count: 1,
-    reason: "renderPaneSVG const: the SVG acronym must be renderPaneSvg",
-  },
-  "foliplus/js/control/ExportControl/renderer/util.ts": {
-    count: 1,
-    reason:
-      "inlineSVGComputedStyles const: the SVG acronym must be inlineSvgComputedStyles",
-  },
-  "foliplus/js/control/HeatmapControl/template.ts": {
-    count: 1,
-    reason: "panelContentHTML const: the HTML acronym must be panelContentHtml",
-  },
-  "foliplus/js/control/HeatmapControl/ui/type.ts": {
-    count: 1,
-    reason: "HeatmapControlUI interface: the UI acronym must be HeatmapControlUi",
-  },
-  "foliplus/js/control/LayerControl/controller.ts": {
-    count: 1,
-    reason: "attachUI method: the UI acronym must be attachUi",
-  },
-  "foliplus/js/control/LayerControl/domain/filterHost.ts": {
-    count: 1,
-    reason: "getUI property: the UI acronym must be getUi",
-  },
-  "foliplus/js/control/LayerControl/ui/index.ts": {
-    count: 2,
-    reason:
-      "LayerUI class + attachUI method: the UI acronym must be LayerUi / attachUi",
-  },
-  "foliplus/js/control/LayerControl/ui/lifecycle.ts": {
-    count: 2,
-    reason:
-      "attachUI const (line 135) + attachUI property (line 810): the UI acronym must be attachUi",
-  },
-  "foliplus/js/control/LayerControl/ui/surface.ts": {
-    count: 1,
-    reason: "LayerUI interface: the UI acronym must be LayerUi",
-  },
-  "foliplus/js/control/LayerControl/util.ts": {
-    count: 1,
-    reason: "getTypeSVG const: the SVG acronym must be getTypeSvg",
-  },
-  "foliplus/js/core/layer/query/type.ts": {
-    count: 1,
-    reason:
-      "LayerUIIntentCommand interface: the UI acronym must be LayerUiIntentCommand",
-  },
-  "foliplus/js/core/lifecycle/defineControl.ts": {
-    count: 1,
-    reason: "CONFIG parameter: the all-caps config shorthand must be config",
-  },
-};
+const ACRONYM_BASELINE: Readonly<Record<string, { count: number; reason: string }>> =
+  {};
 
 /** Reviewed module-level const object literals that stay camelCase: each is a
  *  singleton service object (the module's public service surface) whose methods
@@ -609,16 +549,15 @@ describe("naming convention", () => {
     expect(asConst.some(x => x.rule === "constUpper" && x.name === "foo")).toBe(true);
   });
 
-  it("keeps the acronym baseline exact, non-empty and non-stale", () => {
-    expect(Object.keys(ACRONYM_BASELINE).length).toBeGreaterThan(0);
+  it("keeps the acronym baseline empty (no debt) and non-stale", () => {
     const acronym = acronymCounts(sources);
-    for (const [file, row] of Object.entries(ACRONYM_BASELINE)) {
-      expect(
-        acronym.get(file),
-        `${file}: baseline entry must still violate (file or count drifted)`,
-      ).toBe(row.count);
-      expect(row.reason.trim().length).toBeGreaterThanOrEqual(20);
-    }
+    expect(
+      [...acronym].map(([file, count]) => `${file}:${count}`),
+      "acronym baseline must be empty: no production identifier may carry an acronym run",
+    ).toEqual(
+      Object.entries(ACRONYM_BASELINE).map(([file, row]) => `${file}:${row.count}`),
+    );
+    expect(Object.keys(ACRONYM_BASELINE).length).toBe(0);
   });
 
   it("RED: an acronym run in a declaration is reported", () => {
@@ -706,15 +645,18 @@ describe("naming convention", () => {
     expect(v).toEqual([]);
   });
 
-  it("RED: a baseline row whose count grows is a violation", () => {
-    const acronym = acronymCounts(sources);
-    const withGrowth = new Map(acronym);
-    const first = [...acronym.keys()][0];
-    if (first) withGrowth.set(first, (acronym.get(first) ?? 0) + 1);
-    const matches = [...withGrowth].map(([f, c]) => `${f}:${c}`);
+  it("RED: a new acronym violation does not match the empty baseline", () => {
+    // The baseline is empty, so the live scan of a probe tree that carries one
+    // acronym run must produce a non-empty count map that differs from the
+    // baseline (RED if the scan silently stopped reporting acronym runs).
+    const probe = new Map<string, string>([
+      ["probe.ts", "const renderPaneSVG = (): void => {};"],
+    ]);
+    const matches = [...acronymCounts(probe)].map(([f, c]) => `${f}:${c}`);
     const expected = Object.entries(ACRONYM_BASELINE).map(
       ([f, row]) => `${f}:${row.count}`,
     );
+    expect(matches).toEqual(["probe.ts:1"]);
     expect(matches).not.toEqual(expected);
   });
 });

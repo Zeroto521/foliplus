@@ -3,13 +3,13 @@
 // No state, no events, no manager calls. The rail positioning math that used
 // to live here moved into the slider primitive (LayerControl/slider.ts), which owns
 // the track's coordinate space.
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import { buttonRow, panelButton, sectionDivider } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 
 /** Reset footer — divider + button, same vocabulary for the label
  *  and the delegated panel. */
-const appendResetFooter = (ui: LayerUI, content: HTMLElement): void => {
+const appendResetFooter = (ui: LayerUi, content: HTMLElement): void => {
   content.append(
     sectionDivider(),
     buttonRow(

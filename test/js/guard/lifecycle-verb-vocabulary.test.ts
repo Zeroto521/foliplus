@@ -15,13 +15,17 @@
 //
 // The prefix scan above only sees verb+Upper names, so a bare `release` /
 // `teardown` / `cleanup` / `unmount` identifier slipped through for years. The
-// bare-synonym scan below closes that hole: an exact identifier is RED. The
-// allowlist is empty by contract - the legacy synonyms are gone, so a bare
-// token is always a violation, and the scan's `allowlist` parameter exists
-// only to inject RED cases in the guard's own tests.
+// bare-synonym scan below closes that hole: an exact identifier is RED in
+// production, tests and scripts. The allowlist is empty by contract - the
+// legacy synonyms are gone, so a bare token is always a violation, and the
+// scan's `allowlist` parameter exists only to inject RED cases in the guard's
+// own tests. One exact file exemption keeps the guard's own synonym tables
+// (this file) from convicting themselves.
 import { sourceFile } from "./kit/ast.js";
-import { productionSources } from "./kit/sourceScan.js";
+import { productionSources, walkFiles } from "./kit/sourceScan.js";
 import { codeOnly } from "./kit/vocabularyScan.js";
+import { existsSync, readFileSync } from "node:fs";
+import { relative, resolve } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
@@ -192,6 +196,14 @@ const BARE_SYNONYMS: ReadonlySet<string> = new Set([
  *  or short entry; production always scans with this empty default. */
 const BARE_SYNONYM_ALLOWLIST: Readonly<Record<string, string>> = {};
 
+/** The one file-level exemption: this guard's own LEGACY_SYNONYMS/BARE_SYNONYMS
+ *  tables and RED probes must name the banned tokens. Any other file carrying a
+ *  bare synonym is a violation. */
+const BARE_SYNONYM_FILE_EXEMPTIONS: Readonly<Record<string, string>> = {
+  "test/js/guard/lifecycle-verb-vocabulary.test.ts":
+    "the guard's own LEGACY_SYNONYMS/BARE_SYNONYMS tables and RED probes name the banned tokens",
+};
+
 interface BareSynonymHit {
   readonly file: string;
   readonly line: number;
@@ -258,6 +270,40 @@ const staleBareSynonymAllowlist = (
       problems.push(`${key}: allowlist entry is stale (the bare synonym is gone)`);
     }
     if (reason.trim().length < 20) problems.push(`${key}: reason is too short`);
+  }
+  return problems;
+};
+
+/** Every source in the test and script trees, minus the exact file exemptions:
+ *  the bare-synonym rule holds outside production too. */
+const extraTreeSources = (root: string): Map<string, string> => {
+  const out = new Map<string, string>();
+  for (const dir of ["test/js", "script"]) {
+    for (const abs of walkFiles(resolve(root, dir), {
+      extensions: [".ts", ".js", ".mjs"],
+    })) {
+      const rel = relative(root, abs).replaceAll("\\", "/");
+      if (rel in BARE_SYNONYM_FILE_EXEMPTIONS) continue;
+      out.set(rel, readFileSync(abs, "utf8"));
+    }
+  }
+  return out;
+};
+
+/** An exemption that no longer covers a real bare synonym, or whose reason is
+ *  too short, is RED: an exception must outlive its own need. */
+const staleBareSynonymFileExemptions = (root: string): string[] => {
+  const problems: string[] = [];
+  for (const [file, reason] of Object.entries(BARE_SYNONYM_FILE_EXEMPTIONS)) {
+    if (reason.trim().length < 20) problems.push(`${file}: reason is too short`);
+    const abs = resolve(root, file);
+    if (!existsSync(abs)) {
+      problems.push(`${file}: exemption file is gone`);
+      continue;
+    }
+    if (bareSynonymHits(file, readFileSync(abs, "utf8")).length === 0) {
+      problems.push(`${file}: exemption is stale (no bare synonym left)`);
+    }
   }
   return problems;
 };
@@ -500,6 +546,25 @@ describe("lifecycle verb vocabulary", () => {
   it("keeps no bare legacy synonym identifier in production", () => {
     expect(bareSynonymProblems(sources)).toEqual([]);
     expect(staleBareSynonymAllowlist(sources)).toEqual([]);
+  });
+
+  it("keeps no bare legacy synonym identifier in tests or scripts", () => {
+    const extra = extraTreeSources(ROOT);
+    // The walk sees the real test/script trees, not an empty set.
+    expect(extra.size).toBeGreaterThan(200);
+    expect(bareSynonymProblems(extra)).toEqual([]);
+    expect(staleBareSynonymFileExemptions(ROOT)).toEqual([]);
+  });
+
+  it("RED: a bare legacy synonym in a test or script file is reported", () => {
+    const extra = extraTreeSources(ROOT);
+    const injected = new Map(extra);
+    injected.set("test/js/fake.test.ts", "const release = vi.fn();\n");
+    injected.set("script/fake.mjs", "const cleanup = () => {};\n");
+    expect(bareSynonymProblems(injected)).toEqual([
+      "script/fake.mjs:1: bare 'cleanup' - use a five-verb name",
+      "test/js/fake.test.ts:1: bare 'release' - use a five-verb name",
+    ]);
   });
 
   it("RED: a bare legacy synonym identifier is reported, in every position", () => {

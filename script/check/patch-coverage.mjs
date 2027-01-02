@@ -51,13 +51,13 @@ import {
   parseCodecovConfig,
   requireCodecovConfig,
 } from "./codecov-config.mjs";
-import { DEFAULT_JS_REPORTS, DEFAULT_PY_REPORT } from "./coverage-path.mjs";
+import { DEFAULT_JS_REPORT_FILES, DEFAULT_PY_REPORT } from "./coverage-path.mjs";
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 
 const DEFAULT_BASE = "origin/main";
-const [DEFAULT_COVERAGE_FILE, DEFAULT_LCOV_FILE] = DEFAULT_JS_REPORTS;
+const [DEFAULT_COVERAGE_FILE, DEFAULT_LCOV_FILE] = DEFAULT_JS_REPORT_FILES;
 
 /**
  * A changed file counts toward the patch only when vitest can cover it
@@ -502,7 +502,7 @@ const printHelp = () => {
  * Read and parse the coverage report. Prefers coverage-final.json (istanbul),
  * falls back to lcov.info. Returns { covByRel, source }.
  */
-const loadCoverage = options => {
+const loadCoverageOrNull = options => {
   const candidates = [options.coverage, DEFAULT_LCOV_FILE];
   for (const candidate of candidates) {
     const p = path.resolve(options.cwd, candidate);
@@ -582,7 +582,7 @@ const main = (options = parsePatchCoverageArgs(process.argv.slice(2))) => {
   }
 
   // ---- JS side ----
-  const jsLoaded = loadCoverage(options);
+  const jsLoaded = loadCoverageOrNull(options);
   const hasJsPatch = jsFiles.size > 0;
   let jsRes = null;
   if (hasJsPatch) {
@@ -657,7 +657,7 @@ export {
   parseCobertura,
   computePatch,
   parsePatchCoverageArgs,
-  loadCoverage,
+  loadCoverageOrNull,
   readPatchTarget,
   isJsFile,
   isPythonFile,

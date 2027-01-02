@@ -15,7 +15,7 @@ import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CAP_TIER, DIM } from "#core/layer/index.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import {
   STYLE_DIM_TABLE,
   type StyleDimKey,
@@ -64,7 +64,7 @@ it("mirrors every published dimension to a registered built-in dimension", () =>
 
 describe("styleCapability parity with the per-dimension gates", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   const makePolygonLeaf = (opts: Record<string, unknown> = {}) => {
     const leaf = Object.create(window.L.Polygon.prototype);
@@ -353,7 +353,7 @@ describe("styleCapability parity with the per-dimension gates", () => {
 
 describe("menu canConfigure equivalence", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   const makePolygonLeaf = () => {
     const leaf = Object.create(window.L.Polygon.prototype);

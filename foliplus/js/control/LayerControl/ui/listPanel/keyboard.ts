@@ -5,7 +5,7 @@
 import { inFloatingPanel } from "../context.js";
 import { showFocusDisabledHint, toggleFocusedLayer } from "../focus/index.js";
 import { runMenuAction } from "../overlayPanel/menu.js";
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import {
   blurActiveItem,
   clearActiveItem,
@@ -41,7 +41,7 @@ import * as CONST from "#control/LayerControl/const.js";
  * selects a color, before the click could land.
  */
 
-const handleOutsideMousedown = (ui: LayerUI, event: MouseEvent): void => {
+const handleOutsideMousedown = (ui: LayerUi, event: MouseEvent): void => {
   const target = event.target as HTMLElement | null;
   if (!target || typeof target.closest !== "function") {
     ui.closeAttrsPanel(false);
@@ -94,7 +94,7 @@ const handleOutsideMousedown = (ui: LayerUI, event: MouseEvent): void => {
  *   Escape - The overlay registry closes the topmost surface; this handler
  *     cancels an inline rename, the layer focus overlay, and the row cursor
  */
-const handleKeyDown = (ui: LayerUI, event: KeyboardEvent): void => {
+const handleKeyDown = (ui: LayerUi, event: KeyboardEvent): void => {
   // Escape is owned by the per-map overlay registry: its capture-phase
   // dispatcher closes exactly the highest-ranked open surface (menu, picker,
   // filter enum, filter/attrs/style panel) and stops the event. This handler
@@ -280,7 +280,7 @@ const handleKeyDown = (ui: LayerUI, event: KeyboardEvent): void => {
  * focusin re-applies the class only if the browser still reports
  * keyboard-visible focus. */
 
-const escapeClearCursor = (ui: LayerUI): void => {
+const escapeClearCursor = (ui: LayerUi): void => {
   blurActiveItem(ui);
   clearRailCursor(ui);
 };
@@ -289,7 +289,7 @@ const escapeClearCursor = (ui: LayerUI): void => {
  *  finishRename() removes the inline input, which blurs it to `<body>` and
  *  would leave the panel unreachable. */
 
-const focusLayerRow = (ui: LayerUI, layerId: string): void => {
+const focusLayerRow = (ui: LayerUi, layerId: string): void => {
   if (!ui.uiContainer || !layerId) return;
   ui.uiContainer
     .querySelector<HTMLElement>(`[${CONST.DATA.LAYER_ID}="${CSS.escape(layerId)}"]`)
@@ -302,7 +302,7 @@ const focusLayerRow = (ui: LayerUI, layerId: string): void => {
  *  business — two quick toggles / menu clicks / rename edits / label-switch
  *  flips must not zoom the map. */
 
-const handleDblClick = (ui: LayerUI, event: MouseEvent): void => {
+const handleDblClick = (ui: LayerUi, event: MouseEvent): void => {
   const target = event.target as HTMLElement;
   const item = target.closest(CONST.SEL.LAYER_ITEM) as HTMLElement | null;
   if (!item) return;

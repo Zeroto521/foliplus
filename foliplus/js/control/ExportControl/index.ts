@@ -58,7 +58,7 @@ const ExportControl = defineControl<ExportManager, ConfigExport>({
     // carrier). Hide-pass still lists this bar in SEL.CONTROL (layout);
     // the attribute is for traversal skip (SKIP_EXPORT), same as delicon.
     ctrl.setAttribute(EXPORT_ATTR, EXPORT_VALUE.EXCLUDE satisfies ExportValue);
-    this.mgr.attachUI(ctrl, toolBar);
+    this.mgr.attachUi(ctrl, toolBar);
     // listener-exempt: export toggle button handler; control-DOM, removed with the control
     toggleBtn.onclick = () => {
       if (this.mgr.cropState) this.mgr.removeCropBox();

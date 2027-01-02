@@ -17,7 +17,7 @@ import { makeMarker, makeMarkerGroup } from "./icon.fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { INTENT, getIntent } from "#control/LayerControl/ui/intent.js";
 import {
   MARKER_COLOR_DIMENSION,
@@ -78,7 +78,7 @@ const flushMarkerColor = (id: string) => flushStyleDimApply(FACE.MARKER_COLOR, i
 
 describe("MARKER_COLOR_DIMENSION.gate", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   beforeEach(() => {
     ({ manager, ui } = fixtureWithMarkers([
@@ -137,7 +137,7 @@ describe("MARKER_COLOR_DIMENSION.gate", () => {
 
 describe("buildMarkerColorRow", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   beforeEach(() => {
     ({ manager, ui } = fixtureWithMarkers([
@@ -285,7 +285,7 @@ describe("buildMarkerColorRow", () => {
 
 describe("applyMarkerColorToLayer / commitMarkerColor / resetLayerMarkerColor", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
   let school: any;
   let authorIcon: any;
 
@@ -585,7 +585,7 @@ describe("markerColor dimension — surface integration", () => {
 
 describe("markerColor dimension descriptor", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
   let school: any;
   beforeEach(() => {
     school = makeMarker({ type: "school" }, makeAuthorIcon({ markerColor: "blue" }));
@@ -690,7 +690,7 @@ describe("markerColor dimension descriptor", () => {
 // happy-path tests leave uncovered. ──
 describe("markerColor branch coverage", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
   let school: any;
 
   beforeEach(() => {

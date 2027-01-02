@@ -12,7 +12,7 @@
 // non-empty, stale-checked and reason-gated; a live violation that is not
 // allowlisted is RED. The three exceptions are the non-null manager accessors
 // named mgr by the framework convention (ControlInstance.mgr, MeasureMode.mgr
-// and HeatmapControlUI.mgr), each paired with its nullable manager backing
+// and HeatmapControlUi.mgr), each paired with its nullable manager backing
 // slot (mgr is the deliberate short name for the hot non-null handle;
 // parameters also use mgr). The exported Canvas context fields are spelled
 // context (CanvasHandle.context, RenderContext.context), so no ctx entry

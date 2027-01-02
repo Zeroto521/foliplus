@@ -8,7 +8,7 @@
 // functions resolve the descriptor once and fail with the key and the
 // operation named; every panel writer goes through them instead of its own
 // non-null assertion.
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import { getDimension } from "./dimensionRegistry.js";
 import { createLogger } from "#platform/log.js";
 import type { LayerDimension, StyleWriteContext } from "#control/LayerControl/type.js";
@@ -29,7 +29,7 @@ const registeredDimension = <D>(key: string): LayerDimension<D> => {
  *  forwarded to the descriptor so its styleBag commit lands honestly. */
 const writeDimension = <D>(
   key: string,
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   value: Partial<D> | D,
   context?: StyleWriteContext,
@@ -45,7 +45,7 @@ const writeDimension = <D>(
 /** Reset one style dimension, returning its projection delta when it has one. */
 const resetDimension = (
   key: string,
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
 ): ReturnType<NonNullable<LayerDimension["reset"]>> => {
   const dimension = registeredDimension(key);
