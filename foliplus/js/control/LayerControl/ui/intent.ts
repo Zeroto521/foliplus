@@ -15,7 +15,7 @@
 // intent-domain types sunk to `core/layer/intent.ts` — re-exported
 // here so every `ui/intent.js` import keeps working unchanged.
 import { LIVE } from "../domain/dimensionVocabulary.js";
-import { writeIntent } from "../domain/intentWrite.js";
+import { INTENT_WRITE_KIND, writeIntent } from "../domain/intentWrite.js";
 import type { LayerUI } from "./surface.js";
 import {
   ICON_KIND,
@@ -34,7 +34,12 @@ const setIntent = <K extends IntentKey>(
   key: K,
   value: NonNullable<LayerIntent[K]>,
 ): void => {
-  writeIntent(ui.intentStore, { kind: "setValue", id, key, value });
+  writeIntent(ui.intentStore, {
+    kind: INTENT_WRITE_KIND.SET_VALUE,
+    id,
+    key,
+    value,
+  });
 };
 
 /** Read one intent dimension. */

@@ -16,10 +16,14 @@
  * The parsing and the split are pure so they can be asserted directly; only
  * `runTsc` and the `main` shell touch the filesystem or the exit status.
  */
-import { isEntry } from "../arg-parser.mjs";
+import { isEntry, parseArgs } from "../arg-parser.mjs";
 import { spawnSync } from "node:child_process";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
+
+const ROOT_SPEC = {
+  root: { type: "string", desc: "Target repo root (default: the cwd)" },
+};
 
 /** Resolve the target repo root from CLI args or `process.cwd()`.
  *
@@ -37,11 +41,8 @@ import { resolve } from "node:path";
  *  @throws {Error} when cwd is not a repo root and no --root is given
  */
 const resolveRoot = (argv = process.argv.slice(2)) => {
-  const rootIdx = argv.indexOf("--root");
-  if (rootIdx !== -1) {
-    const override = argv[rootIdx + 1];
-    if (override !== undefined) return resolve(override);
-  }
+  const parsed = parseArgs(argv, ROOT_SPEC);
+  if (parsed.root) return resolve(parsed.root);
   const cwd = process.cwd();
   if (existsSync(resolve(cwd, "package.json"))) return cwd;
   throw new Error(

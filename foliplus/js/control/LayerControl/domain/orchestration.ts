@@ -12,13 +12,14 @@ import { readDeclaredOpacity } from "../declared/index.js";
 import type { LabelManager } from "../label/index.js";
 import type { LayerPersistence } from "../persistence/index.js";
 import { RAIL_PUSH } from "../ui/listPanel/railVocabulary.js";
-import { writeIntent } from "./intentWrite.js";
+import { INTENT_WRITE_KIND, writeIntent } from "./intentWrite.js";
 import type { LayerIntentStore } from "./layerIntentStore.js";
 import { containerFacePaints } from "./visibility.js";
 import { hasLabelField } from "#core/label/index.js";
 import {
   INTENT,
   LAYER_KIND,
+  LAYER_MUTATION_KIND,
   type LayerFactory,
   type LayerMutation,
   type LayerRecord,
@@ -420,7 +421,14 @@ class LayerOrchestration {
   ): {
     layerInfo: LayerRecord;
     isHidden: boolean;
-    mutation: Extract<LayerMutation, { kind: "insert" | "replace-content" }>;
+    mutation: Extract<
+      LayerMutation,
+      {
+        kind:
+          | typeof LAYER_MUTATION_KIND.INSERT
+          | typeof LAYER_MUTATION_KIND.REPLACE_CONTENT;
+      }
+    >;
   } {
     const existingLi = this.layerRegistry.get(opts.id);
 
@@ -499,10 +507,21 @@ class LayerOrchestration {
     // placement (upsert in place, or insert + saved-slot replay), so no
     // pre-mutation index has to survive the call.
     const index = this.layerRegistry.indexOf(layerInfo);
-    const mutation: Extract<LayerMutation, { kind: "insert" | "replace-content" }> =
-      existingLi
-        ? { kind: "replace-content", previous: existingLi, entry: layerInfo, index }
-        : { kind: "insert", entry: layerInfo, index };
+    const mutation: Extract<
+      LayerMutation,
+      {
+        kind:
+          | typeof LAYER_MUTATION_KIND.INSERT
+          | typeof LAYER_MUTATION_KIND.REPLACE_CONTENT;
+      }
+    > = existingLi
+      ? {
+          kind: LAYER_MUTATION_KIND.REPLACE_CONTENT,
+          previous: existingLi,
+          entry: layerInfo,
+          index,
+        }
+      : { kind: LAYER_MUTATION_KIND.INSERT, entry: layerInfo, index };
     return { layerInfo, isHidden, mutation };
   }
 
@@ -570,10 +589,15 @@ class LayerOrchestration {
     // The order slot is the doc node (suppressed on delete, dropped on clear)
     // — the controller owns that and reports orderDropped itself; the old
     // savedOrder string[] prune is gone.
-    const intentDropped = writeIntent(this.intentStore, { kind: "drop", id }) === true;
+    const intentDropped =
+      writeIntent(this.intentStore, { kind: INTENT_WRITE_KIND.DROP, id }) === true;
     let nameCleared = false;
     if (opts.clearName && this.intentStore.get(id, INTENT.NAME) != null) {
-      writeIntent(this.intentStore, { kind: "clearValue", id, key: INTENT.NAME });
+      writeIntent(this.intentStore, {
+        kind: INTENT_WRITE_KIND.CLEAR_VALUE,
+        id,
+        key: INTENT.NAME,
+      });
       nameCleared = true;
     }
     return { intentDropped, nameCleared };

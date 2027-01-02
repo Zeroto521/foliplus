@@ -19,6 +19,7 @@ import {
   remainingAllowlist,
   staleAllowlist,
   staleSupportAllowlist,
+  supportEntriesWithoutCard,
 } from "#script/check/test-size.mjs";
 
 describe("checkSize", () => {
@@ -145,6 +146,42 @@ describe("entriesWithoutCard", () => {
   });
 });
 
+describe("supportEntriesWithoutCard", () => {
+  it("reports a support reason without a split card", () => {
+    expect(supportEntriesWithoutCard({ "a.fixture.ts": "split pending" })).toEqual([
+      "a.fixture.ts",
+    ]);
+  });
+
+  it("accepts a reason naming a card, whatever prose follows", () => {
+    expect(
+      supportEntriesWithoutCard({
+        "a.fixture.ts": "fixture-heavy support; split pending — #2701",
+      }),
+    ).toEqual([]);
+  });
+
+  it("checks the card FORMAT only, like the test-file allowlist", () => {
+    expect(supportEntriesWithoutCard({ "a.fixture.ts": "split - #0" })).toEqual([]);
+    expect(supportEntriesWithoutCard({ "a.fixture.ts": "split - #999999" })).toEqual(
+      [],
+    );
+    expect(
+      supportEntriesWithoutCard({ "a.fixture.ts": "split - alias matrix" }),
+    ).toEqual(["a.fixture.ts"]);
+  });
+
+  it("names every cardless support entry in allowlist order", () => {
+    expect(
+      supportEntriesWithoutCard({
+        "a.fixture.ts": "split pending",
+        "b.fixture.ts": "split pending - #2701",
+        "c.fixture.ts": "why",
+      }),
+    ).toEqual(["a.fixture.ts", "c.fixture.ts"]);
+  });
+});
+
 describe("staleAllowlist", () => {
   it("flags an entry whose file fell to or under the cap", () => {
     // The split landed but the entry stayed: the burn-down list owes nothing
@@ -268,6 +305,7 @@ describe("the real tree", () => {
     // A reason without `#<number>` is an exemption nobody can audit: the
     // burn-down row must point at the card that removes it.
     expect(entriesWithoutCard()).toEqual([]);
+    expect(supportEntriesWithoutCard()).toEqual([]);
   });
 
   it("exits 0 on the current tree", () => {
@@ -455,6 +493,39 @@ describe("support-size reporting in main", () => {
     const code = main(listTestFiles(), ["node", "test-size.mjs", "--list"], []);
     expect(code).toBe(1);
     expect(log.mock.calls.flat().join(" ")).toContain("STALE support ");
+    log.mockRestore();
+  });
+
+  it("reports a cardless support allowlist reason and exits 1", () => {
+    // Injected support allowlist: the real one is card-clean by the test above.
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const code = main(
+      [],
+      ["node", "test-size.mjs"],
+      [{ file: "test/js/fixture.ts", lines: SUPPORT_LIMIT + 1 }],
+      {},
+      { "fixture.ts": "split pending" },
+    );
+    expect(code).toBe(1);
+    expect(log.mock.calls.flat().join(" ")).toContain(
+      "support fixture.ts: allowlist reason names no split card",
+    );
+    log.mockRestore();
+  });
+
+  it("fails --list too when a support reason names no card", () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    const code = main(
+      [],
+      ["node", "test-size.mjs", "--list"],
+      [{ file: "test/js/fixture.ts", lines: SUPPORT_LIMIT + 1 }],
+      {},
+      { "fixture.ts": "split pending" },
+    );
+    expect(code).toBe(1);
+    expect(log.mock.calls.flat().join(" ")).toContain(
+      "support fixture.ts — reason names no split card",
+    );
     log.mockRestore();
   });
 });

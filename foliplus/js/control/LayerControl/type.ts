@@ -109,6 +109,9 @@ type DimensionValueSource = Exclude<StyleProvenance, typeof STYLE_PROVENANCE.DEC
  *  to state its policy, so a new dimension cannot silently skip the
  *  decision the way an optional callback allowed.
  *
+ *  The three policy kinds live in `CONTENT_CHANGE_KIND`; the union members
+ *  index it and the hub compares against its members.
+ *
  *  - `none` — nothing to replay. opacity and zoomRange declare this: their
  *    replay IS the projection sweep, and opacity's delta is the notify's
  *    payload, so neither can ride the registry loop in the hub.
@@ -119,11 +122,20 @@ type DimensionValueSource = Exclude<StyleProvenance, typeof STYLE_PROVENANCE.DEC
  *    precondition: when it answers false, no scheduler box is allocated at
  *    all. The scheduler's async boundary records late failures instead of
  *    raising them — the originating event has long returned by then. */
+const CONTENT_CHANGE_KIND = {
+  NONE: "none",
+  SYNC: "sync",
+  FRAME: "frame",
+} as const;
+
 type ContentChangePolicy =
-  | { kind: "none" }
-  | { kind: "sync"; run: (ui: LayerUI, layerId: string) => void }
+  | { kind: typeof CONTENT_CHANGE_KIND.NONE }
   | {
-      kind: "frame";
+      kind: typeof CONTENT_CHANGE_KIND.SYNC;
+      run: (ui: LayerUI, layerId: string) => void;
+    }
+  | {
+      kind: typeof CONTENT_CHANGE_KIND.FRAME;
       face: SchedulerFace;
       when?: (ui: LayerUI, layerId: string) => boolean;
       run: (ui: LayerUI, layerId: string) => void;
@@ -228,7 +240,7 @@ type ControlStateRecord = {
   isPanelOpen?: boolean;
 };
 
-export { STYLE_WRITE_STATUS };
+export { CONTENT_CHANGE_KIND, STYLE_WRITE_STATUS };
 
 export type {
   ControlStateRecord,

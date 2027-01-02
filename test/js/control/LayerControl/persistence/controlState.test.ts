@@ -4,6 +4,7 @@ import { flushLayerDoc, layerDocDomainOf, saveOrderDoc } from "#core/layer/index
 import * as Storage from "#platform/storage.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { ControlStatePersistence } from "#control/LayerControl/persistence/controlState.js";
+import { LayerPersistence } from "#control/LayerControl/persistence/index.js";
 
 // The owner exposes its single-source key as a class member: tests read the
 // same value production uses without a top-level export.
@@ -147,7 +148,7 @@ describe("ControlStatePersistence", () => {
       const save = spySave();
       const p = makePersistence();
       p.schedule({});
-      p.flushAll();
+      flushLayerDoc(window.map);
       expect(save).not.toHaveBeenCalled();
       vi.useRealTimers();
     });
@@ -158,7 +159,7 @@ describe("ControlStatePersistence", () => {
       const save = spySave();
       const p = makePersistence();
       p.schedule({ foldedRoles: () => ({ base: false }) });
-      p.flushAll();
+      flushLayerDoc(window.map);
       expect(save).toHaveBeenCalledTimes(1);
       expect(save.mock.calls[0][0]).toBe(CONTROL_STORAGE.KEY);
       expect(lastData(save)).toEqual({
@@ -176,7 +177,7 @@ describe("ControlStatePersistence", () => {
       const save = spySave();
       const p = makePersistence();
       p.schedule({ foldedFolders: () => ({ b: false }) });
-      p.flushAll();
+      flushLayerDoc(window.map);
       expect(save).toHaveBeenCalledTimes(1);
       expect(lastData(save)).toEqual({
         foldedRoles: { overlay: true },
@@ -193,7 +194,7 @@ describe("ControlStatePersistence", () => {
       const save = spySave();
       const p = makePersistence();
       p.schedule({ isPanelOpen: () => true });
-      p.flushAll();
+      flushLayerDoc(window.map);
       expect(lastData(save)).toEqual({
         foldedRoles: { overlay: true },
         foldedFolders: { a: true },
@@ -212,7 +213,7 @@ describe("ControlStatePersistence", () => {
       const p = makePersistence();
       p.schedule({ isPanelOpen: () => true });
       p.schedule({ isPanelOpen: () => false });
-      p.flushAll();
+      flushLayerDoc(window.map);
       expect(save).toHaveBeenCalledTimes(1);
       expect((lastData(save) as { isPanelOpen: boolean }).isPanelOpen).toBe(false);
       save.mockRestore();
@@ -225,7 +226,7 @@ describe("ControlStatePersistence", () => {
       const p = makePersistence();
       p.schedule({ foldedRoles: () => ({ overlay: true }) });
       p.schedule({ foldedFolders: () => ({ a: false }) });
-      p.flushAll();
+      flushLayerDoc(window.map);
       expect(save).toHaveBeenCalledTimes(1);
       expect(lastData(save)).toEqual({
         foldedRoles: { overlay: true },
@@ -248,26 +249,61 @@ describe("ControlStatePersistence", () => {
       const second = makePersistence();
       first.schedule({ isPanelOpen: () => true });
       second.schedule({ foldedFolders: () => ({ a: true }) });
-      first.flushAll();
+      flushLayerDoc(window.map);
       expect(lastData(save)).toEqual({
         foldedFolders: { a: true },
         isPanelOpen: true,
       });
 
       second.schedule({ isPanelOpen: () => false });
-      second.flushAll();
+      flushLayerDoc(window.map);
       expect((lastData(save) as { isPanelOpen: boolean }).isPanelOpen).toBe(true);
       save.mockRestore();
       vi.useRealTimers();
     });
 
-    it("flushAll and destroy settle the pending write once", () => {
+    it("interleaves with the intent writer on the same record without losing either domain", () => {
+      vi.useFakeTimers();
+      seedControl({ foldedRoles: { overlay: true } });
+      const save = spySave();
+      const intent = new LayerPersistence();
+      const ui = makePersistence();
+      intent.schedule({ renamedNames: () => ({ a: "A" }) });
+      ui.schedule({ foldedRoles: () => ({ base: true }) });
+      flushLayerDoc(window.map);
+      expect(lastData(save)).toEqual({
+        foldedRoles: { base: true },
+        foldedFolders: {},
+        isPanelOpen: undefined,
+      });
+      const stored = () =>
+        save.mock.calls.at(-1)![1] as {
+          intent?: { renamedNames?: Record<string, string> };
+        };
+      expect(stored().intent?.renamedNames).toEqual({ a: "A" });
+
+      // The reverse order lands both domains too: neither write wipes the
+      // other's slice.
+      ui.schedule({ foldedFolders: () => ({ b: true }) });
+      intent.schedule({ renamedNames: () => ({ c: "C" }) });
+      flushLayerDoc(window.map);
+      expect(lastData(save)).toEqual({
+        foldedRoles: { base: true },
+        foldedFolders: { b: true },
+        isPanelOpen: undefined,
+      });
+      expect(stored().intent?.renamedNames).toEqual({ c: "C" });
+      save.mockRestore();
+      vi.useRealTimers();
+    });
+
+    it("flush and dispose settle the pending write once", () => {
       vi.useFakeTimers();
       const save = spySave();
       const p = makePersistence();
       p.schedule({ foldedRoles: () => ({ overlay: true }) });
-      p.flushAll();
-      p.destroy();
+      flushLayerDoc(window.map);
+      p.dispose();
       expect(save).toHaveBeenCalledTimes(1);
       vi.advanceTimersByTime(CONST.SAVE_DEBOUNCE_MS + 50);
       expect(save).toHaveBeenCalledTimes(1);
@@ -283,9 +319,9 @@ describe("ControlStatePersistence", () => {
       const first = makePersistence();
       const second = makePersistence();
       first.schedule({ foldedRoles: () => ({ overlay: true }) });
-      first.flushAll();
+      flushLayerDoc(window.map);
       second.schedule({ foldedFolders: () => ({ a: true }) });
-      second.flushAll();
+      flushLayerDoc(window.map);
       // A per-instance codec would have been rejected by the kernel: one
       // parser per slice is the identity rule. The second write reads the
       // first's authority, so nothing is lost between instances.
@@ -316,7 +352,7 @@ describe("ControlStatePersistence", () => {
       expect(p.load().foldedRoles).toEqual({ overlay: true });
     });
 
-    it("releases the codec only when the last owner is destroyed", () => {
+    it("releases the codec only when the last owner disposes", () => {
       window.localStorage.setItem(
         CONTROL_STORAGE.KEY,
         JSON.stringify({
@@ -326,8 +362,8 @@ describe("ControlStatePersistence", () => {
       );
       const first = makePersistence();
       const second = makePersistence();
-      first.destroy();
-      second.destroy();
+      first.dispose();
+      second.dispose();
       // Released: another codec may own the slice again (it would be refused
       // with "another codec" while the ui codec is still registered).
       layerDocDomainOf(window.map, "ui", foreignCodec(), {}).submitSync(() => ({
@@ -345,14 +381,14 @@ describe("ControlStatePersistence", () => {
           ui: { foldedRoles: { overlay: true }, isPanelOpen: true },
         }),
       );
-      makePersistence().destroy();
+      makePersistence().dispose();
       const remounted = makePersistence();
       expect(remounted.load()).toEqual({
         foldedRoles: { overlay: true },
         foldedFolders: {},
         isPanelOpen: true,
       });
-      remounted.destroy();
+      remounted.dispose();
     });
 
     it("a write of another domain keeps an unregistered ui slice verbatim", () => {
@@ -386,7 +422,7 @@ describe("ControlStatePersistence", () => {
         isPanelOpen: undefined,
       });
       p.schedule({ isPanelOpen: () => true });
-      p.flushAll();
+      flushLayerDoc(window.map);
       expect(lastData(save)).toEqual({
         foldedRoles: { overlay: true },
         foldedFolders: {},

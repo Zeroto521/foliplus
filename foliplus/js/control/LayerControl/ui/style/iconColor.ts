@@ -62,6 +62,7 @@ import {
 } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { readDeclaredIconColorOpacity } from "#control/LayerControl/declared/index.js";
+import { CONTENT_CHANGE_KIND } from "#control/LayerControl/type.js";
 
 /** The row gate: the layer must be in the registry, then its surface must
  *  declare the icon-color capability (an awesome-markers carrier — a plain
@@ -391,7 +392,7 @@ const ICON_COLOR_DIMENSION = defineDimension<{
   },
   reset: (ui, layerId) => resetLayerIconColor(ui, layerId),
   contentChange: {
-    kind: "frame",
+    kind: CONTENT_CHANGE_KIND.FRAME,
     face: FACE.ICON_COLOR,
     when: (ui, layerId) =>
       ui.intentStore.getString(layerId, INTENT.ICON_COLOR) !== undefined ||
