@@ -269,6 +269,8 @@ const GUARD_TREE_SUBJECTS: Record<string, string> = {
     "the core naming rules: pure camelCase with abbreviations as words, first-letter propriety per identifier kind, no snake_case JS identifiers, and UPPER_SNAKE for module/class-level static-data constants and plain object-literal tables, against a burn-down baseline",
   "script-naming":
     "the script/ toolchain naming shape: regex constants end _RE, module-level constant tables are UPPER_SNAKE, UPPER_SNAKE never holds a function, mutable caches stay camelCase, repo-relative path constants end _FILE/_PATH/_REL, and no local parseArgs shadows the shared arg-parser, against a stale-checked allowlist",
+  "script-check-registration":
+    "every script/check module is registered on a real gate surface (package.json, .pre-commit-config.yaml, a workflow, the Makefile, script/README.md), imported as a shared helper, or allowlisted with a reason and a live reference; a guard wired nowhere fails",
   "no-underscore-param":
     "named _x parameters never reappear in foliplus/js; bare positional _ and __ are legal",
   "query-api-facade":

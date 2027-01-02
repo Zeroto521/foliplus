@@ -7,7 +7,7 @@
 // single process can never fake or block a merge on its own. Release admission
 // requires at least 8 processes: a 4-process median swings more than the bars.
 // It never invents numbers: a failed or unparsable child is reported as missing.
-import { runCli } from "../arg-parser.mjs";
+import { parseArgs, runCli, usageText } from "../arg-parser.mjs";
 import { repoRoot } from "../build/build-path.mjs";
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -24,44 +24,70 @@ const BENCH_FILES = [
 const BENCH_LINE_RE =
   /\[persistence bench\]\s+(?:(\w+) )?(\d+) patches\/flush: old (?:min|med) ([\d.]+)ms [^|]*\| kernel (?:min|med) ([\d.]+)ms [^|]*\| ratio ([\d.]+)x/;
 
-const USAGE = `usage: node script/check/persistence-bench.mjs [options]
+const CLI_SPEC = {
+  processes: {
+    type: "number",
+    default: 8,
+    desc: "independent processes (default 8; --release needs >= 8)",
+  },
+  "save-baseline": {
+    type: "string",
+    default: "",
+    desc: "write this run's report as the admission baseline",
+  },
+  baseline: {
+    type: "string",
+    default: "",
+    desc: "compare against a saved baseline",
+  },
+  release: {
+    type: "bool",
+    desc: "apply the admission bars; exits 1 when a row is BELOW",
+  },
+};
 
-Runs the persistence kernel benchmarks in independent processes and reports
-per-cadence ratio distributions (median/min/max across processes).
-
-  --processes <n>         independent processes (default 8; --release needs >= 8)
-  --save-baseline <file>  write this run's report as the admission baseline
-  --baseline <file>       compare against a saved baseline
-  --release               apply the admission bars; exits 1 when a row is BELOW
-  --help                  this text
-
-Without --release the run is report-only. The path rows ("path:<cadence>") compare
-whole-domain submits with path patches at the same cadence.`;
+const USAGE = [
+  "usage: node script/check/persistence-bench.mjs [options]",
+  "",
+  "Runs the persistence kernel benchmarks in independent processes and reports",
+  "per-cadence ratio distributions (median/min/max across processes).",
+  "",
+  usageText(CLI_SPEC),
+  "",
+  'Without --release the run is report-only. The path rows ("path:<cadence>") compare',
+  "whole-domain submits with path patches at the same cadence.",
+].join("\n");
 
 const main = (argv = process.argv.slice(2)) => {
-  /** The value after `name` in argv, or `fallback` when the flag is absent. */
-  const option = (name, fallback) => {
-    const at = argv.indexOf(name);
-    return at >= 0 && argv[at + 1] !== undefined ? argv[at + 1] : fallback;
-  };
-  /** Is `name` present in argv? */
-  const flag = name => argv.includes(name);
-
-  if (flag("--help") || flag("-h")) {
+  const options = parseArgs(argv, CLI_SPEC);
+  if (options.help) {
     console.log(USAGE);
     return 0;
   }
-
-  const processes = Number(option("--processes", "8"));
-  if (!Number.isInteger(processes) || processes < 1) {
+  const processesError = options.errors.find(error => error.startsWith("--processes "));
+  if (processesError) {
+    const got = /: (.+)$/.exec(processesError)?.[1] ?? "";
     console.error(
-      `[persistence-bench] --processes needs a positive integer, got ${option("--processes", "")}`,
+      `[persistence-bench] --processes needs a positive integer, got ${got}`,
     );
     return 2;
   }
-  const baselinePath = option("--baseline", "");
-  const saveBaselinePath = option("--save-baseline", "");
-  const isRelease = flag("--release");
+  if (options.errors.length > 0) {
+    for (const error of options.errors) console.error(`[persistence-bench] ${error}`);
+    console.error(USAGE);
+    return 2;
+  }
+
+  const processes = options.processes;
+  if (!Number.isInteger(processes) || processes < 1) {
+    console.error(
+      `[persistence-bench] --processes needs a positive integer, got ${processes}`,
+    );
+    return 2;
+  }
+  const baselinePath = options.baseline;
+  const saveBaselinePath = options["save-baseline"];
+  const isRelease = options.release;
   if (isRelease && processes < 8) {
     console.error(
       `[persistence-bench] --release needs at least 8 processes (got ${processes}): a smaller run's median swings more than the admission bars. Re-run with --processes 8, or drop --release for a report-only run.`,
