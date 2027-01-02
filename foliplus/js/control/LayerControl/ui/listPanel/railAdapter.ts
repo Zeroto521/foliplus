@@ -306,12 +306,12 @@ const applyRailEvent = (ui: LayerUI, event: RailEvent): void => {
   // events coalesce through the single rAF scheduler: a drag start and its
   // drop-target update land in one frame, keeping writes <=4 per row.
   const isImmediate =
-    event.type === RAIL_EVENT.POINTER_OVER ||
-    event.type === RAIL_EVENT.POINTER_OUT ||
-    event.type === RAIL_EVENT.FOCUS_ROW ||
-    event.type === RAIL_EVENT.BLUR_ROW ||
-    event.type === RAIL_EVENT.FOCUS_PANEL ||
-    event.type === RAIL_EVENT.BLUR_PANEL;
+    event.kind === RAIL_EVENT.POINTER_OVER ||
+    event.kind === RAIL_EVENT.POINTER_OUT ||
+    event.kind === RAIL_EVENT.FOCUS_ROW ||
+    event.kind === RAIL_EVENT.BLUR_ROW ||
+    event.kind === RAIL_EVENT.FOCUS_PANEL ||
+    event.kind === RAIL_EVENT.BLUR_PANEL;
   adapter.paintScheduler();
   if (isImmediate) adapter.paintScheduler.flush();
 };
@@ -328,7 +328,7 @@ const syncRailState = (ui: LayerUI): void => {
     const shouldFold = folded.has(row.key);
     if (interaction.foldedKeys.has(row.key) === shouldFold) continue;
     interaction = reduceRailInteraction(rows, interaction, {
-      type: RAIL_EVENT.SET_FOLD,
+      kind: RAIL_EVENT.SET_FOLD,
       rowKey: row.key,
       isFolded: shouldFold,
     });
@@ -338,14 +338,14 @@ const syncRailState = (ui: LayerUI): void => {
   for (const previous of interaction.openPanelOwners) {
     if (!openOwners.includes(previous)) {
       interaction = reduceRailInteraction(rows, interaction, {
-        type: RAIL_EVENT.PANEL_CLOSE,
+        kind: RAIL_EVENT.PANEL_CLOSE,
         ownerKey: previous,
       });
     }
   }
   if (owner && !interaction.openPanelOwners.includes(owner)) {
     interaction = reduceRailInteraction(rows, interaction, {
-      type: RAIL_EVENT.PANEL_OPEN,
+      kind: RAIL_EVENT.PANEL_OPEN,
       ownerKey: owner,
     });
   }
@@ -388,11 +388,11 @@ const clearRailCursor = (ui: LayerUI): void => {
     const key = rowKeyOf(row);
     if (!key) continue;
     interaction = reduceRailInteraction(adapter.rows, interaction, {
-      type: RAIL_EVENT.BLUR_ROW,
+      kind: RAIL_EVENT.BLUR_ROW,
       rowKey: key,
     });
     interaction = reduceRailInteraction(adapter.rows, interaction, {
-      type: RAIL_EVENT.POINTER_OUT,
+      kind: RAIL_EVENT.POINTER_OUT,
       rowKey: key,
     });
   }
@@ -425,8 +425,8 @@ const handleRailPointerOver = (ui: LayerUI, event: PointerEvent): void => {
   applyRailEvent(
     ui,
     inFloatingPanel(event.target)
-      ? { type: RAIL_EVENT.POINTER_OVER, rowKey: key, panelOwnerKey: key }
-      : { type: RAIL_EVENT.POINTER_OVER, rowKey: key },
+      ? { kind: RAIL_EVENT.POINTER_OVER, rowKey: key, panelOwnerKey: key }
+      : { kind: RAIL_EVENT.POINTER_OVER, rowKey: key },
   );
 };
 
@@ -444,8 +444,8 @@ const handleRailPointerOut = (ui: LayerUI, event: PointerEvent): void => {
   applyRailEvent(
     ui,
     inFloatingPanel(event.target) || inFloatingPanel(event.relatedTarget)
-      ? { type: RAIL_EVENT.POINTER_OUT, rowKey: key, panelOwnerKey: key }
-      : { type: RAIL_EVENT.POINTER_OUT, rowKey: key },
+      ? { kind: RAIL_EVENT.POINTER_OUT, rowKey: key, panelOwnerKey: key }
+      : { kind: RAIL_EVENT.POINTER_OUT, rowKey: key },
   );
 };
 
@@ -454,14 +454,14 @@ const handleRailFocusIn = (ui: LayerUI, event: FocusEvent): void => {
   const key = rowKeyOf(row);
   if (!key) return;
   if (inFloatingPanel(event.target)) {
-    applyRailEvent(ui, { type: RAIL_EVENT.FOCUS_PANEL, ownerKey: key });
+    applyRailEvent(ui, { kind: RAIL_EVENT.FOCUS_PANEL, ownerKey: key });
     return;
   }
   applyRailEvent(
     ui,
     isKeyboardVisibleFocus(event.target as Element)
-      ? { type: RAIL_EVENT.FOCUS_ROW, rowKey: key }
-      : { type: RAIL_EVENT.BLUR_ROW, rowKey: key },
+      ? { kind: RAIL_EVENT.FOCUS_ROW, rowKey: key }
+      : { kind: RAIL_EVENT.BLUR_ROW, rowKey: key },
   );
 };
 
@@ -473,14 +473,14 @@ const handleRailFocusOut = (ui: LayerUI, event: FocusEvent): void => {
   applyRailEvent(
     ui,
     inFloatingPanel(event.target)
-      ? { type: RAIL_EVENT.BLUR_PANEL, ownerKey: key }
-      : { type: RAIL_EVENT.BLUR_ROW, rowKey: key },
+      ? { kind: RAIL_EVENT.BLUR_PANEL, ownerKey: key }
+      : { kind: RAIL_EVENT.BLUR_ROW, rowKey: key },
   );
 };
 
 const startRailDrag = (ui: LayerUI, row: HTMLElement): void => {
   const key = rowKeyOf(row);
-  if (key) applyRailEvent(ui, { type: RAIL_EVENT.DRAG_START, rowKey: key });
+  if (key) applyRailEvent(ui, { kind: RAIL_EVENT.DRAG_START, rowKey: key });
 };
 
 const setRailDropTarget = (
@@ -491,17 +491,17 @@ const setRailDropTarget = (
 ): void => {
   const key = rowKeyOf(row);
   if (!key) {
-    applyRailEvent(ui, { type: RAIL_EVENT.DRAG_CLEAR });
+    applyRailEvent(ui, { kind: RAIL_EVENT.DRAG_CLEAR });
     return;
   }
   applyRailEvent(ui, {
-    type: RAIL_EVENT.DRAG_OVER,
+    kind: RAIL_EVENT.DRAG_OVER,
     target: { rowKey: key, zone, isAllowed },
   });
 };
 
 const clearRailDropTarget = (ui: LayerUI): void => {
-  applyRailEvent(ui, { type: RAIL_EVENT.DRAG_CLEAR });
+  applyRailEvent(ui, { kind: RAIL_EVENT.DRAG_CLEAR });
 };
 
 const syncRailDragClasses = (ui: LayerUI): void => {
@@ -531,7 +531,7 @@ const syncRailDragClasses = (ui: LayerUI): void => {
 
 const clearRailDrag = (ui: LayerUI): void => {
   // Drag paint (source, gap, push and folded children) is one reducer diff.
-  applyRailEvent(ui, { type: RAIL_EVENT.DRAG_END });
+  applyRailEvent(ui, { kind: RAIL_EVENT.DRAG_END });
 };
 
 const bindRailAdapter = (ui: LayerUI): (() => void) => {
