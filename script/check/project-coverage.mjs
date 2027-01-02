@@ -27,7 +27,7 @@
 import { isEntry, parseArgs as parseCliArgs } from "../arg-parser.mjs";
 import { repoRoot } from "../build/build-path.mjs";
 import { DEFAULT_CONFIG, parseCodecovConfig, parsePercent } from "./codecov-config.mjs";
-import { DEFAULT_JS_REPORTS, DEFAULT_PY_REPORT } from "./coverage-path.mjs";
+import { DEFAULT_JS_REPORT_FILES, DEFAULT_PY_REPORT } from "./coverage-path.mjs";
 import { parseCobertura, parseIstanbul, parseLcov } from "./patch-coverage.mjs";
 import fs from "node:fs";
 import path from "node:path";
@@ -224,7 +224,7 @@ const main = (options = parseProjectCoverageArgs(process.argv.slice(2)), deps = 
   );
   if (options.target !== null) config.projectTarget = options.target;
   if (options.threshold !== null) config.projectThreshold = options.threshold;
-  const candidates = options.js ? [options.js] : DEFAULT_JS_REPORTS;
+  const candidates = options.js ? [options.js] : DEFAULT_JS_REPORT_FILES;
   const js =
     candidates.find(report => exists(path.resolve(options.cwd, report))) ?? null;
   const py =

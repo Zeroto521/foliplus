@@ -36,9 +36,9 @@ import {
   METHOD_ORDER,
   VALUE_KIND,
   categoricalPropertiesKeys,
-  forgetInferredKind,
   getColorScale,
   inferFieldKind,
+  invalidateInferredKind,
   isCategoryKind,
   numericPropertiesKeys,
   resolveField,
@@ -308,7 +308,7 @@ const declaredFillRecord = (ui: LayerUi, layerId: string) => {
 const revalidateDeclaredFill = (ui: LayerUi, layerId: string): void => {
   const layer = ui.c.layerRegistry.get(layerId)?.layer ?? ui.c.findLayer(layerId);
   if (!isObjectLike(layer)) return;
-  forgetInferredKind(layer);
+  invalidateInferredKind(layer);
   forgetDeclaredKey(layer, DECLARED_KEY.FILL);
 };
 

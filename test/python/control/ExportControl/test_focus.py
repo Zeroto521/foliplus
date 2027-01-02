@@ -21,9 +21,11 @@ class TestExportFocusBrowser:
             )
 
             # Lock the box
-            page.locator(".foliplus-tool-bar .foliplus-confirm").click()
+            page.locator(".foliplus-tool-bar .foliplus-export-confirm").click()
             page.wait_for_selector(
-                ".foliplus-export-box.foliplus-locked", state="attached", timeout=5000
+                ".foliplus-export-box.foliplus-is-locked",
+                state="attached",
+                timeout=5000,
             )
 
             # Zoom in — the locked box should keep tracking the same geo area
@@ -31,7 +33,7 @@ class TestExportFocusBrowser:
             page.wait_for_timeout(1000)
 
             # Box should still be visible and locked
-            assert page.locator(".foliplus-export-box.foliplus-locked").is_visible()
+            assert page.locator(".foliplus-export-box.foliplus-is-locked").is_visible()
             after_zoom = page.evaluate(_js("ExportControl/read_box_rect"))
             assert after_zoom["w"] > 0 and after_zoom["h"] > 0, (
                 f"Box disappeared after zoom, size={after_zoom}"
@@ -250,9 +252,9 @@ class TestExportFocusBrowser:
             )
 
             # Confirm. The box's geo bounds must be preserved -- no snap back.
-            page.locator(".foliplus-tool-bar .foliplus-confirm").click()
+            page.locator(".foliplus-tool-bar .foliplus-export-confirm").click()
             page.wait_for_selector(
-                ".foliplus-export-box.foliplus-locked",
+                ".foliplus-export-box.foliplus-is-locked",
                 state="attached",
                 timeout=5000,
             )
@@ -304,11 +306,13 @@ class TestExportFocusBrowser:
             page.wait_for_selector(
                 ".foliplus-export-box", state="attached", timeout=5000
             )
-            page.locator(".foliplus-tool-bar .foliplus-confirm").click()
+            page.locator(".foliplus-tool-bar .foliplus-export-confirm").click()
             page.wait_for_selector(
-                ".foliplus-export-box.foliplus-locked", state="attached", timeout=5000
+                ".foliplus-export-box.foliplus-is-locked",
+                state="attached",
+                timeout=5000,
             )
-            page.locator(".foliplus-tool-bar .foliplus-confirm").click()
+            page.locator(".foliplus-tool-bar .foliplus-export-confirm").click()
             page.wait_for_function(
                 _js("ExportControl/wait_export_collapsed"), timeout=30000
             )
@@ -381,11 +385,13 @@ class TestExportFocusBrowser:
             page.wait_for_selector(
                 ".foliplus-export-box", state="attached", timeout=5000
             )
-            page.locator(".foliplus-tool-bar .foliplus-confirm").click()
+            page.locator(".foliplus-tool-bar .foliplus-export-confirm").click()
             page.wait_for_selector(
-                ".foliplus-export-box.foliplus-locked", state="attached", timeout=5000
+                ".foliplus-export-box.foliplus-is-locked",
+                state="attached",
+                timeout=5000,
             )
-            page.locator(".foliplus-tool-bar .foliplus-confirm").click()
+            page.locator(".foliplus-tool-bar .foliplus-export-confirm").click()
             page.wait_for_function(
                 _js("ExportControl/wait_export_collapsed"), timeout=30000
             )
@@ -454,11 +460,13 @@ class TestExportFocusBrowser:
             page.wait_for_selector(
                 ".foliplus-export-box", state="attached", timeout=5000
             )
-            page.locator(".foliplus-tool-bar .foliplus-confirm").click()
+            page.locator(".foliplus-tool-bar .foliplus-export-confirm").click()
             page.wait_for_selector(
-                ".foliplus-export-box.foliplus-locked", state="attached", timeout=5000
+                ".foliplus-export-box.foliplus-is-locked",
+                state="attached",
+                timeout=5000,
             )
-            page.locator(".foliplus-tool-bar .foliplus-confirm").click()
+            page.locator(".foliplus-tool-bar .foliplus-export-confirm").click()
             page.wait_for_function(
                 _js("ExportControl/wait_export_collapsed"), timeout=30000
             )
@@ -530,11 +538,13 @@ class TestExportFocusBrowser:
             page.wait_for_selector(
                 ".foliplus-export-box", state="attached", timeout=5000
             )
-            page.locator(".foliplus-tool-bar .foliplus-confirm").click()
+            page.locator(".foliplus-tool-bar .foliplus-export-confirm").click()
             page.wait_for_selector(
-                ".foliplus-export-box.foliplus-locked", state="attached", timeout=5000
+                ".foliplus-export-box.foliplus-is-locked",
+                state="attached",
+                timeout=5000,
             )
-            page.locator(".foliplus-tool-bar .foliplus-confirm").click()
+            page.locator(".foliplus-tool-bar .foliplus-export-confirm").click()
             page.wait_for_function(
                 _js("ExportControl/wait_export_collapsed"), timeout=30000
             )
@@ -606,11 +616,13 @@ class TestExportFocusBrowser:
             page.wait_for_selector(
                 ".foliplus-export-box", state="attached", timeout=5000
             )
-            page.locator(".foliplus-tool-bar .foliplus-confirm").click()
+            page.locator(".foliplus-tool-bar .foliplus-export-confirm").click()
             page.wait_for_selector(
-                ".foliplus-export-box.foliplus-locked", state="attached", timeout=5000
+                ".foliplus-export-box.foliplus-is-locked",
+                state="attached",
+                timeout=5000,
             )
-            page.locator(".foliplus-tool-bar .foliplus-confirm").click()
+            page.locator(".foliplus-tool-bar .foliplus-export-confirm").click()
             page.wait_for_function(
                 _js("ExportControl/wait_export_collapsed"), timeout=30000
             )

@@ -9,11 +9,11 @@ import {
   blobId,
   diffSummary,
   fileContent,
-  filesChanged,
+  filesChangedOrNull,
   findMergeReverts,
   loadAllowlistPins,
   main,
-  mergeTreeOf,
+  mergeTreeOfOrNull,
   normalizeRepoPath,
   parentsOf,
   parseMergeFidelityArgs,
@@ -997,7 +997,7 @@ describe("low-level git helpers", () => {
 
   it("returns empty fallbacks when git cannot resolve a revision or path", () => {
     const { repo } = makeErrorRepo();
-    expect(filesChanged("missing", "HEAD", repo)).toBeNull();
+    expect(filesChangedOrNull("missing", "HEAD", repo)).toBeNull();
     expect(diffSummary("missing", "HEAD", "F.txt", repo)).toBeNull();
     expect(parentsOf("missing", repo)).toEqual([]);
     expect(fileContent("missing", "F.txt", repo)).toBe("");
@@ -1006,7 +1006,7 @@ describe("low-level git helpers", () => {
 
   it("returns null when merge-tree cannot resolve its inputs", () => {
     const { repo } = makeErrorRepo();
-    expect(mergeTreeOf("missing", "mainline", "HEAD", repo)).toBeNull();
+    expect(mergeTreeOfOrNull("missing", "mainline", "HEAD", repo)).toBeNull();
   });
 
   it("reads file content and blob ids for valid revisions", () => {

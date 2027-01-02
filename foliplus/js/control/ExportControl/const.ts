@@ -81,9 +81,9 @@ const CLASSES = {
   HANDLE: "foliplus-export-handle",
   EXPORT_CROP_CENTER: "foliplus-export-center",
   PREVIEW: "foliplus-export-preview",
-  LOCKED: "foliplus-locked",
-  CONFIRM: "foliplus-confirm",
-  CANCEL: "foliplus-cancel",
+  LOCKED: STATE.LOCKED,
+  CONFIRM: "foliplus-export-confirm",
+  CANCEL: "foliplus-export-cancel",
   DRAGGING: STATE.DRAGGING,
 };
 

@@ -47,7 +47,7 @@ const EVENT_DOC_REL = path.join("doc", "source", "guide", "event-bus.md");
 /** Files that name every event as a declaration: the dictionary itself and the
  *  payload map. Counting their mentions would make every entry look referenced,
  *  so an event nothing ever publishes could never be caught. */
-const DECLARATION_RELS = new Set([
+const DECLARATION_FILES = new Set([
   "foliplus/js/core/event/const.ts",
   "foliplus/js/core/event/type.ts",
 ]);
@@ -420,7 +420,7 @@ const productionSources = root => {
   for (const file of collectSources(resolveJsRoot(root), { suffixes: [".ts"] })) {
     if (file.endsWith(".d.ts")) continue;
     const rel = path.relative(root, file).split(path.sep).join("/");
-    if (DECLARATION_RELS.has(rel)) continue;
+    if (DECLARATION_FILES.has(rel)) continue;
     sources[rel] = fs.readFileSync(file, "utf8");
   }
   return sources;
@@ -479,7 +479,7 @@ runCli(argv => main(resolveScanRoot(argv[0], import.meta.url)), import.meta.url)
 
 export {
   EVENT_NAME_RE,
-  DECLARATION_RELS,
+  DECLARATION_FILES,
   NO_EMITTER_DECLARATIONS,
   SCANNED_FILES_FLOOR,
   EVENT_REFERENCES_FLOOR,

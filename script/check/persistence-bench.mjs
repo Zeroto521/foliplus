@@ -17,7 +17,7 @@ import { dirname, resolve } from "node:path";
 const repoRootPath = () => repoRoot(import.meta.url);
 const vitestPath = () => resolve(repoRootPath(), "node_modules/vitest/vitest.mjs");
 /** The legacy whole-domain comparison and the path-write workload. */
-const BENCHES = [
+const BENCH_FILES = [
   "test/js/perf/persistenceKernel.bench.test.ts",
   "test/js/perf/persistenceKernel.pathWrite.bench.test.ts",
 ];
@@ -84,7 +84,7 @@ const main = (argv = process.argv.slice(2)) => {
 
   /** One child process; returns parsed rows or null after reporting why. */
   const runOnce = index => {
-    const result = spawnSync(process.execPath, [vitestPath(), "run", ...BENCHES], {
+    const result = spawnSync(process.execPath, [vitestPath(), "run", ...BENCH_FILES], {
       cwd: repoRootPath(),
       encoding: "utf8",
       timeout: 15 * 60 * 1000,
