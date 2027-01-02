@@ -10,7 +10,7 @@ import { bindMapSync } from "#core/leaflet/index.js";
 import { guardBlocked } from "#core/lifecycle/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
 import { createIconButton, dom } from "#platform/dom.js";
-import { formatNumber } from "#platform/format.js";
+import { NUMBER_FORMAT, formatNumber } from "#platform/format.js";
 import * as Icons from "#platform/icon.js";
 import { clamp } from "#platform/math.js";
 import { BUTTON_CLASS, type ButtonClass, PANEL_CLASS } from "#ui/index.js";
@@ -141,7 +141,11 @@ const showHintWithInfo = (mgr: ExportManager, r: CropRect, instruction?: string)
         .translate("err_too_large")
         .replace(
           "{limit}",
-          formatNumber(mgr.config.maxPixels!, "auto", mgr.config.localeCode),
+          formatNumber(
+            mgr.config.maxPixels!,
+            NUMBER_FORMAT.AUTO,
+            mgr.config.localeCode,
+          ),
         ),
       { duration: HINT_DURATION.PERSIST },
     );

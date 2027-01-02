@@ -47,9 +47,9 @@ import {
   type LayerRecord,
   layerKeyOf,
 } from "#core/layer/index.js";
-import { ensureOverlayRegistry } from "#core/overlay/index.js";
+import { OVERLAY_EXCLUSIVE_GROUP, ensureOverlayRegistry } from "#core/overlay/index.js";
 import { dom } from "#platform/dom.js";
-import { formatNumber } from "#platform/format.js";
+import { NUMBER_FORMAT, formatNumber } from "#platform/format.js";
 import { dropdownSurface } from "#platform/fullscreen.js";
 import {
   PANEL_CLASS,
@@ -79,7 +79,7 @@ import {
  *  ("2,500"), never a compact abbreviation. The readout answers "how many of
  *  the total survived", so rounding 2,500 to "2.5K" would hide the very
  *  precision it exists to report. The row column keeps the compact rule. */
-const fmtCount = (n: number): string => formatNumber(n, "comma", "en", 0);
+const fmtCount = (n: number): string => formatNumber(n, NUMBER_FORMAT.COMMA, "en", 0);
 
 /** Format a slider value: enough decimals for the data's own precision,
  *  with float noise (0.30000000000000004) trimmed. */
@@ -551,7 +551,7 @@ const openFilterPanel = (ui: LayerUI, item: HTMLElement): void => {
   const controller: PanelController = createPanel({
     owner: "layer",
     localId: "filter",
-    exclusiveGroup: "map:panel",
+    exclusiveGroup: OVERLAY_EXCLUSIVE_GROUP.MAP_PANEL,
     clearsCursorOnClose: true,
     dismiss: { outsidePress: "mousedown" } satisfies Partial<Dismiss>,
     root: () => ui.overlayPanel.activeFilterPanel?.panel ?? null,

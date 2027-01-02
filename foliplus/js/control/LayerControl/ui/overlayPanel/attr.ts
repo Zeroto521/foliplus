@@ -12,8 +12,9 @@ import {
 } from "./openSurface.js";
 import { EVENTS } from "#core/event/index.js";
 import { ROLE, countChildLayersOf, isGroupRow } from "#core/layer/index.js";
+import { OVERLAY_EXCLUSIVE_GROUP } from "#core/overlay/index.js";
 import { dom } from "#platform/dom.js";
-import { formatNumber, formatTimestamp } from "#platform/format.js";
+import { NUMBER_FORMAT, formatNumber, formatTimestamp } from "#platform/format.js";
 import { PANEL_CLASS, createRowPanel, pinRowPanel, unpinRowPanel } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import * as SVGs from "#control/LayerControl/icon.js";
@@ -129,7 +130,7 @@ const openAttrsPanel = (ui: LayerUI, item: HTMLElement) => {
       // compacted — and `comma` defaults to one fraction digit, which would
       // render a whole number as "1,234.0", so pass 0 explicitly.
       const grouped = (n: number): string =>
-        formatNumber(n, "comma", ui.config.localeCode, 0);
+        formatNumber(n, NUMBER_FORMAT.COMMA, ui.config.localeCode, 0);
       const value = model?.filter
         ? ui
             .translate("attr_feature_count_pair")
@@ -181,7 +182,7 @@ const openAttrsPanel = (ui: LayerUI, item: HTMLElement) => {
         typeof value === "number"
           ? formatNumber(
               value,
-              "comma",
+              NUMBER_FORMAT.COMMA,
               ui.config.localeCode,
               Number.isInteger(value) ? 0 : 1,
             )
@@ -287,7 +288,7 @@ const openAttrsPanel = (ui: LayerUI, item: HTMLElement) => {
   const controller: PanelController = createPanel({
     owner: "layer",
     localId: "attrs",
-    exclusiveGroup: "map:panel",
+    exclusiveGroup: OVERLAY_EXCLUSIVE_GROUP.MAP_PANEL,
     clearsCursorOnClose: true,
     dismiss: { outsidePress: "mousedown" } satisfies Partial<Dismiss>,
     root: () => ui.overlayPanel.activeAttrsPanel?.panel ?? null,

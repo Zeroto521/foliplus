@@ -10,6 +10,7 @@ import {
   panelOverlayFor,
 } from "#core/leaflet/index.js";
 import { type ControlEnv, defineControl } from "#core/lifecycle/index.js";
+import { OVERLAY_EXCLUSIVE_GROUP } from "#core/overlay/index.js";
 import type { ConfigMeasure } from "#foliplus/config-schema.js";
 import { createIconButton } from "#platform/dom.js";
 import * as Icons from "#platform/icon.js";
@@ -102,7 +103,7 @@ const MeasureControl = defineControl<MeasureManager, ConfigMeasure>({
       overlay: panelOverlayFor(this.mgr.map),
       container: ctrl,
       id: "measure.panel",
-      exclusiveGroup: "map:panel",
+      exclusiveGroup: OVERLAY_EXCLUSIVE_GROUP.MAP_PANEL,
       canClose: () =>
         this.mgr.currentMode === null && this.config.isCollapsedOnOutside !== false,
     });

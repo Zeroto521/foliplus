@@ -16,7 +16,13 @@
 import { ariaBool } from "../aria.js";
 import { SLIDER_CLASS, type SliderClass } from "../className/slider.js";
 import { KEY } from "../key.js";
-import type { SliderCurrent, SliderMark, SliderOptions, SliderValue } from "../type.js";
+import {
+  SLIDER_MARK_TONE,
+  type SliderCurrent,
+  type SliderMark,
+  type SliderOptions,
+  type SliderValue,
+} from "../type.js";
 import {
   destroyParkedBubble,
   hideAnchor,
@@ -213,7 +219,9 @@ class Slider {
       marks.every((mark, index) => {
         const before = prev[index];
         return (
-          before?.at === mark.at && (before?.tone ?? "limit") === (mark.tone ?? "limit")
+          before?.at === mark.at &&
+          (before?.tone ?? SLIDER_MARK_TONE.LIMIT) ===
+            (mark.tone ?? SLIDER_MARK_TONE.LIMIT)
         );
       });
     if (isSame) return;
@@ -536,7 +544,9 @@ class Slider {
       const dot = dom.el("span", {
         class:
           SLIDER_CLASS.DOT +
-          (mark.tone === "current" ? ` ${SLIDER_CLASS.DOT_CURRENT}` : ""),
+          (mark.tone === SLIDER_MARK_TONE.CURRENT
+            ? ` ${SLIDER_CLASS.DOT_CURRENT}`
+            : ""),
         "data-at": String(mark.at),
         "aria-hidden": "true",
       });

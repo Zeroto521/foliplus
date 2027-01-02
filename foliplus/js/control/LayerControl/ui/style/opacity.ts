@@ -27,7 +27,7 @@ import { EVENT_ORIGIN } from "#core/event/index.js";
 import { DIM, ROLE, commitStyle } from "#core/layer/index.js";
 import { dom } from "#platform/dom.js";
 import { clamp } from "#platform/math.js";
-import { PANEL_CLASS, Slider, sliderOf } from "#ui/index.js";
+import { PANEL_CLASS, SLIDER_MARK_TONE, Slider, sliderOf } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import { CONTENT_CHANGE_KIND } from "#control/LayerControl/type.js";
 
@@ -91,8 +91,8 @@ const buildOpacityRow = (ui: LayerUI, layerId: string): HTMLElement => {
     value: pct,
     label: ui.translate("style_opacity"),
     marks: [
-      { at: 0, tone: "limit" },
-      { at: 100, tone: "limit" },
+      { at: 0, tone: SLIDER_MARK_TONE.LIMIT },
+      { at: 100, tone: SLIDER_MARK_TONE.LIMIT },
     ],
     // The slider's own min/max labels are the only place opacity shows its
     // percent unit; the numeric fields beside the other rows use the shared

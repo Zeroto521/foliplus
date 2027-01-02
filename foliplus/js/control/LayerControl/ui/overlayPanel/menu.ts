@@ -22,7 +22,7 @@ import {
   isGroupRow,
   nextFolderDefaultName as nextFolderDefaultNameInLayout,
 } from "#core/layer/index.js";
-import { HINT_DURATION } from "#core/overlay/index.js";
+import { HINT_DURATION, OVERLAY_EXCLUSIVE_GROUP } from "#core/overlay/index.js";
 import { createInlineEditInput, dom } from "#platform/dom.js";
 import * as Icons from "#platform/icon.js";
 import { throttleRaf } from "#platform/throttle.js";
@@ -211,7 +211,7 @@ const attachMenuController = (
     // The menu is a map surface: opening it closes the open sibling panels of
     // its exclusive group, so a Heatmap/Measure/Search fold panel
     // cannot stay open beside the menu.
-    exclusiveGroup: "map:panel",
+    exclusiveGroup: OVERLAY_EXCLUSIVE_GROUP.MAP_PANEL,
     clearsCursorOnClose: true,
     dismiss: { outsidePress: "click" } satisfies Partial<Dismiss>,
     root: () => ui.overlayPanel.activeMenu?.menu ?? null,

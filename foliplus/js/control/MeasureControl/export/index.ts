@@ -182,12 +182,12 @@ const CSV_BOM = "﻿";
 
 const EXPORT_FORMAT_META: Record<ExportDataFormat, ExportFormatSpec> = {
   [CONST.EXPORT_FORMAT.GEOJSON]: {
-    ext: "geojson",
+    ext: CONST.EXPORT_FORMAT.GEOJSON,
     mime: "application/geo+json",
     serialize: toGeoJson,
   },
   [CONST.EXPORT_FORMAT.CSV]: {
-    ext: "csv",
+    ext: CONST.EXPORT_FORMAT.CSV,
     mime: "text/csv",
     // BOM so Excel detects UTF-8; the serialized body itself is unchanged.
     serialize: (env, measurements) => CSV_BOM + toCsv(env, measurements),

@@ -29,7 +29,7 @@ import { resetDimension, writeDimension } from "./styleDimensionWriter.js";
 import { type AuthorZoomRange, DIM } from "#core/layer/index.js";
 import * as coreLayer from "#core/layer/index.js";
 import { dom } from "#platform/dom.js";
-import { PANEL_CLASS, Slider, sliderOf } from "#ui/index.js";
+import { PANEL_CLASS, SLIDER_MARK_TONE, Slider, sliderOf } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import {
   INTENT_WRITE_KIND,
@@ -89,9 +89,9 @@ const syncZoomRangeRow = (
   if (slider) {
     slider.setValue([min, max], { isSilent: true });
     slider.setMarks([
-      { at: mapMin, tone: "limit" },
-      { at: mapMax, tone: "limit" },
-      { at: current, tone: "current" },
+      { at: mapMin, tone: SLIDER_MARK_TONE.LIMIT },
+      { at: mapMax, tone: SLIDER_MARK_TONE.LIMIT },
+      { at: current, tone: SLIDER_MARK_TONE.CURRENT },
     ]);
     slider.setCurrent({
       at: current,
@@ -176,9 +176,9 @@ const buildZoomRangeRow = (ui: LayerUI, layerId: string): HTMLElement => {
     ],
     values: { min: String(mapMin), max: String(mapMax) },
     marks: [
-      { at: mapMin, tone: "limit" },
-      { at: mapMax, tone: "limit" },
-      { at: current, tone: "current" },
+      { at: mapMin, tone: SLIDER_MARK_TONE.LIMIT },
+      { at: mapMax, tone: SLIDER_MARK_TONE.LIMIT },
+      { at: current, tone: SLIDER_MARK_TONE.CURRENT },
     ],
     current: {
       at: current,

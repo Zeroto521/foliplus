@@ -33,6 +33,12 @@ const log = createLogger("Overlay");
  *  consumer typing an entry needs the name. */
 type OverlayPhase = "mousedown" | "click";
 
+/** The exclusive groups a panel surface can join. The vocabulary lives here so
+ *  the control registrations and the registry cannot drift on the group key. */
+const OVERLAY_EXCLUSIVE_GROUP = {
+  MAP_PANEL: "map:panel",
+} as const;
+
 /** Only one Escape scope exists today; kept explicit so the Export crop can
  *  join at M4 without changing the entry shape. */
 type EscScope = "document";
@@ -536,5 +542,5 @@ const ensureOverlayRegistry = (map: L.Map): OverlayRegistry => {
   return instances.get(map);
 };
 
-export { ESC_PRIORITY, OVERLAY_IDS, ensureOverlayRegistry };
+export { ESC_PRIORITY, OVERLAY_EXCLUSIVE_GROUP, OVERLAY_IDS, ensureOverlayRegistry };
 export type { OverlayEntry };

@@ -16,7 +16,7 @@ import type { SuggestItem } from "#core/geocode/index.js";
 import { isolatePanelElement, panelOverlayFor } from "#core/leaflet/index.js";
 import { defineControl } from "#core/lifecycle/index.js";
 import { mountMapApi } from "#core/mapApi.js";
-import { ensureHint } from "#core/overlay/index.js";
+import { OVERLAY_EXCLUSIVE_GROUP, ensureHint } from "#core/overlay/index.js";
 import type { ConfigSearch } from "#foliplus/config-schema.js";
 import { Cache } from "#platform/cache.js";
 import type { Debounced } from "#platform/debounce.js";
@@ -86,7 +86,7 @@ class SearchControl extends defineControl<never, ConfigSearch>({
       overlay: panelOverlayFor(this._map),
       container: this.ctrl,
       id: "search.panel",
-      exclusiveGroup: "map:panel",
+      exclusiveGroup: OVERLAY_EXCLUSIVE_GROUP.MAP_PANEL,
       panels: () => (this.panelWrap ? [this.panelWrap] : []),
       canClose: () => this.config.isCollapsedOnOutside !== false,
     });

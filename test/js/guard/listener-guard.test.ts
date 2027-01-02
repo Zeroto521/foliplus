@@ -65,8 +65,8 @@ const FILE_WHITELIST: readonly {
   // guard enforces; exempting them is self-referential.
   {
     file: "foliplus/js/ui/listbox/listCursor.ts",
-    line: 296,
-    lines: [296, 298, 303],
+    line: 300,
+    lines: [300, 302, 307],
     reason: "option-row keydown binding is paired with destroy() cleanup",
   },
   {
@@ -83,8 +83,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/core/overlay/overlayRegistry.ts",
-    line: 373,
-    lines: [373, 374, 378, 393, 394, 400, 471, 476],
+    line: 379,
+    lines: [379, 380, 384, 399, 400, 406, 477, 482],
     reason: "global dismiss/keydown dispatch is the overlay registry itself",
   },
   {
@@ -95,8 +95,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/ui/label/labelControl.ts",
-    line: 269,
-    lines: [269],
+    line: 270,
+    lines: [270],
     reason: "label control refresh listener is bound to its own element",
   },
   {
@@ -107,8 +107,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/ui/form/form.ts",
-    line: 105,
-    lines: [105, 106, 196, 202, 217],
+    line: 109,
+    lines: [109, 110, 200, 206, 221],
     reason: "input focus/blur listeners belong to shared form fields",
   },
   {
@@ -125,8 +125,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/ui/slider/index.ts",
-    line: 621,
-    lines: [621, 622, 623, 624, 625, 630, 632, 633, 634, 635],
+    line: 631,
+    lines: [631, 632, 633, 634, 635, 640, 642, 643, 644, 645],
     reason: "pointer/key listeners are bound to the slider's own track",
   },
   // Controls: each entry names the listener that the component owns.
@@ -144,8 +144,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/HeatmapControl/render/lifecycle.ts",
-    line: 49,
-    lines: [49],
+    line: 54,
+    lines: [54],
     reason: "heatmap render lifecycle owns its map event subscription",
   },
   {
@@ -162,16 +162,16 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/ui/lifecycle.ts",
-    line: 391,
+    line: 392,
     lines: [
-      391, 392, 393, 394, 395, 396, 397, 398, 399, 402, 415, 416, 432, 718, 961, 966,
+      392, 393, 394, 395, 396, 397, 398, 399, 400, 403, 416, 417, 433, 719, 962, 967,
     ],
     reason: "container/map listeners are unbound through this lifecycle",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/overlayPanel/attr.ts",
-    line: 310,
-    lines: [310],
+    line: 311,
+    lines: [311],
     reason: "attribute panel owns its events.on subscription",
   },
   {
@@ -188,20 +188,20 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/ui/style/iconColor.ts",
-    line: 286,
-    lines: [286],
+    line: 290,
+    lines: [290],
     reason: "icon-color input listener is owned by its style row",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/style/index.ts",
-    line: 181,
-    lines: [181, 260],
+    line: 182,
+    lines: [182, 261],
     reason: "style panel owns its events.on subscription",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/style/markerColor.ts",
-    line: 320,
-    lines: [320],
+    line: 321,
+    lines: [321],
     reason: "marker-color input listener is owned by its style row",
   },
   {

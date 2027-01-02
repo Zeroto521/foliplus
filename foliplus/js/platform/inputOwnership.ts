@@ -14,17 +14,6 @@
 // owns arrows and page keys, a text field owns arrows/Home/End/Enter). Adding
 // a new native control to a panel is now a table entry, not five guard edits.
 
-type NativeClass =
-  | "edit"
-  | "step"
-  | "picker"
-  | "toggle"
-  | "select"
-  | "editable"
-  | "activate"
-  | "link"
-  | "none";
-
 /** Keys foliplus owns no matter which control holds focus. Declared once so
  *  that no row of the native table can ever swallow them — Escape always
  *  reaches the panel that opened, regardless of the focused control. */
@@ -87,7 +76,7 @@ const isKeyClaimed = (el: Element | null, key: string): boolean => {
 };
 
 /** The table. `"*"` means every key but the owner keys. */
-const NATIVE_KEYS: Record<Exclude<NativeClass, "none">, ReadonlySet<string> | "*"> = {
+const NATIVE_KEYS = {
   edit: new Set([...ARROWS, "Home", "End", "Enter"]),
   step: new Set([...ARROWS, "Home", "End", "PageUp", "PageDown"]),
   toggle: new Set([" "]),
@@ -107,7 +96,9 @@ const NATIVE_KEYS: Record<Exclude<NativeClass, "none">, ReadonlySet<string> | "*
   // a bare page), so it owns both plus every key its step family navigates
   // with. Range/date/time showed no such native click, so they stay `step`.
   picker: new Set([...ARROWS, "Home", "End", "PageUp", "PageDown", "Enter", " "]),
-};
+} as const satisfies Record<string, ReadonlySet<string> | "*">;
+
+type NativeClass = keyof typeof NATIVE_KEYS | "none";
 
 /** Role-based controls, the ARIA equivalents of the native rows: a
  *  `role="slider"` thumb owns the step keys, `role="button"`/`"link"` own their

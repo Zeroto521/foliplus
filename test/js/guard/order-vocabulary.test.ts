@@ -149,7 +149,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/overlayPanel/filterBody.ts",
-    nearLine: 317,
+    nearLine: 319,
     lineAnchor: 'control.setAttribute("role", "group");',
     contextAnchor:
       'control.dataset.filterValue = FILTER_KIND.ENUM; control.setAttribute("role", "group");',
@@ -157,14 +157,14 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/style/originalDetail.ts",
-    nearLine: 198,
+    nearLine: 205,
     lineAnchor: '{ role: "group" },',
     contextAnchor: 'CONST.CLASSES.STYLE_FILL_ORIGINAL_METHOD, { role: "group" },',
     reason: 'ARIA role="group" (DOM accessibility), not the order kind',
   },
   {
     rel: "LayerControl/ui/style/originalDetail.ts",
-    nearLine: 216,
+    nearLine: 223,
     lineAnchor: '{ role: "group" },',
     contextAnchor: 'CONST.CLASSES.STYLE_FILL_ORIGINAL_COUNT, { role: "group" },',
     reason: 'ARIA role="group" (DOM accessibility), not the order kind',
