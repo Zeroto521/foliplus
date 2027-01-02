@@ -9,7 +9,13 @@ import {
   applyProjectionAll,
 } from "./apply.js";
 import { hideSolidBasemap, resetSolidBasemap, showSolidBasemap } from "./color.js";
-import { FocusController, cancelFocus, focusLayer, isFocusing } from "./focus/index.js";
+import {
+  FocusController,
+  cancelFocus,
+  focusFolder,
+  focusLayer,
+  isFocusing,
+} from "./focus/index.js";
 import { seedAuthorVisible } from "./intent.js";
 import {
   attachUI,
@@ -571,6 +577,9 @@ class LayerUI implements LayerUISurface {
   }
   focusLayer(layerId: string) {
     return focusLayer(this, layerId);
+  }
+  focusFolder(folderKey: string) {
+    return focusFolder(this, folderKey);
   }
   isFocusing() {
     return isFocusing(this);
