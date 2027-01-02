@@ -115,10 +115,22 @@ type Delivery = {
   readonly withPayload: boolean;
 };
 
+/** The three outcomes of one validated delivery. The table is the only source
+ *  of the strings: the union indexes it and every construction / compare below
+ *  uses its members. */
+const VALIDATION_KIND = {
+  OK: "ok",
+  IGNORED: "ignored",
+  MISUSE: "misuse",
+} as const;
+
 type Validation =
-  | { readonly kind: "ok" }
-  | { readonly kind: "ignored" }
-  | { readonly kind: "misuse"; readonly error: Error };
+  | { readonly kind: typeof VALIDATION_KIND.OK }
+  | { readonly kind: typeof VALIDATION_KIND.IGNORED }
+  | {
+      readonly kind: typeof VALIDATION_KIND.MISUSE;
+      readonly error: Error;
+    };
 
 const originOf = (): EventOrigin => EVENT_ORIGIN.PROGRAMMATIC;
 
@@ -260,7 +272,7 @@ const createProducer = (
   };
 
   const misuse = (message: string): Validation => ({
-    kind: "misuse",
+    kind: VALIDATION_KIND.MISUSE,
     error: new Error(log.msg(message)),
   });
 
@@ -272,7 +284,7 @@ const createProducer = (
     args: unknown[],
     deliver: (delivery: Delivery) => void,
   ): Validation => {
-    if (!allowed()) return { kind: "ignored" };
+    if (!allowed()) return { kind: VALIDATION_KIND.IGNORED };
     if (eventValues.has(nameOrChannel)) {
       if (!isControlEvent(nameOrChannel) || !owned.has(nameOrChannel)) {
         return misuse(
@@ -284,7 +296,7 @@ const createProducer = (
           return misuse(`${nameOrChannel} takes no payload`);
         }
         deliver({ event: nameOrChannel, withPayload: false });
-        return { kind: "ok" };
+        return { kind: VALIDATION_KIND.OK };
       }
       if (args.length !== 1) {
         return misuse(`${nameOrChannel} takes exactly one payload`);
@@ -294,14 +306,14 @@ const createProducer = (
       const checked = checkedPayload(args[0]);
       if (!checked.ok) {
         log.warn(`invalid payload for "${nameOrChannel}": ${checked.reason}`);
-        return { kind: "ignored" };
+        return { kind: VALIDATION_KIND.IGNORED };
       }
       deliver({
         event: nameOrChannel,
         payload: frozenCopy(checked.value),
         withPayload: true,
       });
-      return { kind: "ok" };
+      return { kind: VALIDATION_KIND.OK };
     }
     const mode = contracts.get(nameOrChannel);
     if (mode === undefined) {
@@ -315,7 +327,7 @@ const createProducer = (
         return misuse(`channel "${nameOrChannel}" is void`);
       }
       deliver({ event, withPayload: false });
-      return { kind: "ok" };
+      return { kind: VALIDATION_KIND.OK };
     }
     if (args.length !== 1) {
       return misuse(`channel "${nameOrChannel}" takes exactly one payload`);
@@ -323,10 +335,10 @@ const createProducer = (
     const checked = checkedPayload(args[0]);
     if (!checked.ok) {
       log.warn(`invalid payload for "${event}": ${checked.reason}`);
-      return { kind: "ignored" };
+      return { kind: VALIDATION_KIND.IGNORED };
     }
     deliver({ event, payload: frozenCopy(checked.value), withPayload: true });
-    return { kind: "ok" };
+    return { kind: VALIDATION_KIND.OK };
   };
 
   const send = ({ event, payload, withPayload }: Delivery): void => {
@@ -386,7 +398,7 @@ const createProducer = (
     },
     produce: ((nameOrChannel: string, ...args: unknown[]) => {
       const result = validated(nameOrChannel, args, send);
-      if (result.kind === "misuse") throw result.error;
+      if (result.kind === VALIDATION_KIND.MISUSE) throw result.error;
     }) as ControlEventProducer["produce"],
     begin: () => {
       const queue: Delivery[] = [];
@@ -441,8 +453,8 @@ const createProducer = (
           const result = validated(nameOrChannel, args, delivery =>
             queue.push(delivery),
           );
-          if (result.kind === "misuse") failure ??= result.error;
-          if (result.kind === "ignored") {
+          if (result.kind === VALIDATION_KIND.MISUSE) failure ??= result.error;
+          if (result.kind === VALIDATION_KIND.IGNORED) {
             failure ??= new Error(log.msg("event rejected"));
           }
           return operation;
