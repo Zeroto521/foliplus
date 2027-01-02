@@ -56,7 +56,7 @@ const ALLOWED: AllowedSite[] = [
   },
   {
     file: "foliplus/js/platform/timer.ts",
-    code: '({ kind: "interval", id: setInterval(fn, ms) })',
+    code: "id: setInterval(fn, ms),",
     reason:
       "the timer owner's own interval primitive — this module IS the owner every other module calls",
   },

@@ -31,13 +31,21 @@ interface PaneLease {
   readonly isOwned: boolean;
 }
 
+/** The three release outcomes. The table is the only source of the strings:
+ *  the union indexes it and the retire comparisons use its members. */
+const PANE_RELEASE_KIND = {
+  RELEASED: "released",
+  NOT_OWNER: "not-owner",
+  ABSENT: "absent",
+} as const;
+
 /** What a release did. Callers used to get a silent `void` for all three
  *  cases; the typed answer lets the DOM decision (delete only a created pane)
  *  ride on the same result that proved the lease was ours. */
 type PaneRelease =
-  | { readonly status: "released"; readonly isCreated: boolean }
-  | { readonly status: "not-owner" }
-  | { readonly status: "absent" };
+  | { readonly kind: typeof PANE_RELEASE_KIND.RELEASED; readonly isCreated: boolean }
+  | { readonly kind: typeof PANE_RELEASE_KIND.NOT_OWNER }
+  | { readonly kind: typeof PANE_RELEASE_KIND.ABSENT };
 
 class PaneLedger {
   /** Pane name -> live lease. Bounded by the live surfaces' bookings plus one
@@ -105,10 +113,10 @@ class PaneLedger {
    *  only for an element this tree made. */
   retire(name: string, owner: string): PaneRelease {
     const held = this.leasesByName.get(name);
-    if (!held) return { status: "absent" };
-    if (held.owner !== owner) return { status: "not-owner" };
+    if (!held) return { kind: PANE_RELEASE_KIND.ABSENT };
+    if (held.owner !== owner) return { kind: PANE_RELEASE_KIND.NOT_OWNER };
     this.leasesByName.delete(name);
-    return { status: "released", isCreated: held.isOwned };
+    return { kind: PANE_RELEASE_KIND.RELEASED, isCreated: held.isOwned };
   }
 
   /** Whether the element behind a name is this book's — created or adopted by
@@ -162,4 +170,4 @@ class PaneLedger {
   }
 }
 
-export { PaneLedger };
+export { PANE_RELEASE_KIND, PaneLedger };

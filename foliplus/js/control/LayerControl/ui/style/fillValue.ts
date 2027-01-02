@@ -18,6 +18,7 @@ import { writeDimension } from "./styleDimensionWriter.js";
 import { type ValueFaceDecl, paintByValue } from "./valuePaint.js";
 import {
   DIM,
+  FILL_SCALE_KIND,
   STYLE_MODE,
   type StyleMode,
   type ValueConfig,
@@ -447,7 +448,7 @@ const seedField = (ui: LayerUi, layerId: string, fields: readonly string[]): str
  *  starts at the default six — never at the author's color count. */
 const seedClasses = (ui: LayerUi, layerId: string): number => {
   const scale = authorFill(ui, layerId)?.scale;
-  if (scale?.kind !== "stepped") return CLASS_COUNT.DEFAULT;
+  if (scale?.kind !== FILL_SCALE_KIND.STEPPED) return CLASS_COUNT.DEFAULT;
   const levels = scale.levels ?? 0;
   return levels >= CLASS_COUNT.MIN && levels <= CLASS_COUNT.MAX
     ? levels

@@ -11,8 +11,11 @@
 // exported names stay as thin delegates so callers and test spies are
 // unchanged.
 import * as CONST from "../const.js";
-import { writeIntent } from "../domain/intentWrite.js";
-import { writeUiPreference } from "../domain/uiPreferenceWrite.js";
+import { INTENT_WRITE_KIND, writeIntent } from "../domain/intentWrite.js";
+import {
+  UI_PREFERENCE_WRITE_KIND,
+  writeUiPreference,
+} from "../domain/uiPreferenceWrite.js";
 import {
   authorDefaultRoleFolds,
   authorFoldedKeys,
@@ -54,7 +57,7 @@ const loadPersistedState = (ui: LayerUi) => {
   // pruneFolderFolds only removes keys, so a shorter map means it dropped some.
   if (Object.keys(prunedFolders).length !== Object.keys(storedFolders).length) {
     writeUiPreference(ui.c.controlState, {
-      kind: "pruneFolders",
+      kind: UI_PREFERENCE_WRITE_KIND.PRUNE_FOLDERS,
       folders: prunedFolders,
     });
   }
@@ -74,14 +77,17 @@ const loadPersistedState = (ui: LayerUi) => {
   // from `layers[id].label` only — the legacy top-level `annotations`
   // segment was dropped.
   writeIntent(ui.intentStore, {
-    kind: "hydrate",
+    kind: INTENT_WRITE_KIND.HYDRATE,
     source: { renamedNames: state.renamedNames, layers: state.layers },
   });
 };
 
 /** Save fold state to the control-local record. */
 const saveFoldState = (ui: LayerUi) => {
-  writeUiPreference(ui.c.controlState, { kind: "fold", listPanel: ui.listPanel });
+  writeUiPreference(ui.c.controlState, {
+    kind: UI_PREFERENCE_WRITE_KIND.FOLD,
+    listPanel: ui.listPanel,
+  });
 };
 
 /** Build the record's `layers` section from the live state: one entry per
@@ -253,7 +259,8 @@ const applyIntentState = (ui: LayerUi, id?: string): VisibilityCommitBatch => {
 const deletePersistedLayerState = (ui: LayerUi, id: string): boolean => {
   // Style dimensions + their provenance. `name` / `label` are cleared
   // by their own callers (manager delete / label destroy).
-  const dropped = writeIntent(ui.intentStore, { kind: "drop", id }) === true;
+  const dropped =
+    writeIntent(ui.intentStore, { kind: INTENT_WRITE_KIND.DROP, id }) === true;
   // A dropped row may have cleared `visible`, which is an aggregate input.
   // The bump belongs to the write: a direct UI drop (no order slot, hence no
   // applyOrder) must not leave a cached count stale (Copilot P2 / review P3-2).
@@ -303,7 +310,7 @@ const setVisibleIntent = (
     has: layerId => ui.c.layerRegistry.has(layerId),
     setIntent: (layerId, next) =>
       writeIntent(ui.intentStore, {
-        kind: "set",
+        kind: INTENT_WRITE_KIND.SET,
         id: layerId,
         key: INTENT.IS_VISIBLE,
         value: next,

@@ -60,6 +60,7 @@ import {
   nextOptionId,
 } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
+import { CONTENT_CHANGE_KIND } from "#control/LayerControl/type.js";
 
 /** Grid columns for the glyph picker popup. */
 const GLYPH_GRID_COLS = 8;
@@ -559,7 +560,7 @@ const ICON_DIMENSION = defineDimension<IconIntent>({
   },
   reset: (ui, layerId) => resetLayerIcon(ui, layerId),
   contentChange: {
-    kind: "frame",
+    kind: CONTENT_CHANGE_KIND.FRAME,
     face: FACE.ICON,
     when: (ui, layerId) => getIntent(ui, layerId, INTENT.ICON) !== undefined,
     run: (ui, layerId) => applyIconToLayer(ui, layerId),

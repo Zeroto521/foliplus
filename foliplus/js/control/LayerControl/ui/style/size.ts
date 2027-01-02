@@ -59,6 +59,7 @@ import {
   unitOf,
 } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
+import { CONTENT_CHANGE_KIND } from "#control/LayerControl/type.js";
 
 /** The author's radius per leaf — captured on the layer's first write, and by
  *  reset time the only copy of it (`setRadius` mutates `_radius` in place).
@@ -263,7 +264,7 @@ const SIZE_DIMENSION = defineDimension<number>({
    *  before any scheduler box is allocated, so an untouched layer keeps its
    *  authored radii. */
   contentChange: {
-    kind: "frame",
+    kind: CONTENT_CHANGE_KIND.FRAME,
     face: FACE.SIZE,
     when: (ui, layerId) => getIntent(ui, layerId, INTENT.SIZE) !== undefined,
     run: (ui, layerId) => applySizeToLayer(ui, layerId),

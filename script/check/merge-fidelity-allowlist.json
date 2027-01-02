@@ -600,6 +600,21 @@
     "mainBlob": "d39058598310c41b5c52ce5cbda8b9d6e1b17803"
   },
   {
+    "file": "test/js/guard/listener-guard.test.ts",
+    "reason": "Main #2699 shifted lifecycle.ts listener lines to 391.. and 962/967 when it added clearSurface. This PR removes the duplicate flush-control-state teardown step in the same file, so the merged lifecycle.ts has map.on at 961/966 and the listener-guard pins follow the merged file (the earlier lines and #2699's clearSurface are preserved verbatim). The two-pin difference is this PR's own line removal, not a reverted main change.",
+    "mainBlob": "6f0615fa30c6b369a5e9e73c325cdc645c39162f"
+  },
+  {
+    "file": "script/check/merge-fidelity-allowlist.json",
+    "reason": "Main #2699's allowlist is kept verbatim; this branch adds only its reviewed listener-guard entry above (the merged listener pins follow lifecycle.ts after this PR's own line removal). The merged allowlist is a strict superset of main's, so the fidelity delta is the reviewed new entry, not a reverted main hunk; the self pin follows main's current blob so a later main change resurfaces.",
+    "mainBlob": "6a8564b3b4de605bdfc3500be2f0806818f5f530"
+  },
+  {
+    "file": "script/build/bundle-fuse.mjs",
+    "reason": "Main #2699 raised the foliplus-common.min.js cap from 85,000 to 90,000 (measured 85,123) inside bundle-fuse.mjs's FUSE_CAPS object literal, adding a four-line kind-dictionary provenance note and the new object entry. This PR moves FUSE_CAPS to script/budget.json (bundle.fuse.caps) and reads it through BUDGETS, so the merge keeps main's new cap value 90,000, the measured 85,123 figure and the kind-dictionary rationale in budget.json and the comment above FUSE_CAPS, while the object-literal line itself no longer exists. The fidelity delta is the reviewed budget single-source move, not a reverted main change; the pin follows main's current blob so a later main hunk in this file resurfaces.",
+    "mainBlob": "dffa59fbd602c2b8c13619297af3c0ab65808e35"
+  },
+  {
     "file": "script/check/persistence-bench.mjs",
     "reason": "Main #2702 rewrote the CLI to the shared options parser (options.release / options.errors / options.processes). This branch keeps every main hunk verbatim and only applies its naming closeout: BENCHES -> BENCH_FILES (script-naming RULE 9), the bare lifecycle synonym release -> isRelease (lifecycle-verb-vocabulary), and the CLI_SPEC key written as a computed [\"release\"] member so Prettier keeps the --release flag spelling while the bare identifier is gone. No main hunk is reverted; only these renames differ from main.",
     "mainBlob": "65d3e421bd6fe41ed5cea41c75ca86b2f4d41a51"
@@ -608,5 +623,10 @@
     "file": "script/check/merge-fidelity-allowlist.json",
     "reason": "This branch appends the reviewed persistence-bench.mjs entry above (main #2702's CLI rewrite preserved verbatim, only the branch naming renames differ). Adding a reviewed entry is the mechanism the allowlist exists for, not a revert of main's entries; the self pin follows main's current blob so a later main hunk resurfaces.",
     "mainBlob": "6a8564b3b4de605bdfc3500be2f0806818f5f530"
+  },
+  {
+    "file": "script/check/merge-fidelity-allowlist.json",
+    "reason": "After merging main c8a58eefa (#2699/#2705/#2704) this branch keeps every main allowlist entry verbatim (listener-guard #2699, bundle-fuse #2699, #2705/#2704 entries) and adds only its reviewed persistence-bench.mjs entry above plus the previous self entry; the allowlist is a strict superset of main's, so the fidelity delta is the reviewed new entry, not a reverted main hunk. The self pin follows main's current allowlist blob b93fa60a so a later main hunk resurfaces.",
+    "mainBlob": "b93fa60a809d07fbb0c6a7fe533538d33b4e550e"
   }
 ]

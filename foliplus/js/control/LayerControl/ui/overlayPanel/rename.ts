@@ -7,7 +7,12 @@ import { displayName } from "../listPanel/rowView.js";
 import { saveNamesState } from "../state.js";
 import type { LayerUi } from "../surface.js";
 import { closeOverlays, subscribeLayerTearDown } from "../teardown.js";
-import { clearSurface, openSurface, registerSurfaceCloser } from "./openSurface.js";
+import {
+  SURFACE_KIND,
+  clearSurface,
+  openSurface,
+  registerSurfaceCloser,
+} from "./openSurface.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
 import { createInlineEditInput, removeInlineEditInput } from "#platform/dom.js";
 import { FORM_CLASS } from "#ui/index.js";
@@ -48,7 +53,7 @@ const renameLayer = (ui: LayerUi, layerId: string): void => {
   // so the input opens with the name the UI already shows.
   const currentName = displayName(ui, layerId);
 
-  openSurface(ui, { kind: "rename", row: item, layerId });
+  openSurface(ui, { kind: SURFACE_KIND.RENAME, row: item, layerId });
   // Flag the row so CSS can stretch the input across the label+count area
   // (matching the SearchControl field's full extent) while editing.
   item?.classList.add(CONST.CLASSES.RENAMING);
@@ -127,7 +132,7 @@ const finishRename = (ui: LayerUi, restoreText = true): void => {
   // behind.
   const item = ui.overlayPanel.activeRenameRow;
   const layerId = ui.overlayPanel.activeRenameId;
-  clearSurface(ui, "rename");
+  clearSurface(ui, SURFACE_KIND.RENAME);
   ui.overlayPanel.renameTearDownUnsub?.();
   ui.overlayPanel.renameTearDownUnsub = null;
   if (!item) return;
@@ -166,6 +171,6 @@ const finishRename = (ui: LayerUi, restoreText = true): void => {
 // The state machine's close dispatch for this kind: a replacement commits the
 // in-flight edit (finishRename's default restoreText=true), matching the old
 // CONTROL_OVERLAY_CLEAR subscription.
-registerSurfaceCloser("rename", ui => finishRename(ui));
+registerSurfaceCloser(SURFACE_KIND.RENAME, ui => finishRename(ui));
 
 export { renameLayer, finishRename };

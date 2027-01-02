@@ -100,7 +100,6 @@ describe("LayerUi teardown — the ordered scope", () => {
       "interaction-cleanup",
       "geometry-marquee-cleanup",
       "flush-persistence",
-      "flush-control-state",
       "reset-handlers",
       "unsubscribe-content-change",
       "unsubscribe-control-attached",
@@ -148,9 +147,9 @@ describe("LayerUi teardown — the ordered scope", () => {
     for (const [name, off] of released) {
       expect(off, name).toHaveBeenCalledTimes(1);
     }
-    // Both persistence steps now flush the same core record: the intent
-    // adapter's step and the control-state step.
-    expect(flush).toHaveBeenCalledTimes(2);
+    // The intent and ui domains share one core record: the one flush step
+    // settles both adapters' pending writes.
+    expect(flush).toHaveBeenCalledTimes(1);
     expect(ui.unsubscribeLayerSignals).toEqual([]);
     expect(ui.unsubscribeContentChange).toBeNull();
     expect(ui.unsubscribeControlAttached).toBeNull();
@@ -271,15 +270,15 @@ describe("panel host teardown — the destroy transaction order", () => {
   );
 
   beforeAll(() => {
-    // Both persistence steps call the core flush directly, so the throwing
-    // port above cannot report them: the mock is the only seam that can.
+    // The persistence step calls the core flush directly, so the throwing port
+    // above cannot report it: the mock is the only seam that can.
     flushMock.mockImplementation(() => {
       throw new Error("boom");
     });
     createPanelHost(asDouble<Parameters<typeof createPanelHost>[0]>(deps)).dispose();
   });
 
-  it("pins the 16 destroy steps in execution order", () => {
+  it("pins the 15 destroy steps in execution order", () => {
     expect(order).toEqual([
       "release-style-applies",
       "detach-layeradd",
@@ -288,11 +287,10 @@ describe("panel host teardown — the destroy transaction order", () => {
       "flush-filter-frame",
       "dispose-filter-frame",
       "flush-persistence",
-      "flush-control-state",
       "destroy-label",
       "unbind-ui",
       "flush-persistence-final",
-      "destroy-control-state",
+      "dispose-control-state",
       "dispose-layer-persistence",
       "clear-container",
       "destroy-panes",
@@ -306,10 +304,10 @@ describe("panel host teardown — the destroy transaction order", () => {
     // final flush after it: nothing may be dropped between the two.
     expect(at("flush-persistence")).toBeLessThan(at("unbind-ui"));
     expect(at("unbind-ui")).toBeLessThan(at("flush-persistence-final"));
-    expect(at("flush-control-state")).toBeLessThan(at("destroy-control-state"));
+    expect(at("flush-persistence-final")).toBeLessThan(at("dispose-control-state"));
     // The intent handle is released after the last flush and before the
     // LayerApi slot is torn down, so a remount can claim the same paths.
-    expect(at("destroy-control-state")).toBeLessThan(at("dispose-layer-persistence"));
+    expect(at("dispose-control-state")).toBeLessThan(at("dispose-layer-persistence"));
     expect(at("dispose-layer-persistence")).toBeLessThan(at("install-stub-api"));
     // Listeners first, then the debounce they can reschedule.
     expect(at("detach-layeradd")).toBeLessThan(at("cancel-enforce"));

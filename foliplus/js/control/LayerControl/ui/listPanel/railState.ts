@@ -70,19 +70,19 @@ interface RailInteractionState {
 }
 
 type RailEvent =
-  | { type: typeof RAIL_EVENT.POINTER_OVER; rowKey: string; panelOwnerKey?: string }
-  | { type: typeof RAIL_EVENT.POINTER_OUT; rowKey: string; panelOwnerKey?: string }
-  | { type: typeof RAIL_EVENT.FOCUS_ROW; rowKey: string }
-  | { type: typeof RAIL_EVENT.BLUR_ROW; rowKey: string }
-  | { type: typeof RAIL_EVENT.FOCUS_PANEL; ownerKey: string }
-  | { type: typeof RAIL_EVENT.BLUR_PANEL; ownerKey: string }
-  | { type: typeof RAIL_EVENT.DRAG_START; rowKey: string }
-  | { type: typeof RAIL_EVENT.DRAG_OVER; target: RailDropTarget }
-  | { type: typeof RAIL_EVENT.DRAG_CLEAR }
-  | { type: typeof RAIL_EVENT.DRAG_END }
-  | { type: typeof RAIL_EVENT.PANEL_OPEN; ownerKey: string }
-  | { type: typeof RAIL_EVENT.PANEL_CLOSE; ownerKey: string }
-  | { type: typeof RAIL_EVENT.SET_FOLD; rowKey: string; isFolded: boolean };
+  | { kind: typeof RAIL_EVENT.POINTER_OVER; rowKey: string; panelOwnerKey?: string }
+  | { kind: typeof RAIL_EVENT.POINTER_OUT; rowKey: string; panelOwnerKey?: string }
+  | { kind: typeof RAIL_EVENT.FOCUS_ROW; rowKey: string }
+  | { kind: typeof RAIL_EVENT.BLUR_ROW; rowKey: string }
+  | { kind: typeof RAIL_EVENT.FOCUS_PANEL; ownerKey: string }
+  | { kind: typeof RAIL_EVENT.BLUR_PANEL; ownerKey: string }
+  | { kind: typeof RAIL_EVENT.DRAG_START; rowKey: string }
+  | { kind: typeof RAIL_EVENT.DRAG_OVER; target: RailDropTarget }
+  | { kind: typeof RAIL_EVENT.DRAG_CLEAR }
+  | { kind: typeof RAIL_EVENT.DRAG_END }
+  | { kind: typeof RAIL_EVENT.PANEL_OPEN; ownerKey: string }
+  | { kind: typeof RAIL_EVENT.PANEL_CLOSE; ownerKey: string }
+  | { kind: typeof RAIL_EVENT.SET_FOLD; rowKey: string; isFolded: boolean };
 
 /** One immutable paint contract for a row. CSS only reads these semantics. */
 interface RailRowState {
@@ -216,7 +216,7 @@ const reduceRailInteraction = (
   event: RailEvent,
 ): RailInteractionState => {
   const byKey = new Map(rows.map(row => [row.key, row]));
-  switch (event.type) {
+  switch (event.kind) {
     case RAIL_EVENT.POINTER_OVER:
       if (!hasRow(byKey, event.rowKey)) return state;
       if (event.panelOwnerKey !== undefined) {

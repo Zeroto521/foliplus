@@ -4,7 +4,12 @@ import { ATTRS_ROW_WRAP_CHARS } from "../context.js";
 import { displayName } from "../listPanel/rowView.js";
 import type { LayerUi } from "../surface.js";
 import { closeOverlays, subscribeLayerTearDown } from "../teardown.js";
-import { clearSurface, openSurface, registerSurfaceCloser } from "./openSurface.js";
+import {
+  SURFACE_KIND,
+  clearSurface,
+  openSurface,
+  registerSurfaceCloser,
+} from "./openSurface.js";
 import { EVENTS } from "#core/event/index.js";
 import { ROLE, countChildLayersOf, isGroupRow } from "#core/layer/index.js";
 import { dom } from "#platform/dom.js";
@@ -318,7 +323,7 @@ const openAttrsPanel = (ui: LayerUi, item: HTMLElement) => {
   // own: the layer control's disableClickPropagation means bubble mousedown
   // never reaches document, and the registry's capture dispatcher is the one
   // place that answers "outside this panel".
-  openSurface(ui, { kind: "attrs", item, panel, layerId });
+  openSurface(ui, { kind: SURFACE_KIND.ATTRS, item, panel, layerId });
   // The PanelController owns this surface's dismissal contract and registry
   // identity; attachPanel turns it into the entry (id "layer.attrs") and
   // returns the detach, kept as the thin mirror the close path uses. One
@@ -345,7 +350,7 @@ const closeAttrsPanel = (ui: LayerUi, setFocus: boolean) => {
   // Clear the state before removing the DOM: the removal can fire a focusout
   // that re-enters this close, and that pass must see no surface (the same
   // ordering the menu close needs for its focusout).
-  clearSurface(ui, "attrs");
+  clearSurface(ui, SURFACE_KIND.ATTRS);
   unpinRowPanel(open.item);
   open.panel.remove();
   if (setFocus) open.item.focus();
@@ -363,6 +368,6 @@ const closeAttrsPanel = (ui: LayerUi, setFocus: boolean) => {
 
 // The state machine's close dispatch for this kind. setFocus stays false:
 // being replaced by another surface is not a user dismissal.
-registerSurfaceCloser("attrs", ui => closeAttrsPanel(ui, false));
+registerSurfaceCloser(SURFACE_KIND.ATTRS, ui => closeAttrsPanel(ui, false));
 
 export { openAttrsPanel, closeAttrsPanel };

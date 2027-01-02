@@ -2,12 +2,15 @@
 import type { ControlStateRecord } from "../type.js";
 import {
   LAYER_DOC_DOMAIN,
-  flushLayerDoc,
   layerDocDomainDispose,
   layerDocDomainOf,
   layerDocKeyOf,
 } from "#core/layer/index.js";
-import type { DomainCodec, DomainHandle, LayerPath } from "#core/persistence/index.js";
+import {
+  type DomainCodec,
+  type LayerPath,
+  createDomainAdapter,
+} from "#core/persistence/index.js";
 import { asObject } from "#platform/object.js";
 
 /** Only the dimensions this record owns. A caller supplies a live reader for a
@@ -125,10 +128,31 @@ const UI_CODEC: DomainCodec<ControlStateRecord> = {
  *  rewritten, or migrated, so an upgrade simply discards the old fold opinions.
  *  Every scheduled write goes through the one shared record. */
 class ControlStatePersistence {
-  /** This instance is one logical writer of the ui slice: its handle owns only
-   *  the fields this instance schedules, and its release never touches another
-   *  instance's handle. */
-  private readonly writerTag: object = {};
+  /** One projection adapter: this instance is one logical writer of the ui
+   *  slice and owns only the fields this instance schedules. Binding at
+   *  creation keeps the domain registered before the panel's first load
+   *  (index.ts reads panelOpenOptions while building the DOM). */
+  private readonly adapter = createDomainAdapter<
+    ControlStateRecord,
+    ControlStateRecord,
+    ControlLiveState
+  >({
+    domainOf: writerTag =>
+      layerDocDomainOf(map, LAYER_DOC_DOMAIN.UI, UI_CODEC, writerTag),
+    dispose: writerTag =>
+      layerDocDomainDispose(map, LAYER_DOC_DOMAIN.UI, UI_CODEC, writerTag),
+    read: record => record ?? emptyControlStateRecord(),
+    plan: fields => {
+      const paths = livePathsOf(fields);
+      if (paths.length === 0) return null;
+      return {
+        paths,
+        reduce: record =>
+          projectLiveFields(record ?? emptyControlStateRecord(), fields),
+      };
+    },
+    bindOnCreate: true,
+  });
 
   /** Class-owned view of the single-source key. The key is read lazily: a
    *  module-level IIFE `map` read would capture whichever map happened to be
@@ -138,45 +162,19 @@ class ControlStatePersistence {
     return layerDocKeyOf(map);
   }
 
-  constructor() {
-    // The domain must be bound before the panel's first load (index.ts reads
-    // panelOpenOptions while building the DOM), so the earliest owner point
-    // does it.
-    this.domainOf();
-  }
-
   load(): ControlStateRecord {
-    return this.domainOf().read() ?? emptyControlStateRecord();
+    return this.adapter.load();
   }
 
   schedule(fields: ControlLiveState): void {
-    // Incremental, not accumulated: this call applies only the dimensions it
-    // supplied over the authority. Replaying every dimension ever scheduled
-    // would let an old instance's panel intent overwrite a newer one from
-    // another owner; the kernel orders same-owner updates and never merges
-    // across owners. The declared paths are the dimensions supplied here.
-    const paths = livePathsOf(fields);
-    if (paths.length === 0) return;
-    this.domainOf().patch(paths, record =>
-      projectLiveFields(record ?? emptyControlStateRecord(), fields),
-    );
+    this.adapter.schedule(fields);
   }
 
-  flushAll(): void {
-    flushLayerDoc(map);
-  }
-
-  destroy(): void {
-    this.flushAll();
-    // Only this writer's handle and paths are released; the last writer on the
-    // map unloads the codec.
-    layerDocDomainDispose(map, LAYER_DOC_DOMAIN.UI, UI_CODEC, this.writerTag);
-  }
-
-  /** The one capability of this writer: cached by the LayerDoc registry, so
-   *  every call joins the same owner. */
-  private domainOf(): DomainHandle<ControlStateRecord> {
-    return layerDocDomainOf(map, LAYER_DOC_DOMAIN.UI, UI_CODEC, this.writerTag);
+  /** Release this writer's ui-domain handle at teardown. Only this writer's
+   *  handle and paths are released; the last writer on the map unloads the
+   *  codec. The pending write is settled by the shared flushLayerDoc(map). */
+  dispose(): void {
+    this.adapter.dispose();
   }
 }
 

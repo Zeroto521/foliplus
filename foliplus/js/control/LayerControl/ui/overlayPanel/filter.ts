@@ -32,7 +32,12 @@ import { displayName } from "../listPanel/rowView.js";
 import type { LayerUi } from "../surface.js";
 import { closeOverlays, subscribeLayerTearDown } from "../teardown.js";
 import { type FilterBody, dimensionShapeKey, renderBody } from "./filterBody.js";
-import { clearSurface, openSurface, registerSurfaceCloser } from "./openSurface.js";
+import {
+  SURFACE_KIND,
+  clearSurface,
+  openSurface,
+  registerSurfaceCloser,
+} from "./openSurface.js";
 import { EVENTS, VIEW_CHANGE_HINT_KIND } from "#core/event/index.js";
 import {
   FILTER_KIND,
@@ -103,15 +108,23 @@ const filterCapabilityOf = (ui: LayerUi, layerId: string): FilterCapableInfo | n
   return isFilterCapable(layerInfo) ? layerInfo : null;
 };
 
+/** The two rendered panel body kinds. The table is the only source of the
+ *  strings: the view union indexes it and the mount/refresh checks compare
+ *  against its members. */
+const FILTER_VIEW_KIND = {
+  EMPTY: "empty",
+  ROWS: "rows",
+} as const;
+
 /** One rendered panel body. `empty` means the owner reported no filterable
  *  data (no source selected, or no dimension on the snapshot). */
-type FilterRowsView = Extract<FilterView, { kind: "rows" }>;
+type FilterRowsView = Extract<FilterView, { kind: typeof FILTER_VIEW_KIND.ROWS }>;
 
 /** The shared model plus the fields a rows view paints. */
 type FilterView =
-  | { kind: "empty"; root: HTMLElement }
+  | { kind: typeof FILTER_VIEW_KIND.EMPTY; root: HTMLElement }
   | {
-      kind: "rows";
+      kind: typeof FILTER_VIEW_KIND.ROWS;
       root: HTMLElement;
       model: LayerFilterModel;
       /** The dimension the body renders (the owner's first dimension). */
@@ -266,7 +279,7 @@ const buildFooter = (
  *  or no dimension on the snapshot). The message is the panel's body; the
  *  entry is never silently dead. */
 const buildEmptyState = (ui: LayerUi): FilterView => ({
-  kind: "empty",
+  kind: FILTER_VIEW_KIND.EMPTY,
   root: dom.el(
     "div",
     { class: CONST.CLASSES.FILTER_EMPTY },
@@ -283,7 +296,7 @@ const mountView = (
   model: LayerFilterModel | null,
 ): void => {
   finishSlidersIn(state.content);
-  if (state.view.kind === "rows") state.view.body.destroy();
+  if (state.view.kind === FILTER_VIEW_KIND.ROWS) state.view.body.destroy();
   const dim =
     model?.dimensions.find(d => d.field === state.activeField) ??
     model?.dimensions[0] ??
@@ -298,7 +311,7 @@ const mountView = (
   const { footer, clear } = buildFooter(ui, hooks, () => closeFilterPanel(ui, true));
   const root = dom.el("div", {}, body.root, resultRow.row, footer);
   const view: FilterView = {
-    kind: "rows",
+    kind: FILTER_VIEW_KIND.ROWS,
     root,
     model,
     dim,
@@ -340,7 +353,7 @@ const reconcile = (
   if (!model || !dim) {
     // Nothing filterable: keep an already-mounted empty body instead of
     // rebuilding it on every owner signal.
-    if (state.view.kind !== "empty") mountView(ui, state, hooks, null);
+    if (state.view.kind !== FILTER_VIEW_KIND.EMPTY) mountView(ui, state, hooks, null);
     return;
   }
   if (model.dimensions.length > 1 && !state.hasWarnedMultiDim) {
@@ -349,7 +362,10 @@ const reconcile = (
       `filter owner "${state.layerId}" reports ${model.dimensions.length} dimensions; rendering only the first`,
     );
   }
-  if (state.view.kind === "rows" && state.view.shapeKey === dimensionShapeKey(dim)) {
+  if (
+    state.view.kind === FILTER_VIEW_KIND.ROWS &&
+    state.view.shapeKey === dimensionShapeKey(dim)
+  ) {
     syncView(ui, state.view, model);
     return;
   }
@@ -574,7 +590,7 @@ const openFilterPanel = (ui: LayerUi, item: HTMLElement): void => {
   // dropdown's own window-capture claim, which runs before the registry and
   // stops the event, so one Escape closes the popup and the next one reaches
   // this layer.
-  openSurface(ui, { kind: "filter", state });
+  openSurface(ui, { kind: SURFACE_KIND.FILTER, state });
   // Same controller wiring as attr.ts: the dismissal contract and registry
   // identity live on the PanelController; attachPanel generates the entry
   // (id "layer.filter") and returns the detach the close path uses.
@@ -596,11 +612,11 @@ const closeFilterPanel = (ui: LayerUi, setFocus: boolean): void => {
   const { item, panel } = state;
   // Clear the state before the DOM goes: a slider's finish below can publish,
   // and a subscriber that re-enters this close must see no surface.
-  clearSurface(ui, "filter");
+  clearSurface(ui, SURFACE_KIND.FILTER);
   // A live drag has already produced a value; finish it before the DOM
   // goes, or its change event is lost with the node (style-panel recipe).
   finishSlidersIn(panel);
-  if (state.view.kind === "rows") state.view.body.destroy();
+  if (state.view.kind === FILTER_VIEW_KIND.ROWS) state.view.body.destroy();
   unpinRowPanel(item);
   panel.remove();
   if (setFocus) item.focus();
@@ -608,7 +624,7 @@ const closeFilterPanel = (ui: LayerUi, setFocus: boolean): void => {
 
 // The state machine's close dispatch for this kind. setFocus stays false:
 // being replaced by another surface is not a user dismissal.
-registerSurfaceCloser("filter", ui => closeFilterPanel(ui, false));
+registerSurfaceCloser(SURFACE_KIND.FILTER, ui => closeFilterPanel(ui, false));
 
 export { closeFilterPanel, filterCapabilityOf, isFilterCapable, openFilterPanel };
 export type { FilterPanelState };

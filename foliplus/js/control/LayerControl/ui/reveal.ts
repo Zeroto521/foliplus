@@ -1,5 +1,8 @@
 // control/LayerControl/ui/reveal — turn a reveal UI intent into expanded ancestors, a scrolled row and a brief row highlight.
-import { writeUiPreference } from "../domain/uiPreferenceWrite.js";
+import {
+  UI_PREFERENCE_WRITE_KIND,
+  writeUiPreference,
+} from "../domain/uiPreferenceWrite.js";
 import { readFolderFold, readRoleFold } from "../fold/index.js";
 import { rebuildList } from "./listPanel/list.js";
 import { saveFoldState } from "./state.js";
@@ -24,7 +27,7 @@ const revealLayer = (ui: LayerUi, id: string): boolean => {
   let isChanged = false;
   if (readRoleFold(ui.listPanel, layer.role)) {
     writeUiPreference(ui.c.controlState, {
-      kind: "fold",
+      kind: UI_PREFERENCE_WRITE_KIND.FOLD,
       listPanel: ui.listPanel,
       role: layer.role,
     });
@@ -46,7 +49,7 @@ const revealLayer = (ui: LayerUi, id: string): boolean => {
       const bare = folderBareOf(cursor);
       if (readRoleFold(ui.listPanel, role)) {
         writeUiPreference(ui.c.controlState, {
-          kind: "fold",
+          kind: UI_PREFERENCE_WRITE_KIND.FOLD,
           listPanel: ui.listPanel,
           role,
         });
@@ -54,7 +57,7 @@ const revealLayer = (ui: LayerUi, id: string): boolean => {
       }
       if (readFolderFold(ui.listPanel, role, bare)) {
         writeUiPreference(ui.c.controlState, {
-          kind: "fold",
+          kind: UI_PREFERENCE_WRITE_KIND.FOLD,
           listPanel: ui.listPanel,
           folder: { role, name: bare },
         });

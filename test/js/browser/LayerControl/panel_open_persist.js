@@ -8,7 +8,9 @@
 () => {
   const ctrl = window.__layerCtrl;
   if (!ctrl || !ctrl.mgr || !ctrl.mgr.controlState) return null;
-  ctrl.mgr.controlState.flushAll();
+  const coreLayer =
+    window.foliplus && window.foliplus.core && window.foliplus.core.layer;
+  if (coreLayer && coreLayer.flushLayerDoc) coreLayer.flushLayerDoc(ctrl.mgr.map);
   const containerId =
     document.querySelector(".foliplus-layer-ctrl")?.closest(".leaflet-container")?.id ??
     "";

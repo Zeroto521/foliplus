@@ -46,7 +46,7 @@ import {
   writeSelectValue,
 } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import type { LabelConfig } from "#control/LayerControl/type.js";
+import { CONTENT_CHANGE_KIND, type LabelConfig } from "#control/LayerControl/type.js";
 
 /** Whether the layer's surface can honestly carry label content: the layer
  *  is registered (precondition guard) and its surface declared a label
@@ -253,7 +253,7 @@ const LABEL_DIMENSION = defineDimension<Partial<LabelConfig>>({
    *  one rebuild per frame, not one per feature. The when-gate keeps a
    *  layer with labels off from allocating a box at all. */
   contentChange: {
-    kind: "frame",
+    kind: CONTENT_CHANGE_KIND.FRAME,
     face: FACE.LABEL,
     when: (ui, layerId) => ui.c.label.getConfig(layerId).isShown,
     run: (ui, layerId) => replayLabelState(ui, layerId),

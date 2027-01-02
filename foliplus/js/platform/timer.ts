@@ -42,11 +42,20 @@ import type { Timers } from "./type.js";
 // `clear` or `dispose` is a no-op, so a shared teardown path cannot
 // double-dispose.
 
+/** The three timer handle kinds. The table is the only source of the strings:
+ *  the handle unions index it and every construction / compare below uses its
+ *  members. */
+const TIMER_KIND = {
+  TIMEOUT: "timeout",
+  INTERVAL: "interval",
+  RAF: "raf",
+} as const;
+
 /** One live timer: the id and how to dispose of it. A timeout also keeps its
  *  callback and the one dispatcher, so rescheduling a live name reuses them
  *  instead of allocating a handle and two closures per call. */
 type TimeoutHandle = {
-  readonly kind: "timeout";
+  readonly kind: typeof TIMER_KIND.TIMEOUT;
   /** The one dispatcher: it leaves the map first (so a re-schedule from inside
    *  the callback is not cancelled by its own release) and calls the latest
    *  `callback`. */
@@ -57,13 +66,16 @@ type TimeoutHandle = {
 
 type TimerHandle =
   | TimeoutHandle
-  | { readonly kind: "interval"; readonly id: ReturnType<typeof setInterval> }
-  | { readonly kind: "raf"; readonly id: number };
+  | {
+      readonly kind: typeof TIMER_KIND.INTERVAL;
+      readonly id: ReturnType<typeof setInterval>;
+    }
+  | { readonly kind: typeof TIMER_KIND.RAF; readonly id: number };
 
 /** Dispose of a handle whatever kind it is. */
 const cancel = (handle: TimerHandle): void => {
-  if (handle.kind === "timeout") clearTimeout(handle.id);
-  else if (handle.kind === "interval") clearInterval(handle.id);
+  if (handle.kind === TIMER_KIND.TIMEOUT) clearTimeout(handle.id);
+  else if (handle.kind === TIMER_KIND.INTERVAL) clearInterval(handle.id);
   else cancelAnimationFrame(handle.id);
 };
 
@@ -95,7 +107,7 @@ const createTimers = (): Timers => {
     timeout(name, fn, ms) {
       if (isDisposedFlag) return;
       const existing = live.get(name);
-      if (existing?.kind === "timeout") {
+      if (existing?.kind === TIMER_KIND.TIMEOUT) {
         // Reschedule in place: a debounce resets the same timer on every patch.
         clearTimeout(existing.id);
         existing.callback = fn;
@@ -108,7 +120,7 @@ const createTimers = (): Timers => {
         handle.callback();
       };
       const handle: TimeoutHandle = {
-        kind: "timeout",
+        kind: TIMER_KIND.TIMEOUT,
         callback: fn,
         fire,
         id: setTimeout(fire, ms),
@@ -116,11 +128,14 @@ const createTimers = (): Timers => {
       live.set(name, handle);
     },
     interval(name, fn, ms) {
-      schedule(name, () => ({ kind: "interval", id: setInterval(fn, ms) }));
+      schedule(name, () => ({
+        kind: TIMER_KIND.INTERVAL,
+        id: setInterval(fn, ms),
+      }));
     },
     raf(name, fn) {
       schedule(name, () => ({
-        kind: "raf",
+        kind: TIMER_KIND.RAF,
         id: requestAnimationFrame(time => {
           live.delete(name);
           fn(time);

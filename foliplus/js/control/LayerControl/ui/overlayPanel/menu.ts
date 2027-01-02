@@ -8,7 +8,12 @@ import { styleCapability } from "../style/index.js";
 import type { LayerUi } from "../surface.js";
 import { closeOverlays, subscribeLayerTearDown } from "../teardown.js";
 import { filterCapabilityOf } from "./filter.js";
-import { clearSurface, openSurface, registerSurfaceCloser } from "./openSurface.js";
+import {
+  SURFACE_KIND,
+  clearSurface,
+  openSurface,
+  registerSurfaceCloser,
+} from "./openSurface.js";
 import { finishRename } from "./rename.js";
 import { EVENTS, VIEW_CHANGE_HINT_KIND } from "#core/event/index.js";
 import {
@@ -23,7 +28,10 @@ import * as Icons from "#platform/icon.js";
 import { throttleRaf } from "#platform/throttle.js";
 import { FORM_CLASS, PANEL_CLASS, SIDE, ariaBool, placeSurface } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { writeUiPreference } from "#control/LayerControl/domain/uiPreferenceWrite.js";
+import {
+  UI_PREFERENCE_WRITE_KIND,
+  writeUiPreference,
+} from "#control/LayerControl/domain/uiPreferenceWrite.js";
 import { readFolderFold } from "#control/LayerControl/fold/index.js";
 import * as SVGs from "#control/LayerControl/icon.js";
 import {
@@ -235,7 +243,7 @@ const attachMenuController = (
   // delegate was the only reason the menu needed a document listener.
   menu.addEventListener("click", event => handleMenuClick(ui, event));
 
-  openSurface(ui, { kind: "menu", item, menu, ...extras });
+  openSurface(ui, { kind: SURFACE_KIND.MENU, item, menu, ...extras });
   // Anchor-teardown contract (cross-panel): an external delete/clear of the
   // anchored layer must not leave the menu (and its activeMenu / reposition /
   // overlay-registry state) hanging — see subscribeLayerTearDown in teardown.ts.
@@ -651,7 +659,7 @@ const closeMoreMenu = (ui: LayerUi, setFocus: boolean) => {
   // Clear the state before removing: the removal can trigger the menu's own
   // focusout, which calls closeMoreMenu again — that re-entrant pass must see
   // null, not call remove() on a detached menu (NotFoundError).
-  clearSurface(ui, "menu");
+  clearSurface(ui, SURFACE_KIND.MENU);
   disconfirmDelete(ui);
   open.menu.remove();
   if (setFocus) open.item.focus();
@@ -701,7 +709,7 @@ const setAllFoldersFolded = (ui: LayerUi, role: string, isFolded: boolean) => {
     // An explicit opinion in both directions, so expand-all opens an
     // author-folded folder instead of leaving it folded.
     writeUiPreference(ui.c.controlState, {
-      kind: "fold",
+      kind: UI_PREFERENCE_WRITE_KIND.FOLD,
       listPanel: ui.listPanel,
       folder: { role, name: key },
       isFolded,
@@ -729,7 +737,7 @@ const startFolderRename = (
   closeOverlays(ui);
   // Same row flag the layer rename sets: it is what stretches the input across
   // the label+count area, so both rename kinds render identically.
-  openSurface(ui, { kind: "rename", row: item, layerId: null });
+  openSurface(ui, { kind: SURFACE_KIND.RENAME, row: item, layerId: null });
   item.classList.add(CONST.CLASSES.RENAMING);
   createInlineEditInput({
     label,
@@ -1040,7 +1048,7 @@ const openRoleMenu = (ui: LayerUi, item: HTMLElement) => {
 // The state machine's close dispatch for this kind. setFocus stays true: the
 // menu returns focus to its anchor row (a cursor parked on <body> makes Escape
 // unreachable) — the same flag its CONTROL_OVERLAY_CLEAR subscription used.
-registerSurfaceCloser("menu", ui => closeMoreMenu(ui, true));
+registerSurfaceCloser(SURFACE_KIND.MENU, ui => closeMoreMenu(ui, true));
 
 export { activateDeleteItem, closeMoreMenu, openMoreMenu, openRoleMenu, runMenuAction };
 export type { PendingDelete };

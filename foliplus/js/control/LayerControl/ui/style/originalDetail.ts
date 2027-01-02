@@ -15,6 +15,7 @@ import { VISIBLE_FILL_OPACITY } from "./fillOpacity.js";
 import { originalGradient } from "./originalColor.js";
 import { readOnlyValue } from "./panelField.js";
 import { FACE, authorFaceOf } from "./styleBag.js";
+import { FILL_SCALE_KIND } from "#core/layer/index.js";
 import { METHOD } from "#core/value/index.js";
 import { dom } from "#platform/dom.js";
 import { withUnit } from "#platform/format.js";
@@ -29,7 +30,7 @@ import * as CONST from "#control/LayerControl/const.js";
  *  capped and the layer paints more than the strip can count. */
 const originalCaption = (ui: LayerUi, author: AuthorFill | null): string => {
   const scale = author?.scale;
-  if (scale?.kind === "stepped") {
+  if (scale?.kind === FILL_SCALE_KIND.STEPPED) {
     return ui
       .translate("style_fill_original_levels")
       .replace("{n}", String(scale.levels ?? author?.stops.length ?? 0));
@@ -46,7 +47,7 @@ const originalCaption = (ui: LayerUi, author: AuthorFill | null): string => {
  *  rather than a number the author never declared. */
 const originalCount = (author: AuthorFill | null): string => {
   const scale = author?.scale;
-  if (scale?.kind === "stepped") {
+  if (scale?.kind === FILL_SCALE_KIND.STEPPED) {
     return String(scale.levels ?? author?.stops.length ?? 0);
   }
   if (scale) return "—";
@@ -198,7 +199,8 @@ const buildOriginalDetail = (
     dom.el(
       "span",
       { class: CONST.CLASSES.STYLE_FILL_ORIGINAL_VALUE },
-      author?.scale?.kind === "continuous" || author?.scale?.method === METHOD.EQUAL
+      author?.scale?.kind === FILL_SCALE_KIND.CONTINUOUS ||
+        author?.scale?.method === METHOD.EQUAL
         ? methodLabel(ui, METHOD.EQUAL)
         : "—",
     ),

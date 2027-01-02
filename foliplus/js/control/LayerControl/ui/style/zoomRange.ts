@@ -31,7 +31,11 @@ import * as coreLayer from "#core/layer/index.js";
 import { dom } from "#platform/dom.js";
 import { PANEL_CLASS, Slider, sliderOf } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import { writeIntent } from "#control/LayerControl/domain/intentWrite.js";
+import {
+  INTENT_WRITE_KIND,
+  writeIntent,
+} from "#control/LayerControl/domain/intentWrite.js";
+import { CONTENT_CHANGE_KIND } from "#control/LayerControl/type.js";
 
 /** Whether the layer's surface can honestly carry a zoom-range write.
  *  Pure capability check: capabilities.zoomRange !== "none".
@@ -206,7 +210,7 @@ const applyZoomRangeLive = (
   const layerInfo = ui.c.layerRegistry.get(layerId);
   if (!layerInfo) return;
   writeIntent(ui.intentStore, {
-    kind: "setValue",
+    kind: INTENT_WRITE_KIND.SET_VALUE,
     id: layerId,
     key: INTENT.ZOOM_RANGE,
     value: [min, max],
@@ -316,7 +320,7 @@ const ZOOM_RANGE_DIMENSION = defineDimension<{ min: number; max: number }>({
   },
   /** No content-change replay: zoom range is a visibility gate over zoom
    *  level, not a per-leaf write — the zoom-end projection sweep owns it. */
-  contentChange: { kind: "none" },
+  contentChange: { kind: CONTENT_CHANGE_KIND.NONE },
 });
 
 export { resetLayerZoomRange, syncZoomRangeRow, ZOOM_RANGE_DIMENSION };
