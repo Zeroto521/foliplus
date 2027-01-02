@@ -86,6 +86,8 @@ const NON_MIRRORED_TEST: Record<string, string> = {
     "production-tree listener registration guard (banned forms + allow-list), no single module",
   "guard/toolchain-guard":
     "build/tooling configuration guard (eslint scoping, script coverage), no single module",
+  "guard/script-check-registration":
+    "script/check guard registration contract (gate surfaces, imported helpers, allowlist), no single production module",
   tsconfig: "test TypeScript config guard, no single module",
   "control/LayerControl/controller.applyReentrancy":
     "apply reentrancy integration across the controller, an event handler and the filter adapter; no single module file",
