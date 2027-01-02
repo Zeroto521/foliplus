@@ -754,7 +754,6 @@ const createTeardownScope = (ui: LayerUI): PanelScope => {
   });
   // Flush the last pending write before the timer is cleared.
   scope.step("flush-persistence", () => flushLayerDoc(map));
-  scope.step("flush-control-state", () => ui.c.controlState.flushAll());
   scope.step("reset-handlers", () => {
     ui.onChange = ui.onClick = null;
     ui.onFocusIn = ui.onFocusOut = null;
@@ -1052,11 +1051,10 @@ const createPanelHost = (deps: PanelHostDeps) => {
         ["flush-filter-frame", () => deps.filterFrameOf().flushNow()],
         ["dispose-filter-frame", () => deps.filterFrameOf().dispose()],
         ["flush-persistence", () => flushLayerDoc(map)],
-        ["flush-control-state", () => deps.controlStateOf().flushAll()],
         ["destroy-label", () => deps.labelOf().destroy()],
         ["unbind-ui", () => deps.uiOf()?.unbindEvents()],
         ["flush-persistence-final", () => flushLayerDoc(map)],
-        ["destroy-control-state", () => deps.controlStateOf().destroy()],
+        ["dispose-control-state", () => deps.controlStateOf().dispose()],
         ["dispose-layer-persistence", () => deps.persistenceOf().dispose()],
         [
           "clear-container",

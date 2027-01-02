@@ -18,7 +18,7 @@ import {
   layerIntentDomainDispose,
   layerIntentDomainOf,
 } from "#core/layer/index.js";
-import type { LayerPath } from "#core/persistence/index.js";
+import { type LayerPath, createDomainAdapter } from "#core/persistence/index.js";
 
 /** The live sources a write reads. Supply only the dimensions you own -- a
  *  dimension you omit is left exactly as it stands in storage, so a caller that
@@ -180,8 +180,8 @@ const applyLiveFields = (
  * domain of the one map-scoped layer_doc record).
  *
  * This is the panel-projection adapter of that domain, not its owner: it only
- * projects a stored slice into panel shape ({@link load}) and merges a live
- * panel change back into it ({@link schedule}). Storage, the write queue,
+ * projects a stored slice into panel shape ({@link load}) and patches a live
+ * panel change into it ({@link schedule}). Storage, the write queue,
  * debounce, flush, retry and transactions all belong to `core/persistence`;
  * teardown flushes go straight to `flushLayerDoc(map)`.
  *
@@ -193,9 +193,25 @@ const applyLiveFields = (
  * importing this module.
  */
 class LayerPersistence {
-  /** This instance is one logical writer of the intent domain: its handle owns
-   *  only the layer dimensions this projection declares. */
-  private readonly writerTag: object = {};
+  /** One projection adapter: this instance is one logical writer of the intent
+   *  domain and owns only the layer dimensions its path table declares. */
+  private readonly adapter = createDomainAdapter<
+    LayerIntentDoc,
+    LayerPersistedRecord,
+    LiveState
+  >({
+    domainOf: writerTag => layerIntentDomainOf(map, writerTag),
+    dispose: writerTag => layerIntentDomainDispose(map, writerTag),
+    read: parseRecord,
+    plan: (fields, doc) => {
+      const paths = livePathsOf(doc, fields);
+      if (paths.length === 0) return null;
+      return {
+        paths,
+        reduce: record => applyLiveFields(record ?? {}, fields, paths),
+      };
+    },
+  });
 
   // ── Read ───────────────────────────────────────────────────────────
 
@@ -227,38 +243,33 @@ class LayerPersistence {
     // The intent domain of the one map record; the record version is the shape
     // gate (an older record never reaches this parser) and parseRecord owns
     // every per-field fallback, so an invalid sub-object reads as its default.
-    return parseRecord(layerIntentDomainOf(map, this.writerTag).read());
+    return this.adapter.load();
   }
 
   // ── Write ──────────────────────────────────────────────────────────
 
   /**
-   * Persist the given dimensions on the one shared debounce timer. The write
-   * rebuilds the whole record at flush time, reading each registered source
-   * lazily so a drag / toggleAll / rename batch coalesces into a single write of
-   * the final state rather than a write per step.
+   * Patch the given dimensions into the intent domain on the one shared
+   * debounce timer. Only the paths this call declares are written: a layer
+   * dimension or rename segment the caller did not supply keeps whatever the
+   * authority already holds (another owner's fields included), and the write
+   * never re-projects the whole record.
    *
-   * The write overlay is applied on top of what storage already holds, so the
-   * caller only needs to supply the dimensions it touched — a caller that only
-   * knows the layer order cannot wipe the rename or label state it never
-   * read. A dimension never scheduled in this session is copied through as-is.
+   * The path list is derived from the current slice plus the live projection;
+   * the reducer reads the live sources when the kernel applies it at flush
+   * time, so a drag / toggleAll / rename batch coalesces into a single write
+   * of the final state rather than a write per step. A declared path whose
+   * live value is gone is written as an explicit delete.
    */
   schedule(fields: LiveState): void {
-    // Incremental, not accumulated: only the dimensions this call supplied are
-    // overlaid on the latest authority. A path write composes with this
-    // owner's pending ones in submission order, so a second write of another
-    // dimension never replays an older getter over a newer owner's value.
-    const domain = layerIntentDomainOf(map, this.writerTag);
-    const paths = livePathsOf(domain.read(), fields);
-    if (paths.length === 0) return;
-    domain.patch(paths, record => applyLiveFields(record ?? {}, fields, paths));
+    this.adapter.schedule(fields);
   }
 
   /** Release this projection's intent-domain handle at teardown. Paths this
    *  writer owned become claimable again; the slice stays as opaque raw once
    *  the last writer releases it, so a remount on the same map parses it. */
   dispose(): void {
-    layerIntentDomainDispose(map, this.writerTag);
+    this.adapter.dispose();
   }
 }
 
