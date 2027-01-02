@@ -17,6 +17,11 @@
  * same semantics script/check/python_test_layout.py already ships, and the
  * opposite of "an allowlist that only ever grows".
  *
+ * Both allowlists are burn-down lists: every reason names the GitHub split
+ * card (`#<issue>`) that removes its entry, and a cardless reason fails the
+ * gate. The card is checked for format only; whether it exists and owns the
+ * split is an owner-review boundary.
+ *
  * Usage:
  *   node script/check/test-size.mjs [--list]
  *
@@ -26,12 +31,16 @@
  * Without --list, exit 1 lists every stale entry and every unlisted offender;
  * exit 0 otherwise.
  */
-import { isEntry } from "../arg-parser.mjs";
+import { isEntry, parseArgs } from "../arg-parser.mjs";
 import { BUDGETS } from "../budget.mjs";
 import { repoRoot } from "../build/build-path.mjs";
 import { collectSources } from "./source-scan.mjs";
 import fs from "node:fs";
 import path from "node:path";
+
+const LIST_SPEC = {
+  list: { type: "bool", desc: "Print the burn-down allowlist instead of checking" },
+};
 
 /** Root of the checkout, resolved at use: importing this module must not probe
  *  the filesystem. */
@@ -49,39 +58,43 @@ const SUPPORT_LIMIT = BUDGETS.testSize.supportLines;
 /** Today's oversized support files. Burn-down like OVERSIZED: an entry whose
  *  file is gone or has fallen to/under the cap is stale and fails the gate. */
 const SUPPORT_OVERSIZED = {
-  "control/LayerControl/ui/fixture.ts": "fixture-heavy support; split pending",
+  "control/LayerControl/ui/fixture.ts": "fixture-heavy support; split pending — #2701",
   "guard/kit/invariantRegistry.ts":
-    "registry tables by aspect; split pending (owner registry added two rows)",
-  "ui/listbox/listbox.fixture.ts": "fixture-heavy support; split pending",
+    "registry tables by aspect; split pending — #2701 (owner registry added two rows)",
+  "ui/listbox/listbox.fixture.ts": "fixture-heavy support; split pending — #2701",
   "control/LayerControl/ui/style/fill.fixture.ts":
-    "fixture-heavy support; split pending",
+    "fixture-heavy support; split pending — #2701",
 };
 
 /** Today's oversized files, keyed repo-relative under test/js/. Each entry names
  *  the split card that removes it. A split deletes its entry in the same PR.
  *  @type {Record<string, string>} */
 const OVERSIZED = {
-  "control/LayerControl/persistence/index.test.ts": "split pending — blocked by #1284",
-  "control/LayerControl/label/index.test.ts": "split pending — blocked by #1284",
+  "control/LayerControl/persistence/index.test.ts":
+    "split pending — #2700 (blocked by #1284)",
+  "control/LayerControl/label/index.test.ts":
+    "split pending — #2700 (blocked by #1284)",
   "control/LayerControl/ui/listPanel/visibility.test.ts":
-    "split pending — blocked by #1284",
+    "split pending — #2700 (blocked by #1284)",
   "script/build/bundle-size-check.test.ts":
     "split pending (build-gate fixture-heavy) — #2325",
   "ui/scheme/schemePicker.test.ts": "split pending — #2325",
-  "control/LayerControl/ui/style/icon.test.ts": "split pending — blocked by #1284",
+  "control/LayerControl/ui/style/icon.test.ts":
+    "split pending — #2700 (blocked by #1284)",
   "control/SearchControl/logic/search.test.ts": "split pending — #2325",
   "control/HeatmapControl/ui/index.test.ts": "split pending — #2325",
   "control/LayerControl/ui/listPanel/keyboard.test.ts":
-    "split pending — blocked by #1284",
+    "split pending — #2700 (blocked by #1284)",
   "ui/listbox/dropdown.test.ts": "split pending — #2325",
   "guard/import-boundary.test.ts":
     "split pending (guard aspects: alias matrix vs tier rules) — #2325",
-  "control/LayerControl/ui/style/styleBag.test.ts": "split pending — blocked by #1284",
+  "control/LayerControl/ui/style/styleBag.test.ts":
+    "split pending — #2700 (blocked by #1284)",
 };
 
 /** A burn-down entry must name the real GitHub split card: a reason without
- *  `#<number>` is an exemption nobody can audit. Only OVERSIZED is constrained;
- *  the support allowlist keeps its own card in a later change.
+ *  `#<number>` is an exemption nobody can audit. Both OVERSIZED and
+ *  SUPPORT_OVERSIZED are constrained.
  *
  *  This checks the FORMAT only: the guard is offline, so `#0`, a merged
  *  unrelated PR or an internal number all match. Whether the card exists and
@@ -97,6 +110,17 @@ const CARD_RE = /#\d+/;
  */
 const entriesWithoutCard = (oversized = OVERSIZED) =>
   Object.entries(oversized)
+    .filter(([, reason]) => !CARD_RE.test(reason))
+    .map(([stem]) => stem);
+
+/**
+ * SUPPORT_OVERSIZED entries whose reason names no real split card, in entry
+ * order.
+ * @param {Record<string, string>} [supportOversized]
+ * @returns {string[]}
+ */
+const supportEntriesWithoutCard = (supportOversized = SUPPORT_OVERSIZED) =>
+  Object.entries(supportOversized)
     .filter(([, reason]) => !CARD_RE.test(reason))
     .map(([stem]) => stem);
 
@@ -174,8 +198,8 @@ const checkSupportSize = (entries, oversized = SUPPORT_OVERSIZED) =>
 
 /** The allowlist entries still present on disk (the burn-down view). The keys
  *  already carry the `.test.ts` suffix, so they are joined as-is. */
-const remainingSupportAllowlist = () =>
-  Object.keys(SUPPORT_OVERSIZED).filter(stem =>
+const remainingSupportAllowlist = (supportOversized = SUPPORT_OVERSIZED) =>
+  Object.keys(supportOversized).filter(stem =>
     fs.existsSync(path.join(testRoot(), stem)),
   );
 
@@ -239,19 +263,24 @@ const staleSupportAllowlist = (
  * exercised without an oversized file on disk.
  *
  * @param {{ file: string, lines: number }[]} [entries]
- * @param {string[]} [argv]
+ * @param {string[]} [argv] the full process.argv vector; flags start after slice(2)
+ * @param {{ file: string, lines: number }[]} [supportEntries]
+ * @param {Record<string, string>} [oversized]
+ * @param {Record<string, string>} [supportOversized]
  */
 const main = (
   entries = listTestFiles(),
   argv = process.argv,
   supportEntries = listSupportFiles(),
   oversized = OVERSIZED,
+  supportOversized = SUPPORT_OVERSIZED,
 ) => {
   const stale = staleAllowlist(entries, oversized);
-  const supportStale = staleSupportAllowlist(supportEntries);
-  const supportBad = checkSupportSize(supportEntries);
+  const supportStale = staleSupportAllowlist(supportEntries, supportOversized);
+  const supportBad = checkSupportSize(supportEntries, supportOversized);
   const cardless = entriesWithoutCard(oversized);
-  if (argv.includes("--list")) {
+  const cardlessSupport = supportEntriesWithoutCard(supportOversized);
+  if (parseArgs(argv.slice(2), LIST_SPEC).list) {
     // One bucket per entry: a file that is on disk but stale is NOT still owed
     // a split, so the two counts never overlap (entries = owed + stale).
     const staleStems = new Set(stale.map(({ stem }) => stem));
@@ -270,25 +299,36 @@ const main = (
     );
     stale.forEach(({ stem, reason }) => console.log(`  STALE ${stem} — ${reason}`));
     const supportStaleStems = new Set(supportStale.map(({ stem }) => stem));
-    const supportOwed = remainingSupportAllowlist().filter(
+    const supportOwed = remainingSupportAllowlist(supportOversized).filter(
       stem => !supportStaleStems.has(stem),
     );
     console.log(
-      `support allowlist: ${Object.keys(SUPPORT_OVERSIZED).length} entries, ${supportOwed.length} still over, ${supportStale.length} stale`,
+      `support allowlist: ${Object.keys(supportOversized).length} entries, ${supportOwed.length} still over, ${supportStale.length} stale`,
     );
     supportOwed.forEach(stem =>
-      console.log(`support ${stem} — ${SUPPORT_OVERSIZED[stem]}`),
+      console.log(`support ${stem} — ${supportOversized[stem]}`),
+    );
+    cardlessSupport.forEach(stem =>
+      console.log(`  support ${stem} — reason names no split card (#<issue>)`),
     );
     supportStale.forEach(({ stem, reason }) =>
       console.log(`STALE support ${stem} — ${reason}`),
     );
-    return stale.length > 0 || supportStale.length > 0 || cardless.length > 0 ? 1 : 0;
+    return stale.length > 0 ||
+      supportStale.length > 0 ||
+      cardless.length > 0 ||
+      cardlessSupport.length > 0
+      ? 1
+      : 0;
   }
   for (const { stem, reason } of stale) {
     console.log(`${stem}: stale allowlist entry — ${reason}`);
   }
   for (const stem of cardless) {
     console.log(`${stem}: allowlist reason names no split card (#<issue>)`);
+  }
+  for (const stem of cardlessSupport) {
+    console.log(`support ${stem}: allowlist reason names no split card (#<issue>)`);
   }
   const bad = checkSize(entries, oversized);
   for (const { file, lines } of bad) {
@@ -308,7 +348,8 @@ const main = (
     bad.length > 0 ||
     supportStale.length > 0 ||
     supportBad.length > 0 ||
-    cardless.length > 0
+    cardless.length > 0 ||
+    cardlessSupport.length > 0
     ? 1
     : 0;
 };
@@ -334,4 +375,5 @@ export {
   remainingSupportAllowlist,
   staleAllowlist,
   staleSupportAllowlist,
+  supportEntriesWithoutCard,
 };

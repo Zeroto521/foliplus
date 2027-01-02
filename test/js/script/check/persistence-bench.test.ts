@@ -96,6 +96,22 @@ describe("persistence-bench CLI", () => {
     expect(spawn).not.toHaveBeenCalled();
   });
 
+  it("refuses a dangling --processes value", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await run(["--processes"])).toBe(2);
+    expect(error).toHaveBeenCalledWith(
+      expect.stringContaining("--processes needs a positive integer"),
+    );
+    expect(spawn).not.toHaveBeenCalled();
+  });
+
+  it("rejects an unknown flag through the shared parser", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    expect(await run(["--not-a-flag"])).toBe(2);
+    expect(error).toHaveBeenCalledWith(expect.stringContaining("Unknown flag"));
+    expect(spawn).not.toHaveBeenCalled();
+  });
+
   it("refuses --release with fewer than eight processes", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     expect(await run(["--release", "--processes", "4"])).toBe(2);
