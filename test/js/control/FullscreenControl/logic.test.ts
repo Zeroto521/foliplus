@@ -1,8 +1,10 @@
 import { asDouble } from "#test/fixture.js";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { PANEL_CLASS } from "#ui/className/panel.js";
-import { CLASSES } from "#control/FullscreenControl/const.js";
+import { SCALE_CLASS } from "#ui/className/scale.js";
+import { CLASSES, containerId } from "#control/FullscreenControl/const.js";
 import {
+  applySiblingVisibility,
   buildFullscreenChangeHandler,
   disposePseudo,
   exitPseudoOnEscape,
@@ -707,5 +709,110 @@ describe("toggleFullscreen — native API path", () => {
       expect(fsBtn.innerHTML).toBe("");
       expect(mapMock.foliplus.hint.set).not.toHaveBeenCalled();
     });
+  });
+});
+
+describe("applySiblingVisibility — sibling boundary coverage (P3 #2582)", () => {
+  type Config = Parameters<typeof applySiblingVisibility>[2];
+  const cfg = (overrides: Record<string, unknown> = {}): Config =>
+    makeEnv({ isOthersHidden: true, ...overrides }).config as unknown as Config;
+
+  const mapWith = (
+    ...children: HTMLElement[]
+  ): { map: L.Map; container: HTMLElement } => {
+    const mapContainer = document.createElement("div");
+    const container = makeContainer();
+    mapContainer.append(container, ...children);
+    const map = makeMapMock(mapContainer);
+    return { map, container };
+  };
+
+  const control = (extraClass = ""): HTMLElement => {
+    const el = document.createElement("div");
+    el.className = `leaflet-control ${extraClass}`.trim();
+    return el;
+  };
+
+  it("does nothing when the map has no sibling controls", () => {
+    // Nothing to hide: the sweep must not throw and must leave the own
+    // container alone, so a lone fullscreen control still toggles cleanly.
+    const { map, container } = mapWith();
+    applySiblingVisibility(map, container, cfg(), true);
+    expect(container.classList.contains(PANEL_CLASS.HIDDEN)).toBe(false);
+    applySiblingVisibility(map, container, cfg(), false);
+    expect(container.classList.contains(PANEL_CLASS.HIDDEN)).toBe(false);
+  });
+
+  it("hides every sibling control and scale wrap on enter and restores them all on exit", () => {
+    const ownCtrl = control();
+    ownCtrl.appendChild(document.createElement("button"));
+    const first = control();
+    const second = control();
+    const scaleWrap = document.createElement("div");
+    scaleWrap.className = SCALE_CLASS.WRAP;
+    const mapContainer = document.createElement("div");
+    const container = makeContainer();
+    ownCtrl.appendChild(container);
+    mapContainer.append(ownCtrl, first, second, scaleWrap);
+    const map = makeMapMock(mapContainer);
+
+    applySiblingVisibility(map, container, cfg(), true);
+    for (const el of [first, second, scaleWrap]) {
+      expect(el.classList.contains(PANEL_CLASS.HIDDEN)).toBe(true);
+    }
+    expect(ownCtrl.classList.contains(PANEL_CLASS.HIDDEN)).toBe(false);
+
+    applySiblingVisibility(map, container, cfg(), false);
+    for (const el of [first, second, scaleWrap]) {
+      expect(el.classList.contains(PANEL_CLASS.HIDDEN)).toBe(false);
+    }
+  });
+
+  it("leaves elements that are neither a control nor a scale wrap untouched", () => {
+    // The selector is the admission rule: a plain div in the map container is
+    // not a sibling control and must never be hidden by a fullscreen session.
+    const plain = document.createElement("div");
+    plain.className = "some-map-decoration";
+    const { map, container } = mapWith(plain);
+
+    applySiblingVisibility(map, container, cfg(), true);
+
+    expect(plain.classList.contains(PANEL_CLASS.HIDDEN)).toBe(false);
+    expect(plain.className).toBe("some-map-decoration");
+  });
+
+  it("keeps the HIDDEN state of a sibling that was already hidden before entry", () => {
+    // Accepted limitation (ledger #2582 residual): the sweep toggles with a
+    // forced boolean and has no record of who hid the class, so a sibling that
+    // was already hidden stays hidden through the session and is revealed on
+    // exit like every other sibling. Pin the shape so a future change that
+    // introduces ownership has to update this test on purpose.
+    const alreadyHidden = control(PANEL_CLASS.HIDDEN);
+    const { map, container } = mapWith(alreadyHidden);
+
+    applySiblingVisibility(map, container, cfg(), true);
+    expect(alreadyHidden.classList.contains(PANEL_CLASS.HIDDEN)).toBe(true);
+
+    applySiblingVisibility(map, container, cfg(), false);
+    expect(alreadyHidden.classList.contains(PANEL_CLASS.HIDDEN)).toBe(false);
+  });
+
+  it("skips a re-added instance of the same control id", () => {
+    // The id check is what keeps a re-added instance of this control from
+    // being hidden by the stale instance's sweep.
+    const position = "topleft";
+    const ownCtrl = control();
+    ownCtrl.appendChild(document.createElement("button"));
+    const container = makeContainer();
+    ownCtrl.appendChild(container);
+    const otherControl = control();
+    otherControl.id = containerId("FullscreenControl", position);
+    const mapContainer = document.createElement("div");
+    mapContainer.append(ownCtrl, otherControl);
+    const map = makeMapMock(mapContainer);
+
+    applySiblingVisibility(map, container, cfg({ position }), true);
+
+    expect(otherControl.classList.contains(PANEL_CLASS.HIDDEN)).toBe(false);
   });
 });

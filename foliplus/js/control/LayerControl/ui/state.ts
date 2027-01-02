@@ -20,6 +20,7 @@ import {
   authorDefaultRoleFolds,
   authorFoldedKeys,
   pruneFolderFolds,
+  pruneRoleFolds,
 } from "../fold/index.js";
 import {
   type VisibilityCommitBatch,
@@ -41,7 +42,22 @@ import {
 const loadPersistedState = (ui: LayerUi) => {
   const state = ui.c.persistence.load();
   const control = ui.c.controlState.load();
-  ui.listPanel.foldedRoles = { ...control.foldedRoles };
+  // Role opinions are keyed by the fixed role vocabulary: a hand-edited or
+  // legacy key can never be read again, so drop it here instead of letting it
+  // accumulate in the persisted record forever. Live true/false opinions of
+  // real roles survive; only unknown keys are removed.
+  const storedRoles = control.foldedRoles;
+  const prunedRoles = pruneRoleFolds(storedRoles);
+  ui.listPanel.foldedRoles = prunedRoles;
+  // Persist the prune for the same reason as the folder prune below: a dead
+  // key dropped only in memory stays in the record until the next fold write.
+  // pruneRoleFolds only removes keys, so a shorter map means it dropped some.
+  if (Object.keys(prunedRoles).length !== Object.keys(storedRoles).length) {
+    writeUiPreference(ui.c.controlState, {
+      kind: UI_PREFERENCE_WRITE_KIND.PRUNE_ROLES,
+      roles: prunedRoles,
+    });
+  }
   // User opinion (persisted, tri-state) and author default (CONF.folders) are
   // two layers; effectiveFold = foldedFolders[key] ?? authorFoldedFolders.has(key).
   // The author default is re-derived on every load so it stays fresh if the

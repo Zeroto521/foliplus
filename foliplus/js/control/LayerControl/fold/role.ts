@@ -71,4 +71,22 @@ const effectiveRoleFolded = (
   role: string,
 ): boolean => intentOpinion[role] ?? authorDefault[role] ?? false;
 
-export { authorDefaultRoleFolds, effectiveRoleFolded };
+/** Drop persisted role opinions that no longer address a role: only the roles
+ *  in ROLE_ORDER are real fold keys, so a hand-edited or legacy key can never
+ *  be read again and would only grow the record forever. This is the role
+ *  analog of pruneFolderFolds (no compatibility reader for dropped keys).
+ *  An explicit `false` (expanded) entry of a real role is a live opinion and
+ *  survives; only unknown keys are removed. */
+const pruneRoleFolds = (
+  opinions: Readonly<Record<string, boolean>> | null | undefined,
+): Record<string, boolean> => {
+  const out: Record<string, boolean> = {};
+  if (!opinions) return out;
+  for (const role of ROLE_ORDER) {
+    const value = opinions[role];
+    if (typeof value === "boolean") out[role] = value;
+  }
+  return out;
+};
+
+export { authorDefaultRoleFolds, effectiveRoleFolded, pruneRoleFolds };

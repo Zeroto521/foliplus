@@ -751,6 +751,9 @@ describe("drag — entry resolution at the role edges", () => {
 
     expect(dataTransfer.dropEffect).toBe("move");
     expect(row.classList.contains(CONST.CLASSES.DRAG_OVER_INTO)).toBe(true);
+    // A legal join zone carries the join marker only, never the refusal chrome
+    // the rail adapter would read as a blocked target.
+    expect(row.classList.contains(CONST.CLASSES.DRAG_OVER_BLOCKED)).toBe(false);
   });
 
   it("paints a folder join marker when the drag carries no dataTransfer", () => {
@@ -772,6 +775,7 @@ describe("drag — entry resolution at the role edges", () => {
     expect(() => handleDragOver(ui, event)).not.toThrow();
 
     expect(row.classList.contains(CONST.CLASSES.DRAG_OVER_INTO)).toBe(true);
+    expect(row.classList.contains(CONST.CLASSES.DRAG_OVER_BLOCKED)).toBe(false);
     expect(ui.listPanel.lastDragOverItem).toBe(row);
   });
 });

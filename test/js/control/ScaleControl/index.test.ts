@@ -11,6 +11,7 @@
 // minimal but faithful mock before importing. The mock reproduces both halves
 // of the leaky pattern: L.Control.Scale.onAdd registers `move` on the map keyed
 // to the scale instance, and setZoom fires that listener synchronously.
+import { makeConfig } from "../configFixture.js";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 type EventEntry = { fn: (...args: unknown[]) => unknown; ctx: unknown };
@@ -269,5 +270,81 @@ describe("ScaleControl inner-Leaflet-Scale teardown", () => {
 
   it("destroy() runs twice safely — a second onRemove() is a no-op", () => {
     expect(() => outerCtrl.onRemove()).not.toThrow();
+  });
+});
+
+describe("ScaleControl teardown on a loaded map (P3 #2585)", () => {
+  it("unbinds the inner move listener and the outer zoomend listener and freezes the DOM", async () => {
+    // The main suite mounts on a not-yet-loaded map, where the inner scale
+    // parks its first update on 'load'. On a loaded map whenReady resolves
+    // synchronously: the update runs at once and the teardown must still
+    // release both the inner move listener and the outer zoomend listener
+    // without leaving a load listener behind.
+    const savedMap = window.map;
+    const savedConfig = window.CONFIG;
+    try {
+      const loadedMap = new MockMap();
+      loadedMap._loaded = true;
+      window.map = loadedMap;
+      window.CONFIG = makeConfig("ScaleControl");
+      vi.resetModules();
+      await import("#control/ScaleControl/index.js");
+
+      const wrap =
+        loadedMap._container.querySelector<HTMLElement>(".foliplus-scale-wrap");
+      expect(wrap, "the IIFE should have mounted the scale wrap").not.toBeNull();
+      const ctrl = Object.values(loadedMap._control._controls)
+        .map(entry => entry.instance)
+        .find(c => c.getContainer() === wrap) as MockControl & {
+        onRemove: () => void;
+      };
+      expect(ctrl, "outer ScaleControl should be on the loaded map").toBeDefined();
+
+      const lineText = () =>
+        wrap!.querySelector(".leaflet-control-scale-line")?.textContent;
+      const zoomText = () =>
+        wrap!.querySelector(".foliplus-scale-zoom-label")?.textContent;
+
+      // A loaded map resolves whenReady synchronously: the first update ran and
+      // nothing was parked on 'load'.
+      expect(
+        (loadedMap._events.load ?? []).some(e => e.ctx instanceof MockScaleControl),
+      ).toBe(false);
+      expect(lineText(), "the loaded scale painted its first update").toBe("63 m");
+      const zoomBefore = zoomText();
+      expect(zoomBefore, "the zoom label is mounted").not.toBeNull();
+      expect(
+        (loadedMap._events.move ?? []).some(e => e.ctx instanceof MockScaleControl),
+      ).toBe(true);
+      expect((loadedMap._events.zoomend ?? []).length).toBeGreaterThan(0);
+
+      // Real teardown entry: map.removeControl() calls onRemove() on the outer
+      // control, which runs destroy() and releases BaseControl's listeners.
+      ctrl.onRemove();
+
+      expect(
+        (loadedMap._events.move ?? []).some(e => e.ctx instanceof MockScaleControl),
+        "no inner move listener may remain after destroy",
+      ).toBe(false);
+      expect(
+        (loadedMap._events.load ?? []).some(e => e.ctx instanceof MockScaleControl),
+        "no load listener may remain after destroy",
+      ).toBe(false);
+      expect(
+        (loadedMap._events.zoomend ?? []).length,
+        "the outer zoomend listener is released too",
+      ).toBe(0);
+
+      // The detached scale DOM is frozen: a later zoom move and a later zoomend
+      // must not rewrite either label.
+      const frozenLine = lineText();
+      loadedMap.setZoom(9);
+      loadedMap.fire("zoomend");
+      expect(lineText()).toBe(frozenLine);
+      expect(zoomText()).toBe(zoomBefore);
+    } finally {
+      window.map = savedMap;
+      window.CONFIG = savedConfig;
+    }
   });
 });

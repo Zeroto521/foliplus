@@ -496,16 +496,13 @@ describe("tilePositions", () => {
       expect(Number.isInteger(t.dw)).toBe(true);
       expect(Number.isInteger(t.dh)).toBe(true);
       const exact = exactOf(t);
-      // Nearest device pixel, not merely a consistent one: floor would still
-      // abut, but every edge would drift down by the fractional part.
-      expect(Math.abs(t.dx - exact.x)).toBeLessThanOrEqual(0.5);
-      expect(Math.abs(t.dy - exact.y)).toBeLessThanOrEqual(0.5);
-      expect(Math.abs(t.dx + t.dw - (exact.x + t.size * scale))).toBeLessThanOrEqual(
-        0.5,
-      );
-      expect(Math.abs(t.dy + t.dh - (exact.y + t.size * scale))).toBeLessThanOrEqual(
-        0.5,
-      );
+      // Each edge is the nearest device pixel of the exact edge, not merely a
+      // consistent one: floor would still abut, but every edge would drift
+      // down by the fractional part.
+      expect(t.dx).toBe(Math.round(exact.x));
+      expect(t.dy).toBe(Math.round(exact.y));
+      expect(t.dx + t.dw).toBe(Math.round(exact.x + t.size * scale));
+      expect(t.dy + t.dh).toBe(Math.round(exact.y + t.size * scale));
     }
     const groupBy = (key: (t: Positioned) => number) => {
       const groups = new Map<number, Positioned[]>();
@@ -516,8 +513,8 @@ describe("tilePositions", () => {
       }
       return [...groups.values()];
     };
-    // Horizontal runs: right edge == next left edge, and the span is the
-    // exact span within the two roundings.
+    // Horizontal runs: right edge == next left edge, and the total span is
+    // the rounded exact edges' difference: Math.round(right) - Math.round(left).
     for (const row of groupBy(t => t.dy)) {
       const run = [...row].sort((a, b) => a.dx - b.dx);
       for (let i = 1; i < run.length; i++) {
@@ -525,8 +522,11 @@ describe("tilePositions", () => {
       }
       const first = run[0];
       const last = run[run.length - 1];
-      const exact = (last.left + last.size - first.left) * scale;
-      expect(Math.abs(last.dx + last.dw - first.dx - exact)).toBeLessThanOrEqual(1);
+      const exactLeft = exactOf(first).x;
+      const exactRight = exactOf(last).x + last.size * scale;
+      expect(last.dx + last.dw - first.dx).toBe(
+        Math.round(exactRight) - Math.round(exactLeft),
+      );
     }
     // Vertical runs: same invariant on the y axis.
     for (const col of groupBy(t => t.dx)) {
@@ -536,8 +536,11 @@ describe("tilePositions", () => {
       }
       const first = run[0];
       const last = run[run.length - 1];
-      const exact = (last.top + last.size - first.top) * scale;
-      expect(Math.abs(last.dy + last.dh - first.dy - exact)).toBeLessThanOrEqual(1);
+      const exactTop = exactOf(first).y;
+      const exactBottom = exactOf(last).y + last.size * scale;
+      expect(last.dy + last.dh - first.dy).toBe(
+        Math.round(exactBottom) - Math.round(exactTop),
+      );
     }
   };
 

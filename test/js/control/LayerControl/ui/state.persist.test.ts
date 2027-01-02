@@ -339,11 +339,11 @@ describe("ui/state intentStore and per-layer state persistence", () => {
   });
 
   it("restores a stored opacity and zoom range from the record", () => {
-    seedControlFold({ Overlay: true });
+    seedControlFold({ overlay: true });
     // The record keeps the value and the provenance side by side, so a restore
     // must move them to the matching live maps. Reading the value without the
     // provenance would persist an author default as if the user had chosen it.
-    seedControlFold({ Overlay: true });
+    seedControlFold({ overlay: true });
     const seeded = JSON.parse(
       window.localStorage.getItem(CONST.STORAGE.KEY)!,
     ) as Record<string, unknown>;
@@ -369,10 +369,47 @@ describe("ui/state intentStore and per-layer state persistence", () => {
 
     loadPersistedState(ui);
 
-    expect(ui.listPanel.foldedRoles).toEqual({ Overlay: true });
+    expect(ui.listPanel.foldedRoles).toEqual({ overlay: true });
     expect(ui.intentStore.get("overlay1", "opacity")).toBe(0.35);
     expect(ui.intentStore.get("overlay1", "zoomRange")).toEqual([3, 12]);
     expect(ui.intentStore.dumpProvenance().overlay1).toEqual(["opacity", "zoomRange"]);
+  });
+
+  it("prunes unknown role keys from memory and schedules the write-back on load", () => {
+    // A hand-edited or legacy key can never be read again; it must not survive
+    // the load in memory nor keep accumulating in the stored record.
+    vi.spyOn(ui.c.controlState, "load").mockReturnValue({
+      foldedRoles: { overlay: true, base: false, bogus: true, Overlay: true },
+      foldedFolders: {},
+    });
+    const schedule = vi.spyOn(ui.c.controlState, "schedule");
+
+    loadPersistedState(ui);
+
+    expect(ui.listPanel.foldedRoles).toEqual({ overlay: true, base: false });
+    const rolePrune = schedule.mock.calls
+      .map(call => call[0] as { foldedRoles?: () => Record<string, boolean> })
+      .find(fields => fields.foldedRoles !== undefined);
+    expect(rolePrune).toBeDefined();
+    expect(rolePrune!.foldedRoles!()).toEqual({ overlay: true, base: false });
+  });
+
+  it("a valid role record schedules no role prune", () => {
+    vi.spyOn(ui.c.controlState, "load").mockReturnValue({
+      foldedRoles: { overlay: true, base: false },
+      foldedFolders: {},
+    });
+    const schedule = vi.spyOn(ui.c.controlState, "schedule");
+
+    loadPersistedState(ui);
+
+    expect(ui.listPanel.foldedRoles).toEqual({ overlay: true, base: false });
+    expect(
+      schedule.mock.calls.some(call => {
+        const fields = call[0] as { foldedRoles?: () => Record<string, boolean> };
+        return fields.foldedRoles !== undefined;
+      }),
+    ).toBe(false);
   });
 
   it("restores a stored border color and width from the record", () => {

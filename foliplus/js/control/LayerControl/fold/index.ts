@@ -12,5 +12,5 @@ export {
   folderFoldKey,
   pruneFolderFolds,
 } from "./folder.js";
-export { authorDefaultRoleFolds, effectiveRoleFolded } from "./role.js";
+export { authorDefaultRoleFolds, effectiveRoleFolded, pruneRoleFolds } from "./role.js";
 export { readFolderFold, readFoldFacts, readRoleFold } from "./foldStore.js";

@@ -859,6 +859,11 @@ interface PanelHostDeps {
  *  mount tail, panel attach, and the ordered teardown transaction. Zero-state:
  *  every live value is read through a lazy port. */
 const createPanelHost = (deps: PanelHostDeps) => {
+  /** The EXPORT_STARTED unsubscribe bound by the mount tail. The listener is
+   *  bound before the UI shell exists (the tail runs inside the controller
+   *  constructor), so the handle lives in this closure and the dispose
+   *  transaction releases it. */
+  let offExportStarted: (() => void) | null = null;
   const onLayerAdd = (event: L.LeafletEvent): void => {
     // Only a container can change its descendant leaves' elements; a
     // single joining layer only replaces its own.
@@ -986,7 +991,10 @@ const createPanelHost = (deps: PanelHostDeps) => {
     // image matches the panel's layer order. A layer the pass could not price
     // means the capture may have an incomplete stack — warn, but let the
     // export continue.
-    deps.eventsOf().on(
+    // Release a previous binding first (a repeated tail must not stack two
+    // listeners on the same bus).
+    offExportStarted?.();
+    offExportStarted = deps.eventsOf().on(
       EVENTS.EXPORT_STARTED,
       () => {
         deps.filterFrameOf().flushNow();
@@ -1045,6 +1053,16 @@ const createPanelHost = (deps: PanelHostDeps) => {
         ],
         ["detach-layerremove", () => deps.mapOf().off("layerremove", onLayerRemove)],
         ["cancel-enforce", () => deps.debouncedEnforceOf()?.cancel()],
+        // The export listener flushes the filter frame and re-enforces order;
+        // release it before those resources are disposed, so a later export
+        // never reaches a torn-down control.
+        [
+          "unsubscribe-export-started",
+          () => {
+            offExportStarted?.();
+            offExportStarted = null;
+          },
+        ],
         // Flush before destroy: the writes are debounced at 100ms, wide enough
         // for the control to be removed before the timer fires. unbindEvents
         // also flushes, but it only runs when a panel is attached.

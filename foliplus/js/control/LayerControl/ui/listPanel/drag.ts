@@ -313,6 +313,7 @@ const handleDragOverInner = (ui: LayerUi, event: DragEvent) => {
       prev.classList.remove(
         CONST.CLASSES.DRAG_OVER_TOP,
         CONST.CLASSES.DRAG_OVER_BOTTOM,
+        CONST.CLASSES.DRAG_OVER_BLOCKED,
       );
     }
     if (!row) {
@@ -338,6 +339,13 @@ const handleDragOverInner = (ui: LayerUi, event: DragEvent) => {
         } else {
           event.preventDefault();
           if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
+          // A legal beside-placement clears any refusal painted earlier in the
+          // gesture: the marker classes and BLOCKED are mutually exclusive.
+          over.node.classList.remove(
+            CONST.CLASSES.DRAG_OVER_TOP,
+            CONST.CLASSES.DRAG_OVER_BOTTOM,
+            CONST.CLASSES.DRAG_OVER_BLOCKED,
+          );
           over.node.classList.add(
             dropsAfter(event, over.node)
               ? CONST.CLASSES.DRAG_OVER_BOTTOM
@@ -364,7 +372,14 @@ const handleDragOverInner = (ui: LayerUi, event: DragEvent) => {
     }
     event.preventDefault();
     if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
-    row.classList.remove(CONST.CLASSES.DRAG_OVER_TOP, CONST.CLASSES.DRAG_OVER_BOTTOM);
+    // The edge zone is a legal beside-placement: clear the INTO refusal chrome
+    // (and any previous marker) before painting the beside marker, so the rail
+    // adapter reads an accepted zone rather than a refusal.
+    row.classList.remove(
+      CONST.CLASSES.DRAG_OVER_TOP,
+      CONST.CLASSES.DRAG_OVER_BOTTOM,
+      CONST.CLASSES.DRAG_OVER_BLOCKED,
+    );
     row.classList.add(
       dropsAfter(event, row)
         ? CONST.CLASSES.DRAG_OVER_BOTTOM
@@ -430,7 +445,6 @@ const handleDragOverInner = (ui: LayerUi, event: DragEvent) => {
         : zone === DROP_ZONE.AFTER
           ? CONST.CLASSES.DRAG_OVER_BOTTOM
           : CONST.CLASSES.DRAG_OVER_INTO,
-      CONST.CLASSES.DRAG_OVER_BLOCKED,
     );
     ui.listPanel.lastDragOverItem = item;
     return;

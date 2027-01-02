@@ -166,11 +166,13 @@ export const withPixels = <T extends { left: number; top: number; size: number }
   }));
 
 export function stubBitmaps(width = 64, height = 64) {
-  vi.mocked(UTIL.loadImageBitmap).mockResolvedValue({
+  const bitmap = {
     width,
     height,
     close: () => undefined,
-  });
+  };
+  vi.mocked(UTIL.loadImageBitmap).mockResolvedValue(bitmap);
+  return bitmap;
 }
 
 export const pinBox = <T extends HTMLElement | SVGSVGElement>(

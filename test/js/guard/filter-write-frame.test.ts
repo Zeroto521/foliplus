@@ -20,14 +20,95 @@ const MEAS_FILTER = "foliplus/js/control/MeasureControl/manager/filter.ts";
 const CORE_FRAME = "foliplus/js/core/layer/runtime/filterFrame.ts";
 
 /** One declaration body (an arrow function or a method), comments stripped.
- *  The body ends at the first blank line: every scanned declaration is a short
- *  standalone helper. */
+ *  The body is delimited structurally — bracket depth and the terminating
+ *  semicolon (or the closing brace of a method body) — so a blank line,
+ *  a comment or a nested template/object inside the declaration can never
+ *  cut the scan short. */
 const bodyOf = (src: string, marker: string): string => {
   const code = maskComments(src);
   const start = code.indexOf(marker);
   if (start < 0) return "";
-  const end = code.indexOf("\n\n", start);
-  return start < 0 || end < 0 ? "" : code.slice(start, end);
+  const n = code.length;
+  let i = start;
+  let depth = 0;
+  const skipQuoted = (quote: string): void => {
+    for (i++; i < n; i++) {
+      if (code[i] === "\\") i++;
+      else if (code[i] === quote) {
+        i++;
+        return;
+      }
+    }
+  };
+  const skipTemplate = (): void => {
+    i++;
+    while (i < n) {
+      const c = code[i];
+      if (c === "\\") {
+        i += 2;
+        continue;
+      }
+      if (c === "`") {
+        i++;
+        return;
+      }
+      if (c === "$" && code[i + 1] === "{") {
+        // Scan the interpolation as balanced code up to its matching `}`.
+        i += 2;
+        let d = 1;
+        while (i < n && d > 0) {
+          const e = code[i];
+          if (e === "'" || e === '"') {
+            skipQuoted(e);
+            continue;
+          }
+          if (e === "`") {
+            skipTemplate();
+            continue;
+          }
+          if (e === "{") d++;
+          else if (e === "}") {
+            d--;
+            i++;
+            continue;
+          }
+          i++;
+        }
+        continue;
+      }
+      i++;
+    }
+  };
+  while (i < n) {
+    const c = code[i];
+    if (c === "'" || c === '"') {
+      skipQuoted(c);
+      continue;
+    }
+    if (c === "`") {
+      skipTemplate();
+      continue;
+    }
+    if (c === "{" || c === "(" || c === "[") depth++;
+    else if (c === "}" || c === ")" || c === "]") depth--;
+    if (c === "}" && depth === 0) {
+      // A block body: include the terminating `;` when it is there, else a
+      // method body ends at its own closing brace.
+      if (
+        code
+          .slice(i + 1)
+          .trimStart()
+          .startsWith(";")
+      ) {
+        i = code.indexOf(";", i);
+        return code.slice(start, i + 1);
+      }
+      return code.slice(start, i + 1);
+    }
+    if (c === ";" && depth === 0) return code.slice(start, i + 1);
+    i++;
+  }
+  return code.slice(start);
 };
 
 /** The reset arm is the region before the first plain FILTER dispatch. The
@@ -149,6 +230,24 @@ describe("filter write frame", () => {
     expect(read(MEAS_FILTER)).toMatch(
       /commitFilterFrame\(host, FILTER_SOURCE\.MEASURE, filter\)/,
     );
+  });
+
+  it("reads a declaration through blank lines up to its own end", () => {
+    const src = [
+      "const queueFilterFrame = (host, source, filter) => {",
+      "  host.filterFrame.add(source, filter);",
+      "",
+      "  // a comment with { a brace and a `tick",
+      "  const label = `queued ${source}`;",
+      "  return label;",
+      "};",
+      "",
+      "const nextDeclaration = () => 1;",
+    ].join("\n");
+    const body = bodyOf(src, "const queueFilterFrame");
+    expect(body).toContain("return label;");
+    expect(body).toContain("host.filterFrame.add(source, filter);");
+    expect(body).not.toContain("nextDeclaration");
   });
 
   it("queues a reset like any other write (last value wins)", () => {

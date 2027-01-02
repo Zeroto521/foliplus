@@ -251,10 +251,12 @@ describe("marker passes — branch edges", () => {
       }),
     );
     // Sprite is large enough that a 50% window of a 100x50 box stays inside.
-    stubBitmaps(400, 200);
+    const bitmap = stubBitmaps(400, 200);
     stubLoad();
     await renderMarkers(makeRenderer().container, positionedRC(1000, 1000, ctx), [el]);
-    expect(ctx.drawImage).toHaveBeenCalled();
+    // 100% x 100% of a 100x50 box slices the whole 400x200 sprite; the visual
+    // box (10,10,100,50) is the destination at scale 1.
+    expect(ctx.drawImage).toHaveBeenCalledWith(bitmap, 0, 0, 400, 200, 10, 10, 100, 50);
   });
 
   it("renderMarkers: empty backgroundSize falls through to auto path", async () => {
@@ -267,10 +269,11 @@ describe("marker passes — branch edges", () => {
         backgroundPosition: "0 0",
       }),
     );
-    stubBitmaps(64, 64);
+    const bitmap = stubBitmaps(64, 64);
     stubLoad();
     await renderMarkers(makeRenderer().container, positionedRC(1000, 1000, ctx), [el]);
-    expect(ctx.drawImage).toHaveBeenCalled();
+    // Auto size slices the 64x64 sprite at 1:1 for the 20x20 box.
+    expect(ctx.drawImage).toHaveBeenCalledWith(bitmap, 0, 0, 20, 20, 10, 10, 20, 20);
   });
 
   it("renderFontAwesome: fontWeight bold normalizes to 700", async () => {
@@ -291,7 +294,11 @@ describe("marker passes — branch edges", () => {
       await renderFontAwesome(makeRenderer().container, positionedRC(1000, 1000, ctx), [
         root,
       ]);
-      expect(ctx.fillText).toHaveBeenCalled();
+      expect(ctx.fillText).toHaveBeenCalledWith(
+        "A",
+        expect.any(Number),
+        expect.any(Number),
+      );
       const font = ctx.font;
       expect(String(font)).toContain("700");
     } finally {
@@ -318,7 +325,11 @@ describe("marker passes — branch edges", () => {
       await renderFontAwesome(makeRenderer().container, positionedRC(1000, 1000, ctx), [
         root,
       ]);
-      expect(ctx.fillText).toHaveBeenCalled();
+      expect(ctx.fillText).toHaveBeenCalledWith(
+        "\uf015",
+        expect.any(Number),
+        expect.any(Number),
+      );
       const font = ctx.font;
       expect(String(font)).toContain("400"); // normal → 400
     } finally {
@@ -350,7 +361,11 @@ describe("marker passes — branch edges", () => {
           positionedRC(1000, 1000, ctx),
           [root],
         );
-        expect(ctx.fillText).toHaveBeenCalled();
+        expect(ctx.fillText).toHaveBeenCalledWith(
+          "hi",
+          expect.any(Number),
+          expect.any(Number),
+        );
       } finally {
         restore();
       }
@@ -394,14 +409,18 @@ describe("mask channel", () => {
     Object.assign(Object.create(null), props) as CSSStyleDeclaration;
 
   /** Render one masked 64x64-sprite element with `styles` on top of the mask
-   *  defaults and return the canvas draw spy. The masked channel composes the
-   *  tint on a scratch canvas first; jsdom's 2d context has no drawImage, so
-   *  the scratch context gets the methods the compose uses. */
+   *  defaults and return both canvas draw spies plus the bitmap. The masked
+   *  channel composes the tint on a scratch canvas first; jsdom's 2d context
+   *  has no drawImage, so the scratch context gets the methods the compose uses. */
   const runMasked = async (
     styles: Record<string, string | undefined>,
     width = 100,
     height = 50,
-  ): Promise<ReturnType<typeof vi.fn>> => {
+  ): Promise<{
+    main: ReturnType<typeof vi.fn>;
+    scratch: ReturnType<typeof vi.fn>;
+    bitmap: ReturnType<typeof stubBitmaps>;
+  }> => {
     const ctx = textCtx();
     const el = pinBox(document.createElement("div"), 10, 10, width, height);
     vi.spyOn(window, "getComputedStyle").mockImplementation(() =>
@@ -413,13 +432,16 @@ describe("mask channel", () => {
         ...styles,
       }),
     );
-    stubBitmaps(64, 64);
+    const bitmap = stubBitmaps(64, 64);
     stubLoad();
-    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(
-      canvasContextDouble(),
-    );
+    const scratch = canvasContextDouble();
+    vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue(scratch);
     await renderMarkers(makeRenderer().container, positionedRC(1000, 1000, ctx), [el]);
-    return ctx.drawImage;
+    return {
+      main: ctx.drawImage as unknown as ReturnType<typeof vi.fn>,
+      scratch: scratch.drawImage as unknown as ReturnType<typeof vi.fn>,
+      bitmap,
+    };
   };
 
   it("falls back to the webkit mask when the standard one computes to none", () => {
@@ -464,19 +486,21 @@ describe("mask channel", () => {
     return (async () => {
       // No standard value at all: the prefixed one is the only truth.
       expect(
-        await run({ maskPosition: undefined, webkitMaskPosition: "0px 0px" }),
+        (await run({ maskPosition: undefined, webkitMaskPosition: "0px 0px" })).main,
       ).toHaveBeenCalled();
       // The standard 0% 0% is the initial value: the prefixed one decides.
-      expect(await run({ webkitMaskPosition: "0px 0px" })).toHaveBeenCalled();
-      expect(await run({ webkitMaskPosition: "20px 20px" })).not.toHaveBeenCalled();
+      expect((await run({ webkitMaskPosition: "0px 0px" })).main).toHaveBeenCalled();
+      expect(
+        (await run({ webkitMaskPosition: "20px 20px" })).main,
+      ).not.toHaveBeenCalled();
       // Neither property carries a value: the position falls back to "0 0".
       expect(
-        await run({ maskPosition: undefined, webkitMaskPosition: undefined }),
+        (await run({ maskPosition: undefined, webkitMaskPosition: undefined })).main,
       ).toHaveBeenCalled();
       // A non-initial standard value wins over the prefixed one; had the
       // prefixed 20px been preferred, nothing would be drawn.
       expect(
-        await run({ maskPosition: "0px 0px", webkitMaskPosition: "20px 20px" }),
+        (await run({ maskPosition: "0px 0px", webkitMaskPosition: "20px 20px" })).main,
       ).toHaveBeenCalled();
     })();
   });
@@ -505,28 +529,46 @@ describe("mask channel", () => {
     // 100% 100% size fits exactly, so a draw proves the fallback reached the
     // slicing code, not just the helper.
     expect(
-      await runMasked({ maskSize: undefined, webkitMaskSize: "100% 100%" }),
+      (await runMasked({ maskSize: undefined, webkitMaskSize: "100% 100%" })).main,
     ).toHaveBeenCalled();
     expect(
-      await runMasked({ maskSize: "auto", webkitMaskSize: "100% 100%" }),
+      (await runMasked({ maskSize: "auto", webkitMaskSize: "100% 100%" })).main,
     ).toHaveBeenCalled();
     // ...and a non-initial standard size wins: had the prefixed "auto" been
     // preferred, the slice would not fit and nothing would be drawn.
     expect(
-      await runMasked({ maskSize: "100% 100%", webkitMaskSize: "auto" }),
+      (await runMasked({ maskSize: "100% 100%", webkitMaskSize: "auto" })).main,
     ).toHaveBeenCalled();
     // Neither property carries a value: the geometry falls back to auto, which
     // fits in a 50x50 box.
     expect(
-      await runMasked({ maskSize: undefined, webkitMaskSize: undefined }, 50, 50),
+      (await runMasked({ maskSize: undefined, webkitMaskSize: undefined }, 50, 50))
+        .main,
     ).toHaveBeenCalled();
+  });
+
+  it("pins the masked channel's sprite slice, scratch compose and destination", async () => {
+    // 50x50 box at (10,10) with a 64x64 sprite at auto size: the slice is the
+    // 1:1 50x50 corner, the scratch canvas is composed at that size, and the
+    // tinted scratch lands on the destination rect.
+    const { main, scratch, bitmap } = await runMasked(
+      { maskSize: "auto", maskPosition: "0% 0%" },
+      50,
+      50,
+    );
+    expect(scratch).toHaveBeenCalledWith(bitmap, 0, 0, 50, 50, 0, 0, 50, 50);
+    const composed = main.mock.calls[0][0] as HTMLCanvasElement;
+    expect(composed).toBeInstanceOf(HTMLCanvasElement);
+    expect(composed.width).toBe(50);
+    expect(composed.height).toBe(50);
+    expect(main).toHaveBeenCalledWith(composed, 0, 0, 50, 50, 10, 10, 50, 50);
   });
 
   it("resolves a percentage position against the box, not as pixels", async () => {
     // 50x50 box, 64x64 sprite: "50%" is (50 - 64) / 2 = -7px, so the 50px
     // slice still fits. Reading it as 50px would put the slice past the sheet.
     expect(
-      await runMasked({ maskSize: "auto", maskPosition: "50% 0%" }, 50, 50),
+      (await runMasked({ maskSize: "auto", maskPosition: "50% 0%" }, 50, 50)).main,
     ).toHaveBeenCalled();
   });
 
@@ -534,7 +576,7 @@ describe("mask channel", () => {
     // One value: the second axis is absent, so it falls back to 0 instead of
     // reading undefined as a number.
     expect(
-      await runMasked({ maskSize: "auto", maskPosition: "50%" }, 50, 50),
+      (await runMasked({ maskSize: "auto", maskPosition: "50%" }, 50, 50)).main,
     ).toHaveBeenCalled();
   });
 });
