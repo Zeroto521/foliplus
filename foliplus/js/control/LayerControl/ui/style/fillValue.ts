@@ -34,6 +34,7 @@ import {
   CLASS_COUNT_VALUES,
   DEFAULT_SCHEMES,
   type DefaultScheme,
+  INFERRED_FIELD_KIND,
   METHOD_ORDER,
   VALUE_KIND,
   categoricalPropertiesKeys,
@@ -273,7 +274,7 @@ const warnDeclaredFillInference = (
   declaration: object,
   layerId: string,
   field: string,
-  inferred: "mixed" | "empty",
+  inferred: (typeof INFERRED_FIELD_KIND)[keyof typeof INFERRED_FIELD_KIND],
 ): void => {
   let fields = inferredKindWarned.get(declaration);
   if (!fields) {
@@ -283,7 +284,7 @@ const warnDeclaredFillInference = (
   if (fields.has(field)) return;
   fields.add(field);
   log.warn(
-    inferred === "mixed"
+    inferred === INFERRED_FIELD_KIND.MIXED
       ? `declared fill: field "${field}" on layer "${layerId}" mixes number and category values; dropping the declaration`
       : `declared fill: no usable value to infer the fill kind from field "${field}" on layer "${layerId}"; dropping the declaration`,
   );
@@ -383,7 +384,10 @@ const declaredValue = (ui: LayerUi, layerId: string): ValueConfig | undefined =>
   let config: ValueConfig = declared.value;
   if (config.kind === undefined) {
     const inferred = inferFieldKind(layer, config.field);
-    if (inferred === "mixed" || inferred === "empty") {
+    if (
+      inferred === INFERRED_FIELD_KIND.MIXED ||
+      inferred === INFERRED_FIELD_KIND.EMPTY
+    ) {
       warnDeclaredFillInference(declared, layerId, config.field, inferred);
       return undefined;
     }

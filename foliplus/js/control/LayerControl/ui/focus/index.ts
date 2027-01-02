@@ -7,7 +7,7 @@ import { announceCommits, applyProjectionAll } from "../apply.js";
 import { ROW_NOUN, type RowNoun } from "../rowNoun.js";
 import type { LayerUi } from "../surface.js";
 import { closeOverlays } from "../teardown.js";
-import { showFocusDisabledHint } from "./hint.js";
+import { FOCUS_DISABLED_REASON, showFocusDisabledHint } from "./hint.js";
 import { computeLayerBounds, drawFocusMask, drawFocusRect } from "./overlay.js";
 import {
   bringFocusedLayerToFront,
@@ -82,7 +82,7 @@ const focusLayer = (ui: LayerUi, layerId: string) => {
     'input[type="checkbox"]',
   ) as HTMLInputElement | null;
   if (checkbox && !checkbox.checked) {
-    showFocusDisabledHint(ui, "hidden", rowNoun(layerInfo, layer));
+    showFocusDisabledHint(ui, FOCUS_DISABLED_REASON.HIDDEN, rowNoun(layerInfo, layer));
     return;
   }
 
@@ -111,7 +111,9 @@ const focusLayer = (ui: LayerUi, layerId: string) => {
     }
     showFocusDisabledHint(
       ui,
-      layer && members === 0 ? "no_members" : "no_bounds",
+      layer && members === 0
+        ? FOCUS_DISABLED_REASON.NO_MEMBERS
+        : FOCUS_DISABLED_REASON.NO_BOUNDS,
       rowNoun(layerInfo, layer),
     );
     return;
@@ -379,6 +381,7 @@ const clearFocusedRowHighlight = (ui: LayerUi): void => {
 
 export { cancelFocus, dismissFocus, focusLayer, isFocusing, toggleFocusedLayer };
 export {
+  FOCUS_DISABLED_REASON,
   focusDisabledReason,
   focusDisabledText,
   showFocusDisabledHint,

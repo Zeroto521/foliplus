@@ -111,10 +111,19 @@ const categoricalPropertiesKeys = (layer: L.Layer): string[] => {
 const resolveField = (stored: string, fields: readonly string[]): string =>
   stored && fields.includes(stored) ? stored : (fields[0] ?? "");
 
+/** Field value kinds that are not a plain VALUE_KIND: a field mixing types or
+ *  yielding no usable value. The table is the only source of the strings: the
+ *  union indexes it and every construction / compare uses its members. */
+const INFERRED_FIELD_KIND = {
+  MIXED: "mixed",
+  EMPTY: "empty",
+} as const;
+
 /** The kind a layer field's values can drive. "numeric" for finite numbers,
  *  "category" for non-empty strings and booleans, "mixed" when both appear,
  *  "empty" when no usable value exists at all (all null, or no feature). */
-type InferredFieldKind = ValueKind | "mixed" | "empty";
+type InferredFieldKind =
+  ValueKind | (typeof INFERRED_FIELD_KIND)[keyof typeof INFERRED_FIELD_KIND];
 
 /** How many leaves the kind inference samples before it stops walking. A
  *  categorical column can hold thousands of rows, but the inference only needs
@@ -161,7 +170,7 @@ const inferFieldKind = (layer: unknown, field: string): InferredFieldKind => {
   let kind: InferredFieldKind | undefined;
   let count = 0;
   walkLeaf(layer as L.Layer, leaf => {
-    if (kind === "mixed" || count >= INFER_SAMPLE_CAP) return;
+    if (kind === INFERRED_FIELD_KIND.MIXED || count >= INFER_SAMPLE_CAP) return;
     const props = leafProperties(leaf);
     if (!props) return;
     const valueKind = valueKindOf(props[field]);
@@ -173,8 +182,8 @@ const inferFieldKind = (layer: unknown, field: string): InferredFieldKind => {
       kind = "mixed";
     }
   });
-  const result = kind ?? "empty";
-  if (result !== "empty") {
+  const result = kind ?? INFERRED_FIELD_KIND.EMPTY;
+  if (result !== INFERRED_FIELD_KIND.EMPTY) {
     let store = byField;
     if (!store) {
       store = new Map();
@@ -194,6 +203,7 @@ const invalidateInferredKind = (layer: object): void => {
 
 export {
   categoricalPropertiesKeys,
+  INFERRED_FIELD_KIND,
   invalidateInferredKind,
   inferFieldKind,
   isCategoryValue,

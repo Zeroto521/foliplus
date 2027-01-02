@@ -36,6 +36,7 @@
  * preference) is passed in as options, not re-implemented.
  */
 import {
+  PLACEMENT_ALIGN,
   type Placement,
   type PlacementBox,
   type PlacementOptions,
@@ -168,9 +169,9 @@ const computePlacement = (
 
   // ⑦ Horizontal alignment, then clamp into the frame.
   const naturalLeft =
-    opts.align === "left"
+    opts.align === PLACEMENT_ALIGN.LEFT
       ? anchor.left
-      : opts.align === "center"
+      : opts.align === PLACEMENT_ALIGN.CENTER
         ? anchor.left + anchorW / 2 - maxWidth / 2
         : anchor.right - maxWidth;
   const left = clamp(naturalLeft, frame.left, frame.right - maxWidth);

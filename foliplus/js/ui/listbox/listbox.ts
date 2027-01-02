@@ -816,9 +816,4 @@ const createListbox = (spec: ListboxSpec): Listbox => {
   return listbox;
 };
 
-export {
-  ACTIVE_DESCENDANT,
-  createListbox,
-  FOCUS_ON_OPEN,
-  TRIGGER_KEYS,
-};
+export { ACTIVE_DESCENDANT, createListbox, FOCUS_ON_OPEN, TRIGGER_KEYS };

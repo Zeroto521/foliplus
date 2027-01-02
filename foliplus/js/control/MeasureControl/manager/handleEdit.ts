@@ -6,7 +6,7 @@ import {
   showCoordReadout,
 } from "../coordReadout.js";
 import type { MeasureHost } from "./type.js";
-import { EVENTS, LISTENER_PHASE, type EventHandler } from "#core/event/index.js";
+import { EVENTS, type EventHandler, LISTENER_PHASE } from "#core/event/index.js";
 import { makeLayerInPanes } from "#core/layer/index.js";
 import { adjustPanelZIndex } from "#core/leaflet/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";

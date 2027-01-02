@@ -296,7 +296,7 @@ const createDropdown = (opts: DropdownOptions): Dropdown => {
       dataKey: "data-value",
       selectedClass: DROPDOWN_CLASS.SELECTED,
       disabledAttr: "disabled",
-    activedescendant: ACTIVE_DESCENDANT.NONE,
+      activedescendant: ACTIVE_DESCENDANT.NONE,
     },
     classes: {
       list: DROPDOWN_CLASS.LIST,

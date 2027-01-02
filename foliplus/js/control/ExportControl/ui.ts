@@ -13,12 +13,18 @@ import { createIconButton, dom } from "#platform/dom.js";
 import { formatNumber } from "#platform/format.js";
 import * as Icons from "#platform/icon.js";
 import { clamp } from "#platform/math.js";
-import { BUTTON_CLASS, type ButtonClass, PANEL_CLASS } from "#ui/index.js";
+import {
+  BUTTON_CLASS,
+  type ButtonClass,
+  DOT_KIND,
+  type DotKind,
+  PANEL_CLASS,
+} from "#ui/index.js";
 
 /** Join the shared dot look with a local positioning hook into a full
  *  className. `hollow` / `solid` select the fill variant from button.css. */
-const dotClass = (kind: "hollow" | "solid", hook: string): string =>
-  `${BUTTON_CLASS.DOT satisfies ButtonClass} ${kind === "hollow" ? BUTTON_CLASS.DOT_HOLLOW : BUTTON_CLASS.DOT_SOLID} ${hook}`;
+const dotClass = (kind: DotKind, hook: string): string =>
+  `${BUTTON_CLASS.DOT satisfies ButtonClass} ${kind === DOT_KIND.HOLLOW ? BUTTON_CLASS.DOT_HOLLOW : BUTTON_CLASS.DOT_SOLID} ${hook}`;
 
 /** Toolbar action button config. */
 interface ToolbarButton {
@@ -209,7 +215,7 @@ const showCropBox = (mgr: ExportManager) => {
 
   ["tl", "tr", "bl", "br", "t", "b", "l", "r"].forEach(pos => {
     dom.el("div", {
-      class: `${dotClass("hollow", CONST.CLASSES.HANDLE)} ${pos}`,
+      class: `${dotClass(DOT_KIND.HOLLOW, CONST.CLASSES.HANDLE)} ${pos}`,
       parent: cropBox,
       "data-pos": pos,
     });

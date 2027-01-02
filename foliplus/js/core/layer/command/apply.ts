@@ -11,9 +11,18 @@ import {
 import { runEffects } from "./effect.js";
 import type { ViewChangeHint } from "#core/event/index.js";
 
+/** `auto` persists only when the run step actually changed the doc. The table
+ *  is the only source of the string: the union indexes it and every
+ *  construction / compare uses its member. */
+const PERSIST_MODE = {
+  AUTO: "auto",
+} as const;
+
+type PersistMode = boolean | (typeof PERSIST_MODE)[keyof typeof PERSIST_MODE];
+
 interface ApplyOptions {
   /** `auto` persists only when the run step actually changed the doc. */
-  persistMode: boolean | "auto";
+  persistMode: PersistMode;
   /** Replay the whole sequence even when `next` is the current reference.
    *  Reserved for an explicit recalculation; an ordinary command leaves it
    *  unset so a pure document-to-document no-op stays free. */
@@ -70,5 +79,5 @@ const applyOrder = (
   return { doc: next, view };
 };
 
-export type { ApplyOptions, ApplyPorts, ApplyResult };
-export { applyOrder };
+export type { ApplyOptions, ApplyPorts, ApplyResult, PersistMode };
+export { PERSIST_MODE, applyOrder };

@@ -151,12 +151,12 @@ const reasonProblems = (where: string, reason: string | undefined): string[] => 
  *  a type assertion. */
 const sunsetProblems = (
   allowlist: readonly G5Allowance[] = G5_ALLOWLIST,
-  isRetired: readonly G5Allowance[] = G5_RETIRED,
+  retired: readonly G5Allowance[] = G5_RETIRED,
 ): string[] => {
   const problems = [
     ...horizonProblems(
       G5_SUNSETS,
-      [...allowlist, ...isRetired].map(e => e.sunset).concat(G5_RETIRED_HORIZONS),
+      [...allowlist, ...retired].map(e => e.sunset).concat(G5_RETIRED_HORIZONS),
     ),
   ];
   for (const entry of allowlist) {
@@ -167,7 +167,7 @@ const sunsetProblems = (
       problems.push(...reasonProblems(`${entry.context}:${entry.token}`, entry.reason));
     }
   }
-  for (const entry of isRetired) {
+  for (const entry of retired) {
     const horizon = entryHorizonProblem(entry, true);
     if (horizon) problems.push(horizon);
   }

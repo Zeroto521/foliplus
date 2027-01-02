@@ -18,6 +18,16 @@ const ROW_KIND = rowKindsOf(ORDER_KIND);
 
 type RowKind = (typeof ROW_KIND)[keyof typeof ROW_KIND];
 
+/** The rail's inside-zone allow policy. The table is the only source of the
+ *  strings: the union indexes it and every construction / compare uses its
+ *  members. */
+const RAIL_ALLOW = {
+  ALL: "all",
+  NONE: "none",
+} as const;
+
+type RailAllow = (typeof RAIL_ALLOW)[keyof typeof RAIL_ALLOW];
+
 /** The row face of a document kind: `RowKind = OrderKind | "role"`, so the
  *  projection is identity today; it exists as the one door so the panel never
  *  re-tests a kind by hand. Exhaustiveness is pinned on the ROW_KIND type
@@ -28,19 +38,22 @@ const rowKindOf = (kind: OrderKind): RowKind => kind;
  *  inside-zone drop. The document descriptor is the capability; this policy is
  *  interaction only and can never widen it (pinned by railState.test.ts R1). */
 const RAIL_INSIDE_POLICY: Readonly<
-  Record<RowKind, { allow: "all" | "none"; reason: string }>
+  Record<RowKind, { allow: RailAllow; reason: string }>
 > = {
   [ROW_KIND.ROLE]: {
-    allow: "none",
+    allow: RAIL_ALLOW.NONE,
     reason: "synthetic header owns no doc node: nothing can join it",
   },
   [ROW_KIND.LAYER]: {
-    allow: "all",
+    allow: RAIL_ALLOW.ALL,
     reason: "the document model already answers: a leaf contains nothing",
   },
-  [ROW_KIND.FOLDER]: { allow: "all", reason: "the document model is the answer" },
+  [ROW_KIND.FOLDER]: {
+    allow: RAIL_ALLOW.ALL,
+    reason: "the document model is the answer",
+  },
   [ROW_KIND.GROUP]: {
-    allow: "none",
+    allow: RAIL_ALLOW.NONE,
     reason: "group membership is physical, not a rail join",
   },
 };
@@ -59,7 +72,7 @@ const railCanContain = (
   table: ContainmentTable = ORDER_KIND_DESCRIPTOR,
 ): readonly RowKind[] => {
   const policy = RAIL_INSIDE_POLICY[target];
-  if (target === ROW_KIND.ROLE || policy.allow === "none") return [];
+  if (target === ROW_KIND.ROLE || policy.allow === RAIL_ALLOW.NONE) return [];
   return table[target].canContain as readonly RowKind[];
 };
 

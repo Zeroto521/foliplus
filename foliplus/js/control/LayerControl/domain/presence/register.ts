@@ -30,6 +30,7 @@ import {
   type LayerRegistry,
   type LayerRole,
   type LayersHandle,
+  PERSIST_MODE,
   type RegisterLayerOptions,
   type StyleApply,
   invalidateFilterLeafSet,
@@ -190,7 +191,7 @@ const createPresenceRegister = (deps: PresenceRegisterDeps) => {
         folder: layerInfo.folder ?? null,
         baseInsert: opts.baseInsert ?? "top",
       },
-      options: { persistMode: "auto", force: true },
+      options: { persistMode: PERSIST_MODE.AUTO, force: true },
     });
     // The commit token reaches the factory inside `registerEntry`, at the
     // registry write point — the only place that knows the entry exists before

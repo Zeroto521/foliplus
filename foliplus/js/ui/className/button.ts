@@ -16,5 +16,14 @@ const BUTTON_CLASS = {
 
 type ButtonClass = (typeof BUTTON_CLASS)[keyof typeof BUTTON_CLASS];
 
-export { BUTTON_CLASS };
-export type { ButtonClass };
+/** The dot look's fill variant. The table is the only source of the strings:
+ *  the union indexes it and every construction / compare uses its members. */
+const DOT_KIND = {
+  HOLLOW: "hollow",
+  SOLID: "solid",
+} as const;
+
+type DotKind = (typeof DOT_KIND)[keyof typeof DOT_KIND];
+
+export { BUTTON_CLASS, DOT_KIND };
+export type { ButtonClass, DotKind };

@@ -384,12 +384,12 @@ export const describeListboxFixture = (fixtures: ListboxFixture[]): void => {
       // ── 7. disabled ─────────────────────────────────────────────────
       it("a disabled row cannot be picked (click and Enter are no-ops)", () => {
         const rows = surface.rows();
-        const isDisabled = rows.find(r => r.isDisabled);
-        if (!isDisabled) return;
+        const disabled = rows.find(r => r.isDisabled);
+        if (!disabled) return;
         const before = surface.value();
-        isDisabled.element.dispatchEvent(new Event("pointerdown", { bubbles: true }));
-        isDisabled.element.click();
-        key(isDisabled.element, "Enter");
+        disabled.element.dispatchEvent(new Event("pointerdown", { bubbles: true }));
+        disabled.element.click();
+        key(disabled.element, "Enter");
         expect(surface.value()).toBe(before);
         expect(surface.isOpen()).toBe(true);
       });

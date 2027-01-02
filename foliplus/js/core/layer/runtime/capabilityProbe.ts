@@ -9,6 +9,7 @@ import type {
   LayerCarrierProbe,
   SurfaceFaceOptions,
 } from "./type.js";
+import { MIGRATABLE_STATE } from "./type.js";
 import { isGroupNode, someLeaf, walkLeaf } from "./walkLeaf.js";
 import { isPixelRadiusLeaf } from "#core/leafletAdapter.js";
 import { isObjectLike } from "#platform/object.js";
@@ -197,7 +198,12 @@ const probeLayerCarrier = (node: unknown): LayerCarrierProbe => {
   });
   return {
     ...probeTiers(hits),
-    migratable: unknown > 0 ? "mixed" : known > 0 ? "ok" : "empty",
+    migratable:
+      unknown > 0
+        ? MIGRATABLE_STATE.MIXED
+        : known > 0
+          ? MIGRATABLE_STATE.OK
+          : MIGRATABLE_STATE.EMPTY,
   };
 };
 
@@ -562,7 +568,8 @@ const detectCapabilities = (
   // an opacity write the carrier never delivers. The probe above answered
   // this and the two vector axes plus size in one visit.
   const paneCarrier =
-    Boolean(opts.hasCanvas) || (layer != null && carrier.migratable !== "mixed");
+    Boolean(opts.hasCanvas) ||
+    (layer != null && carrier.migratable !== MIGRATABLE_STATE.MIXED);
 
   // Visibility carrier: "native" for any surface backed by a real L.Layer
   // (map membership), "pane" for canvas-only surfaces (heatmap / color face),

@@ -491,8 +491,8 @@ describe("event declaration matrix", () => {
   });
 
   it("RED: a missing or duplicate matrix row is reported", () => {
-    const isMissing = EVENT_MATRIX.filter(row => row.member !== "LAYER_VIEW_CHANGED");
-    expect(matrixCoverageProblems(isMissing)).toContain(
+    const missing = EVENT_MATRIX.filter(row => row.member !== "LAYER_VIEW_CHANGED");
+    expect(matrixCoverageProblems(missing)).toContain(
       "LAYER_VIEW_CHANGED: matrix row missing",
     );
     const ghost = [...EVENT_MATRIX, { ...EVENT_MATRIX[0], member: "PROBE_EVENT" }];

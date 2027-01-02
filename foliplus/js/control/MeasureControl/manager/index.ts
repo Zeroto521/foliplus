@@ -39,7 +39,7 @@ import { isString } from "#platform/string.js";
 import { throttleRaf } from "#platform/throttle.js";
 import { createTimers } from "#platform/timer.js";
 import type { Logger, Timers } from "#platform/type.js";
-import { PANEL_CLASS } from "#ui/index.js";
+import { KEY, PANEL_CLASS } from "#ui/index.js";
 
 class MeasureManager {
   map: L.Map;
@@ -498,7 +498,7 @@ class MeasureManager {
     this.map.on("click", this.onMapClick);
 
     this.onKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape") return;
+      if (event.key !== KEY.ESCAPE) return;
       if (this.currentMode) {
         // A complete in-flight drawing commits on Escape; its finish path ends
         // the mode, so only fall through to clearActiveMode when nothing was

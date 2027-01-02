@@ -80,9 +80,9 @@ import { forgetDegradedHint } from "./style/valuePaint.js";
 import type { LayerUi } from "./surface.js";
 import {
   EVENTS,
-  LISTENER_PHASE,
   type EventBus,
   type EventPayloadMap,
+  LISTENER_PHASE,
   type SettledOperation,
   VIEW_CHANGE_HINT_KIND,
   ensureEvents,

@@ -8,7 +8,7 @@ import type { MeasureHost } from "./manager/type.js";
 import * as Util from "./util.js";
 import { bindMapEvents, unbindMapEvents } from "#core/leaflet/index.js";
 import { dom } from "#platform/dom.js";
-import { placeSurface } from "#ui/index.js";
+import { PLACEMENT_ALIGN, PLACEMENT_ORIGIN, placeSurface } from "#ui/index.js";
 
 /** Build the readout chip inside the map container, hidden until a mode starts. */
 const buildCoordReadout = (mgr: MeasureHost): HTMLElement => {
@@ -40,9 +40,9 @@ const showCoordReadout = (mgr: MeasureHost): void => {
       anchor: { left: x, right: x, top: y, bottom: y },
       bounds: { left: 0, top: 0, right: size.x, bottom: size.y },
       gap: CONST.READOUT.ANCHOR_GAP,
-      align: "center",
+      align: PLACEMENT_ALIGN.CENTER,
       prefer: "below",
-      origin: "center",
+      origin: PLACEMENT_ORIGIN.CENTER,
       sideAttribute: "side",
     });
     container.textContent = Util.coordText(mgr.map, event.latlng, mgr.log);

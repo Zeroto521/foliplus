@@ -65,8 +65,8 @@ const FILE_WHITELIST: readonly {
   // guard enforces; exempting them is self-referential.
   {
     file: "foliplus/js/ui/listbox/listCursor.ts",
-    line: 296,
-    lines: [296, 298, 303],
+    line: 305,
+    lines: [305, 307, 312],
     reason: "option-row keydown binding is paired with destroy() cleanup",
   },
   {
@@ -83,8 +83,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/core/overlay/overlayRegistry.ts",
-    line: 373,
-    lines: [373, 374, 378, 393, 394, 400, 471, 476],
+    line: 374,
+    lines: [374, 375, 379, 394, 395, 401, 472, 477],
     reason: "global dismiss/keydown dispatch is the overlay registry itself",
   },
   {
@@ -113,8 +113,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/ui/listbox/listbox.ts",
-    line: 345,
-    lines: [345, 364, 749, 750, 751, 780, 781, 782],
+    line: 368,
+    lines: [368, 387, 775, 776, 777, 806, 807, 808],
     reason: "row focus/click listeners are unbound with the listbox",
   },
   {
@@ -144,8 +144,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/HeatmapControl/render/lifecycle.ts",
-    line: 49,
-    lines: [49],
+    line: 54,
+    lines: [54],
     reason: "heatmap render lifecycle owns its map event subscription",
   },
   {
@@ -156,15 +156,15 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/ui/focus/index.ts",
-    line: 339,
-    lines: [339, 340],
+    line: 341,
+    lines: [341, 342],
     reason: "focus controller owns map moveend/zoomend teardown",
   },
   {
     file: "foliplus/js/control/LayerControl/ui/lifecycle.ts",
-    line: 391,
+    line: 392,
     lines: [
-      391, 392, 393, 394, 395, 396, 397, 398, 399, 402, 415, 416, 432, 718, 961, 966,
+      392, 393, 394, 395, 396, 397, 398, 399, 400, 403, 416, 417, 433, 719, 962, 967,
     ],
     reason: "container/map listeners are unbound through this lifecycle",
   },
@@ -182,8 +182,8 @@ const FILE_WHITELIST: readonly {
   },
   {
     file: "foliplus/js/control/LayerControl/ui/overlayPanel/menu.ts",
-    line: 159,
-    lines: [159, 160, 181, 182, 237, 244],
+    line: 163,
+    lines: [163, 164, 185, 186, 241, 248],
     reason: "menu owns window scroll/resize plus events.on subscriptions",
   },
   {

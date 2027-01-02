@@ -325,12 +325,15 @@ const testSources = (root: string): ReadonlyMap<string, string> => {
 describe("boolean naming", () => {
   const sources = productionSources(ROOT);
   const tests = testSources(ROOT);
+  // Parse the two trees once; every assertion below reads the same counts.
+  const sourceCounts = bareCounts(sources);
+  const testCounts = bareCounts(tests);
   it("scans the real naming-rule tree, not an empty walk", () => {
     expect(sources.size).toBeGreaterThan(100);
   });
 
   it("keeps every bare boolean name compliant or allowlisted", () => {
-    const counts = bareCounts(sources);
+    const counts = sourceCounts;
     const actual = [...counts].map(([key, count]) => `${key}:${count}`);
     const expected = Object.entries(ALLOWLIST).map(
       ([key, row]) => `${key}:${row.count}`,
@@ -346,7 +349,7 @@ describe("boolean naming", () => {
   });
 
   it("keeps every test bare boolean name compliant or allowlisted", () => {
-    const counts = bareCounts(tests);
+    const counts = testCounts;
     const actual = [...counts].map(([key, count]) => `${key}:${count}`).sort();
     const expected = Object.entries(TEST_ALLOWLIST)
       .map(([key, row]) => `${key}:${row.count}`)
@@ -359,7 +362,7 @@ describe("boolean naming", () => {
 
   it("keeps the test allowlist exact, non-empty and non-stale", () => {
     expect(Object.keys(TEST_ALLOWLIST).length).toBeGreaterThan(0);
-    const counts = bareCounts(tests);
+    const counts = testCounts;
     for (const [key, row] of Object.entries(TEST_ALLOWLIST)) {
       expect(
         counts.get(key),
@@ -372,12 +375,15 @@ describe("boolean naming", () => {
   it("RED: a new bare-adjective bool in a test file is reported", () => {
     const probe = scanSource("test/js/fake.test.ts", "let focused = false;");
     expect(probe.some(d => d.name === "focused")).toBe(true);
-    const injected = new Map(tests);
-    injected.set("test/js/fake.test.ts", "const active: boolean = true;");
-    const counts = bareCounts(injected);
+    // One injected file, merged onto the cached tree counts (no full rescan).
+    const injected = bareCounts(
+      new Map([["test/js/fake.test.ts", "const active: boolean = true;"]]),
+    );
+    const counts = new Map(testCounts);
+    for (const [key, count] of injected) counts.set(key, count);
     expect([...counts.keys()]).toContain("test/js/fake.test.ts:active");
     // Growth against the exact allowlist is a violation, not a silent pass.
-    const grown = new Map(bareCounts(tests));
+    const grown = new Map(testCounts);
     const first = [...grown.keys()][0];
     if (first) grown.set(first, (grown.get(first) ?? 0) + 1);
     const actual = [...grown].map(([k, c]) => `${k}:${c}`).sort();
@@ -389,7 +395,7 @@ describe("boolean naming", () => {
 
   it("keeps the allowlist exact, non-empty and non-stale", () => {
     expect(Object.keys(ALLOWLIST).length).toBeGreaterThan(0);
-    const counts = bareCounts(sources);
+    const counts = sourceCounts;
     for (const [key, row] of Object.entries(ALLOWLIST)) {
       expect(
         counts.get(key),

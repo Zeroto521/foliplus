@@ -91,7 +91,7 @@ interface PlacementOptions {
    * (default) right-aligns, "left" left-aligns, "center" centers. All are
    * clamped into the edge-inset frame.
    */
-  align?: "left" | "right" | "center";
+  align?: PlacementAlign;
   /**
    * Which side to try first. "below" (default) is the panel rule; "above" is
    * the slider bubble's: sit above whenever the above strip holds `minRoom`,
@@ -111,6 +111,26 @@ const SIDE = {
 } as const;
 
 type PlacementSide = (typeof SIDE)[keyof typeof SIDE];
+
+/** Horizontal alignment of the surface relative to the anchor. The table is
+ *  the only source of the strings: the union indexes it and every
+ *  construction / compare uses its members. */
+const PLACEMENT_ALIGN = {
+  LEFT: "left",
+  RIGHT: "right",
+  CENTER: "center",
+} as const;
+
+type PlacementAlign = (typeof PLACEMENT_ALIGN)[keyof typeof PLACEMENT_ALIGN];
+
+/** Which anchor edge the written inline left coordinate refers to. The table
+ *  is the only source of the strings. */
+const PLACEMENT_ORIGIN = {
+  LEFT: "left",
+  CENTER: "center",
+} as const;
+
+type PlacementOrigin = (typeof PLACEMENT_ORIGIN)[keyof typeof PLACEMENT_ORIGIN];
 
 interface Placement {
   top: number;
@@ -215,6 +235,7 @@ export type {
   Dropdown,
   DropdownSurface,
   PlacementBox,
+  PlacementOrigin,
   SurfaceSize,
   PlacementOptions,
   Placement,
@@ -226,4 +247,4 @@ export type {
   SliderOptions,
 };
 
-export { SIDE };
+export { PLACEMENT_ALIGN, PLACEMENT_ORIGIN, SIDE };

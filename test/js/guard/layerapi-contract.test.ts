@@ -171,14 +171,14 @@ const copyViolations = (file: string, src: string): string[] => {
 /** An implementation slot named `capabilities` must be the shared binding. */
 const slotViolations = (file: string, src: string): string[] => {
   const hits: string[] = [];
-  let isFound = 0;
+  let found = 0;
   const visit = (node: ts.Node): void => {
     const named =
       (ts.isPropertyAssignment(node) || ts.isPropertyDeclaration(node)) &&
       ts.isIdentifier(node.name) &&
       node.name.text === "capabilities";
     if (named && "initializer" in node && node.initializer) {
-      isFound += 1;
+      found += 1;
       const init = node.initializer;
       if (!(ts.isIdentifier(init) && init.text === VAR)) {
         hits.push(`${file}: capabilities is not the shared ${VAR} binding`);
@@ -187,7 +187,7 @@ const slotViolations = (file: string, src: string): string[] => {
     ts.forEachChild(node, visit);
   };
   visit(parse(file, src));
-  if (isFound === 0) {
+  if (found === 0) {
     hits.push(`${file}: no capabilities slot found (guard must not pass vacuously)`);
   }
   return hits;

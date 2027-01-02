@@ -19,6 +19,7 @@ import { clearRailCursor } from "./railAdapter.js";
 import { ROLE } from "#core/layer/index.js";
 import { HINT_DURATION, isInsideOverlay } from "#core/overlay/index.js";
 import { isNativeControl } from "#platform/inputOwnership.js";
+import { KEY } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 
 /**
@@ -102,7 +103,7 @@ const handleKeyDown = (ui: LayerUi, event: KeyboardEvent): void => {
   // Escape through to the editor), the focus spotlight (a map overlay, not a
   // DOM surface), and the row cursor. It runs before the cursor guard below:
   // the point of Escape is to drop the cursor.
-  if (event.key === "Escape") {
+  if (event.key === KEY.ESCAPE) {
     if (ui.overlayPanel.activeRenameId) {
       // finishRename() removes the input, which blurs it to `<body>`.
       // Restore the row focus the rename started from before dropping the

@@ -12,9 +12,9 @@ import { PANEL_CLASS } from "../className/panel.js";
 import { SCHEME_PICKER_CLASS } from "../className/schemePicker.js";
 import {
   ACTIVE_DESCENDANT,
-  createListbox,
   FOCUS_ON_OPEN,
   TRIGGER_KEYS,
+  createListbox,
 } from "../listbox/listbox.js";
 import { applyTriggerA11y } from "../listbox/optionRow.js";
 import { publishScrollbarLane } from "../listbox/scrollbarLane.js";

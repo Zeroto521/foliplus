@@ -3,14 +3,16 @@
 // value belongs to a vocabulary table.
 //
 // Rule (s4-strlit-1): a string literal in a comparison position whose value
-// appears two or more times in the production tree and is not present in any
-// `as const` vocabulary table is RED. One-off comparisons are out of scope
-// (D class in the adjudication: single-use branches and messages). Values that
-// are host-protocol strings (typeof results, DOM event/tag names, CSS
-// keywords, GeoJSON type names) or compile-time union tags are named in the
-// exact allowlist below with the reason they do not belong in a vocabulary
-// table; the allowlist is stale-checked, every row needs a reasoned decision,
-// and an injected repeated literal is RED.
+// appears two or more times in the production tree and is not owned by an
+// `as const` vocabulary table is RED. A value sitting in a table is owned only
+// when a comparison actually reads it through a table member (`TABLE.A`); a
+// coincidental `as const` string cannot cover raw literals. One-off comparisons
+// are out of scope (D class in the adjudication: single-use branches and
+// messages). Values that are host-protocol strings (typeof results, DOM
+// event/tag names, CSS keywords, GeoJSON type names) or grammar punctuation
+// are named in the exact allowlist below with the reason they do not belong in
+// a vocabulary table; the allowlist is stale-checked, every row needs a
+// reasoned decision, and an injected repeated literal is RED.
 import { sourceFile } from "./kit/ast.js";
 import { productionSources } from "./kit/sourceScan.js";
 import ts from "typescript";
@@ -25,22 +27,22 @@ const ALLOWLIST: readonly AllowlistEntry[] = [
   {
     value: "function",
     reason:
-      "typeof operand: the typeof result strings are JavaScript language values, not a foliplus vocabulary",
+      "typeof result string: the JavaScript language value returned by typeof, not a foliplus vocabulary",
   },
   {
     value: "undefined",
     reason:
-      "typeof operand: the typeof result string is a JavaScript language value, not a foliplus vocabulary",
+      "typeof result string: the JavaScript language value returned by typeof, not a foliplus vocabulary",
   },
   {
     value: "object",
     reason:
-      "typeof operand: the typeof result string is a JavaScript language value, not a foliplus vocabulary",
+      "typeof result string: the JavaScript language value returned by typeof, not a foliplus vocabulary",
   },
   {
     value: "click",
     reason:
-      "DOM event type name dispatched and listened for through the host DOM API, not a foliplus vocabulary",
+      "outside-press phase and overlay dismissOn tag (click vs mousedown): the host DOM event name they are derived from, not a foliplus vocabulary",
   },
   {
     value: "mousedown",
@@ -50,7 +52,7 @@ const ALLOWLIST: readonly AllowlistEntry[] = [
   {
     value: "input",
     reason:
-      "DOM event/tag name: the host input element tag and its input event/callback kind",
+      "DOM tag name: the host input element tag, also the slider input kind derived from it; a host element name, not a foliplus vocabulary",
   },
   {
     value: "textarea",
@@ -93,7 +95,42 @@ const ALLOWLIST: readonly AllowlistEntry[] = [
       "CSS font-weight keyword and glyph-content sentinel from font data: host font protocol values",
   },
   {
+    value: "fill",
+    reason:
+      "CSS/SVG property name compared on a computed-style property string: the host CSS property protocol, not a foliplus vocabulary",
+  },
+  {
+    value: "boolean",
+    reason:
+      "typeof result string: the JavaScript language value returned by typeof, not a foliplus vocabulary",
+  },
+  {
+    value: "number",
+    reason:
+      "typeof result string: the JavaScript language value returned by typeof, not a foliplus vocabulary",
+  },
+  {
+    value: "string",
+    reason:
+      "typeof result string: the JavaScript language value returned by typeof, not a foliplus vocabulary",
+  },
+  {
+    value: "",
+    reason:
+      "empty-string sentinel: the absence of a value, a general JavaScript convention rather than a vocabulary word",
+  },
+  {
     value: "MultiPoint",
+    reason:
+      "GeoJSON geometry type: the external GeoJSON specification value, not a foliplus vocabulary",
+  },
+  {
+    value: "Point",
+    reason:
+      "GeoJSON geometry type: the external GeoJSON specification value, not a foliplus vocabulary",
+  },
+  {
+    value: "Polygon",
     reason:
       "GeoJSON geometry type: the external GeoJSON specification value, not a foliplus vocabulary",
   },
@@ -107,56 +144,7 @@ const ALLOWLIST: readonly AllowlistEntry[] = [
     reason:
       "wildcard sentinel in DOM query selectors and keyboard-ownership key sets, a host wildcard convention",
   },
-  // ── compile-time union tags and internal sentinels ───────────────────────
-  {
-    value: "trigger",
-    reason:
-      "listbox activedescendant mode spec union tag (trigger | option); ARIA pattern configuration value",
-  },
-  {
-    value: "cycle",
-    reason:
-      "listbox triggerKeys mode spec union tag (cycle | activate); compile-time configuration tag",
-  },
-  {
-    value: "single",
-    reason:
-      "control multiplicity mode union tag (single | multi); compile-time registration tag",
-  },
-  {
-    value: "internal",
-    reason: "event listener phase union tag (internal | ...); compile-time tag",
-  },
-  {
-    value: "partitioned",
-    reason:
-      "layerRegistry partition state union tag (unknown | partitioned); compile-time state tag",
-  },
-  {
-    value: "checked",
-    reason:
-      "checkbox state union tag (checked | unchecked | mixed); compile-time state tag",
-  },
-  {
-    value: "last",
-    reason:
-      "listbox focusOnOpen spec union tag (first | last); compile-time configuration tag",
-  },
-  {
-    value: "roving",
-    reason:
-      "listbox cursor mode union tag (roving | ...); ARIA roving-tabindex mode tag",
-  },
-  {
-    value: "center",
-    reason:
-      "placement origin/align union tag (center | ...); compile-time placement tag",
-  },
-  {
-    value: "hollow",
-    reason:
-      "button dot kind union tag (hollow | solid) inside the dotClass/nodeClass helpers; compile-time tag",
-  },
+  // ── grammar punctuation ──────────────────────────────────────────────────
   {
     value: ".",
     reason:
@@ -185,45 +173,127 @@ const stringValueOf = (node: ts.Node | undefined): string | null => {
 const isAsConst = (node: ts.AsExpression, sf: ts.SourceFile): boolean =>
   node.type.getText(sf).trim() === "const";
 
-/** Every string value inside any `as const` object or array in production. */
-const collectVocabValues = (sources: ReadonlyMap<string, string>): Set<string> => {
-  const values = new Set<string>();
-  const collectStrings = (node: ts.Node | undefined): void => {
-    if (!node) return;
-    if (isStringLiteralNode(node)) {
-      values.add(node.text);
-      return;
-    }
-    if (ts.isObjectLiteralExpression(node)) {
-      for (const property of node.properties) {
-        if (ts.isPropertyAssignment(property)) collectStrings(property.initializer);
-      }
-      return;
-    }
-    if (ts.isArrayLiteralExpression(node)) {
-      for (const element of node.elements) collectStrings(element);
-      return;
-    }
-    if (ts.isParenthesizedExpression(node)) {
-      collectStrings(node.expression);
-      return;
-    }
-    if (ts.isAsExpression(node) || ts.isSatisfiesExpression(node)) {
-      collectStrings(node.expression);
-      return;
-    }
-  };
+/** The expression behind an `as const` (optionally wrapped in satisfies). */
+const asConstTarget = (
+  node: ts.Expression,
+  sf: ts.SourceFile,
+): ts.Expression | null => {
+  if (ts.isAsExpression(node) && isAsConst(node, sf)) return node.expression;
+  if (ts.isSatisfiesExpression(node)) return asConstTarget(node.expression, sf);
+  return null;
+};
+
+const memberNameOf = (name: ts.PropertyName): string | null =>
+  ts.isIdentifier(name) || ts.isStringLiteral(name) || ts.isNumericLiteral(name)
+    ? name.text
+    : null;
+
+/** `as const` tables in production: table name -> member name -> string value.
+ *  A member is only an owner when a comparison actually reads it through the
+ *  table (see `ownedVocabValues`); merely sitting in an `as const` object is
+ *  not enough. */
+const collectVocabTables = (
+  sources: ReadonlyMap<string, string>,
+): Map<string, Map<string, string>> => {
+  const tables = new Map<string, Map<string, string>>();
   for (const [file, source] of sources) {
     const sf = sourceFile(file, source);
     const visit = (node: ts.Node): void => {
-      if (ts.isAsExpression(node) && isAsConst(node, sf)) {
-        collectStrings(node.expression);
+      if (
+        ts.isVariableDeclaration(node) &&
+        ts.isIdentifier(node.name) &&
+        node.initializer
+      ) {
+        const target = asConstTarget(node.initializer, sf);
+        const members = new Map<string, string>();
+        if (target && ts.isObjectLiteralExpression(target)) {
+          for (const property of target.properties) {
+            if (ts.isPropertyAssignment(property)) {
+              const value = stringValueOf(property.initializer);
+              const name = memberNameOf(property.name);
+              if (value !== null && name !== null) members.set(name, value);
+            }
+          }
+        } else if (target && ts.isArrayLiteralExpression(target)) {
+          target.elements.forEach((element, index) => {
+            const value = stringValueOf(element);
+            if (value !== null) members.set(String(index), value);
+          });
+        }
+        if (members.size > 0) {
+          const existing = tables.get(node.name.text);
+          if (existing) for (const [name, value] of members) existing.set(name, value);
+          else tables.set(node.name.text, members);
+        }
       }
       ts.forEachChild(node, visit);
     };
     visit(sf);
   }
+  return tables;
+};
+
+/** Every string value inside any `as const` object or array in production. */
+const collectVocabValues = (sources: ReadonlyMap<string, string>): Set<string> => {
+  const values = new Set<string>();
+  for (const members of analyze(sources).tables.values()) {
+    for (const value of members.values()) values.add(value);
+  }
   return values;
+};
+
+/** The table member a comparison operand reads through, or null when the
+ *  operand is not a member access on a known `as const` table. */
+const memberValueOf = (
+  node: ts.Node | undefined,
+  tables: ReadonlyMap<string, ReadonlyMap<string, string>>,
+): string | null => {
+  if (!node) return null;
+  if (ts.isParenthesizedExpression(node)) return memberValueOf(node.expression, tables);
+  if (ts.isPropertyAccessExpression(node) && ts.isIdentifier(node.expression)) {
+    return tables.get(node.expression.text)?.get(node.name.text) ?? null;
+  }
+  if (ts.isElementAccessExpression(node) && ts.isIdentifier(node.expression)) {
+    const argument = node.argumentExpression;
+    if (isStringLiteralNode(argument)) {
+      return tables.get(node.expression.text)?.get(argument.text) ?? null;
+    }
+  }
+  return null;
+};
+
+/** Values that some comparison reads through an `as const` table member. */
+const ownedVocabValues = (
+  sources: ReadonlyMap<string, string>,
+  tables: ReadonlyMap<string, ReadonlyMap<string, string>> = collectVocabTables(
+    sources,
+  ),
+): Set<string> => {
+  const owned = new Set<string>();
+  const record = (node: ts.Node | undefined): void => {
+    const value = memberValueOf(node, tables);
+    if (value !== null) owned.add(value);
+  };
+  for (const [file, source] of sources) {
+    const sf = sourceFile(file, source);
+    const visit = (node: ts.Node): void => {
+      if (ts.isBinaryExpression(node)) {
+        const operator = node.operatorToken.kind;
+        if (
+          operator === ts.SyntaxKind.EqualsEqualsEqualsToken ||
+          operator === ts.SyntaxKind.ExclamationEqualsEqualsToken
+        ) {
+          record(node.left);
+          record(node.right);
+        }
+      } else if (ts.isCaseClause(node)) {
+        record(node.expression);
+      }
+      ts.forEachChild(node, visit);
+    };
+    visit(sf);
+  }
+  return owned;
 };
 
 type ComparisonHit = {
@@ -272,20 +342,50 @@ const comparisonHits = (sources: ReadonlyMap<string, string>): ComparisonHit[] =
   return hits;
 };
 
-/** Values with at least two comparison sites that no `as const` table owns. */
-const duplicatedUncovered = (
-  sources: ReadonlyMap<string, string>,
-): Map<string, ComparisonHit[]> => {
-  const vocab = collectVocabValues(sources);
+type Analysis = {
+  readonly hits: ComparisonHit[];
+  readonly tables: Map<string, Map<string, string>>;
+  readonly owned: Set<string>;
+  /** Values with at least two comparison sites that no `as const` table member
+   *  owns. A value sitting in a table is NOT covered until a comparison reads
+   *  it through the table: coincidental `as const` strings cannot own raw
+   *  literals. */
+  readonly duplicated: Map<string, ComparisonHit[]>;
+};
+
+const ANALYSES = new WeakMap<ReadonlyMap<string, string>, Analysis>();
+
+/** One analysis per sources map: tables, member ownership, comparison sites
+ *  and the uncovered duplicates, so the real-tree tests parse the tree once. */
+const analyze = (sources: ReadonlyMap<string, string>): Analysis => {
+  const cached = ANALYSES.get(sources);
+  if (cached) return cached;
+  const tables = collectVocabTables(sources);
+  const owned = ownedVocabValues(sources, tables);
+  const hits = comparisonHits(sources);
   const byValue = new Map<string, ComparisonHit[]>();
-  for (const hit of comparisonHits(sources)) {
-    if (vocab.has(hit.value)) continue;
+  for (const hit of hits) {
+    if (owned.has(hit.value)) continue;
     const list = byValue.get(hit.value) ?? [];
     list.push(hit);
     byValue.set(hit.value, list);
   }
-  return new Map([...byValue].filter(([, hits]) => hits.length >= 2));
+  const analysis: Analysis = {
+    hits,
+    tables,
+    owned,
+    duplicated: new Map([...byValue].filter(([, list]) => list.length >= 2)),
+  };
+  ANALYSES.set(sources, analysis);
+  return analysis;
 };
+
+/** Values with at least two comparison sites that no `as const` table member
+ *  owns. A value sitting in a table is NOT covered until a comparison reads it
+ *  through the table: coincidental `as const` strings cannot own raw literals. */
+const duplicatedUncovered = (
+  sources: ReadonlyMap<string, string>,
+): Map<string, ComparisonHit[]> => analyze(sources).duplicated;
 
 const uncoveredProblems = (
   sources: ReadonlyMap<string, string>,
@@ -339,23 +439,23 @@ describe("comparison string literal vocabulary", () => {
 
   it("scans the real production tree and finds comparison literals", () => {
     expect(sources.size).toBeGreaterThan(400);
-    const hits = comparisonHits(sources);
-    expect(hits.length).toBeGreaterThan(400);
+    const analysis = analyze(sources);
+    expect(analysis.hits.length).toBeGreaterThan(300);
     expect(collectVocabValues(sources).size).toBeGreaterThan(100);
-    expect(duplicatedUncovered(sources).size).toBeGreaterThan(20);
-  });
+    expect(analysis.duplicated.size).toBeGreaterThan(20);
+  }, 60_000);
 
   it("keeps no repeated comparison literal outside a vocabulary table or the allowlist", () => {
     expect(
       uncoveredProblems(sources),
       "a repeated string literal in ===/!==/case must belong to an as const vocabulary table or be named in the allowlist with a reason",
     ).toEqual([]);
-  });
+  }, 60_000);
 
   it("keeps the allowlist exact, non-empty, reasoned and non-stale", () => {
-    expect(ALLOWLIST.length).toBeGreaterThan(20);
+    expect(ALLOWLIST.length).toBeGreaterThanOrEqual(20);
     expect(allowlistProblems(sources)).toEqual([]);
-  });
+  }, 60_000);
 
   it("RED: a repeated uncovered literal compared with === is reported", () => {
     const problems = uncoveredProblems(
@@ -386,14 +486,34 @@ describe("comparison string literal vocabulary", () => {
     ).toEqual([]);
   });
 
-  it("GREEN: a repeated literal owned by an as const vocabulary table passes", () => {
+  it("GREEN: a repeated literal compared through an as const table member passes", () => {
     expect(
       uncoveredProblems(
         synthetic(
-          'const KIND = { A: "brand-new" } as const;\nconst check = (x: string): boolean => x === "brand-new" || x !== "brand-new";',
+          'const KIND = { A: "brand-new" } as const;\nconst check = (x: string): boolean => x === KIND.A || x !== KIND.A;',
         ),
       ),
     ).toEqual([]);
+  });
+
+  it("RED: a table value compared as a raw literal is not owned by the table", () => {
+    const problems = uncoveredProblems(
+      synthetic(
+        'const KIND = { A: "brand-new" } as const;\nconst check = (x: string): boolean => x === "brand-new" || x !== "brand-new";',
+      ),
+    );
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain('"brand-new"');
+  });
+
+  it("RED: a table member referenced outside a comparison does not own raw comparisons", () => {
+    const problems = uncoveredProblems(
+      synthetic(
+        'const KIND = { A: "brand-new" } as const;\nconst make = (): string => KIND.A;\nconst check = (x: string): boolean => x === "brand-new" || x !== "brand-new";',
+      ),
+    );
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain('"brand-new"');
   });
 
   it("RED: a stale or short-reasoned allowlist entry is reported", () => {

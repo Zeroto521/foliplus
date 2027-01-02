@@ -8,10 +8,21 @@ import { ROLE } from "#core/layer/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 
+/** Why a row's focus action is off. The table is the only source of the
+ *  strings: the union indexes it and every construction / compare uses its
+ *  members. */
+const FOCUS_DISABLED_REASON = {
+  HIDDEN: "hidden",
+  BASE: "base",
+  NO_BOUNDS: "no_bounds",
+  NO_MEMBERS: "no_members",
+} as const;
+
 /** Why a row's focus action is off. Carried as the menu item's title and as
  *  the hint text when a keyboard/double-click path tries to focus a row the
  *  surface cannot focus. `undefined` means focus is available. */
-type FocusDisabledReason = "hidden" | "base" | "no_bounds" | "no_members" | undefined;
+type FocusDisabledReason =
+  (typeof FOCUS_DISABLED_REASON)[keyof typeof FOCUS_DISABLED_REASON] | undefined;
 
 /** A reason focus is off — every value but "focus is available". */
 type FocusDisabled = Exclude<FocusDisabledReason, undefined>;
@@ -57,12 +68,14 @@ const focusDisabledText = (
  *  a bounds) are off for focus only. */
 const focusDisabledReason = (ui: LayerUi, item: HTMLElement): FocusDisabledReason => {
   const box = item.querySelector('input[type="checkbox"]') as HTMLInputElement | null;
-  if (box !== null && !box.checked && !box.indeterminate) return "hidden";
-  if (item.dataset.layerType === ROLE.BASE) return ROLE.BASE;
+  if (box !== null && !box.checked && !box.indeterminate) {
+    return FOCUS_DISABLED_REASON.HIDDEN;
+  }
+  if (item.dataset.layerType === ROLE.BASE) return FOCUS_DISABLED_REASON.BASE;
   const layerId = item.getAttribute(CONST.DATA.LAYER_ID) ?? "";
   const layerInfo = ui.c.layerRegistry.get(layerId);
   if (layerInfo && ui.c.surfaceFor(layerInfo).capabilities.hasBounds === false) {
-    return "no_bounds";
+    return FOCUS_DISABLED_REASON.NO_BOUNDS;
   }
   return undefined;
 };
@@ -78,4 +91,9 @@ const showFocusDisabledHint = (
   });
 };
 
-export { focusDisabledReason, focusDisabledText, showFocusDisabledHint };
+export {
+  FOCUS_DISABLED_REASON,
+  focusDisabledReason,
+  focusDisabledText,
+  showFocusDisabledHint,
+};

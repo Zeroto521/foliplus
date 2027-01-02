@@ -352,9 +352,9 @@ describe("main — CLI contract", () => {
   it("returns 1 under --strict only when the corpus has errors", () => {
     expect(main(["--strict"], {}, makeFixture())).toBe(0);
 
-    const hasBroken = makeFixture({ hasBroken: true });
-    expect(main(["--strict"], {}, hasBroken)).toBe(1);
-    expect(main([], {}, hasBroken)).toBe(0);
+    const broken = makeFixture({ hasBroken: true });
+    expect(main(["--strict"], {}, broken)).toBe(1);
+    expect(main([], {}, broken)).toBe(0);
   });
 
   it("runs as a script against this checkout", () => {

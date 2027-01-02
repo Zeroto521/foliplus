@@ -10,6 +10,11 @@ import { exportedPixelSize, resolveExportScale } from "./util.js";
 import { beginDragSession } from "#platform/dragSession.js";
 import { clamp } from "#platform/math.js";
 import { rafLoop } from "#platform/rafLoop.js";
+import { KEY } from "#ui/index.js";
+
+/** The drag type that moves the whole crop box (handle positions come from the
+ *  dataset and are not this sentinel). */
+const CROP_DRAG_MOVE = "move";
 
 /** Map an arrow-key name to a unit direction vector. Unknown keys → no-op. */
 const nudgeDirection = (key: string): { x: number; y: number } =>
@@ -200,7 +205,7 @@ const onPointerDown = (m: ExportHost, event: PointerEvent) => {
     target.classList.contains(CONST.CLASSES.EXPORT_CROP_CENTER) ||
     target.classList.contains(CONST.CLASSES.EXPORT_BOX)
   ) {
-    type = "move";
+    type = CROP_DRAG_MOVE;
   } else return;
 
   // Claim the press. This must come after the target check: the handler also
@@ -282,7 +287,7 @@ const onPointerMove = (m: ExportHost, event: PointerEvent) => {
   const mapRect = m.mapContainer.getBoundingClientRect();
   const cur = st.rect;
   const nextRect = Object.assign({}, cur);
-  if (type === "move") {
+  if (type === CROP_DRAG_MOVE) {
     nextRect.left = clamp(cur.left + dx, 0, mapRect.width - nextRect.width);
     nextRect.top = clamp(cur.top + dy, 0, mapRect.height - nextRect.height);
   } else if (type) {
@@ -314,7 +319,8 @@ const onPointerMove = (m: ExportHost, event: PointerEvent) => {
   st.rect = nextRect;
   m.updateBoxStyle(st.box, nextRect);
   // Only update the hint when the size changes (resize), not on pure move
-  if (type !== "move") m.showHintWithInfo(nextRect, m.translate("hint_unlocked"));
+  if (type !== CROP_DRAG_MOVE)
+    m.showHintWithInfo(nextRect, m.translate("hint_unlocked"));
 };
 
 /** The one restore path. Every ending arrives here through the drag session —
@@ -391,7 +397,7 @@ const onPointerCancel = (m: ExportHost, event: PointerEvent) => {
 };
 
 const onKeyDown = (m: ExportHost, event: KeyboardEvent) => {
-  if (event.key === "Escape") {
+  if (event.key === KEY.ESCAPE) {
     if (m.cropState?.isLocked) m.unlockCropBox();
     else m.removeCropBox();
   } else if (event.key === "Enter") {

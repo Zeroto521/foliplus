@@ -20,6 +20,16 @@ import { createLogger } from "#platform/log.js";
 
 const log = createLogger(() => CONFIG.name);
 
+/** Capability comparison for a style dimension. The table is the only source of
+ *  the strings: the union indexes it and every construction / compare uses its
+ *  members. */
+const DIM_TIER = {
+  NATIVE: "native",
+  NOT_NONE: "not-none",
+} as const;
+
+type DimTier = (typeof DIM_TIER)[keyof typeof DIM_TIER];
+
 /** One style dimension's structural facts, in one table entry.
  *
  *  `role` is the panel role the row renders in — the vocabulary names this
@@ -35,7 +45,7 @@ const log = createLogger(() => CONFIG.name);
 interface StyleDimSpec {
   key: string;
   role: "layer" | "label";
-  tier: "native" | "not-none";
+  tier: DimTier;
   capSlot: keyof LayerCapabilities;
   isDelegatedOwned: boolean;
 }
@@ -81,47 +91,47 @@ const PANEL_ROLE = { LAYER: "layer", LABEL: "label" } as const;
 const PANEL_FACT = {
   [DIM.ICON]: {
     role: PANEL_ROLE.LAYER,
-    tier: "native",
+    tier: DIM_TIER.NATIVE,
     isDelegatedOwned: true,
   },
   [DIM.ICON_COLOR]: {
     role: PANEL_ROLE.LAYER,
-    tier: "native",
+    tier: DIM_TIER.NATIVE,
     isDelegatedOwned: true,
   },
   [DIM.MARKER_COLOR]: {
     role: PANEL_ROLE.LAYER,
-    tier: "native",
+    tier: DIM_TIER.NATIVE,
     isDelegatedOwned: true,
   },
   [DIM.FILL]: {
     role: PANEL_ROLE.LAYER,
-    tier: "native",
+    tier: DIM_TIER.NATIVE,
     isDelegatedOwned: true,
   },
   [DIM.SIZE]: {
     role: PANEL_ROLE.LAYER,
-    tier: "native",
+    tier: DIM_TIER.NATIVE,
     isDelegatedOwned: true,
   },
   [DIM.BORDER]: {
     role: PANEL_ROLE.LAYER,
-    tier: "native",
+    tier: DIM_TIER.NATIVE,
     isDelegatedOwned: true,
   },
   [DIM.OPACITY]: {
     role: PANEL_ROLE.LAYER,
-    tier: "not-none",
+    tier: DIM_TIER.NOT_NONE,
     isDelegatedOwned: false,
   },
   [DIM.ZOOM_RANGE]: {
     role: PANEL_ROLE.LAYER,
-    tier: "not-none",
+    tier: DIM_TIER.NOT_NONE,
     isDelegatedOwned: false,
   },
   [DIM.LABEL]: {
     role: PANEL_ROLE.LABEL,
-    tier: "not-none",
+    tier: DIM_TIER.NOT_NONE,
     isDelegatedOwned: false,
   },
   isVisible: null,
@@ -154,8 +164,8 @@ type StyleDims = Record<StyleDimKey, boolean>;
  *  EMPTY_DIMS rather than this projection. */
 const dimEnabled = (spec: StyleDimSpec, caps: Partial<LayerCapabilities>): boolean => {
   const v = caps[spec.capSlot];
-  if (v === undefined) return spec.tier !== "native";
-  return spec.tier === "native" ? v === CAP_TIER.NATIVE : v !== CAP_TIER.NONE;
+  if (v === undefined) return spec.tier !== DIM_TIER.NATIVE;
+  return spec.tier === DIM_TIER.NATIVE ? v === CAP_TIER.NATIVE : v !== CAP_TIER.NONE;
 };
 
 /** Every dim false, derived from the table — the missing-layer short

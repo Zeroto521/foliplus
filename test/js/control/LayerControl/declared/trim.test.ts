@@ -88,7 +88,7 @@ const declarationsInScope = (
   scope: ts.Node,
   name: string,
 ): ts.VariableDeclaration[] => {
-  const isFound: ts.VariableDeclaration[] = [];
+  const found: ts.VariableDeclaration[] = [];
   const collect = (node: ts.Node): void => {
     if (node !== scope && (ts.isBlock(node) || ts.isFunctionLike(node))) return;
     if (
@@ -96,7 +96,7 @@ const declarationsInScope = (
       ts.isIdentifier(node.name) &&
       node.name.text === name
     ) {
-      isFound.push(node);
+      found.push(node);
       return;
     }
     node.forEachChild(collect);
@@ -104,7 +104,7 @@ const declarationsInScope = (
   if (ts.isBlock(scope) || ts.isSourceFile(scope)) {
     for (const statement of scope.statements) collect(statement);
   }
-  return isFound;
+  return found;
 };
 
 /**

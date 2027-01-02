@@ -170,7 +170,11 @@ export { forwardDispatch, layerQueryOf } from "./query/api.js";
 export { CLUSTER_CAPABILITIES } from "./runtime/capabilityProbe.js";
 export { deriveLayerKind } from "./runtime/capabilityQuery.js";
 export { defaultDoc, folderKeyOf, layerKeyOf } from "./model/default.js";
-export { markIntentPlacement, presentDeclared } from "./command/present.js";
+export {
+  PRESENT_BASE,
+  markIntentPlacement,
+  presentDeclared,
+} from "./command/present.js";
 export type { LayerDeclaration } from "./model/type.js";
 export { assignmentOf, PLACEMENT_SOURCE } from "./model/doc.js";
 export { mergeOrderDocs } from "./model/merge.js";
@@ -372,8 +376,8 @@ export type {
 } from "./query/type.js";
 export { createHiddenFilterQuery } from "./query/hidden.js";
 
-export { applyOrder } from "./command/apply.js";
-export type { ApplyPorts } from "./command/apply.js";
+export { PERSIST_MODE, applyOrder } from "./command/apply.js";
+export type { ApplyPorts, PersistMode } from "./command/apply.js";
 export { COMMAND_TYPES, dispatchCommand } from "./command/dispatch.js";
 export type { Command, CommandOutcome } from "./command/dispatch.js";
 export { ViewChangeChannel } from "./runtime/viewChange.js";
