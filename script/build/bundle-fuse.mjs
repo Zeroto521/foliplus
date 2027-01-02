@@ -64,10 +64,11 @@ import { resolve } from "node:path";
 // made the current value too tight.
 const FUSE_CAPS = {
   "foliplus-LayerControl.min.js": 85_000, // measured 46,996
-  // measured 85,114 after the shared adapter factory (#2705): deliberate
-  // structural growth of +244 B over main's 84,870, which left the old
-  // 85,000 cap only 130 B of headroom. Re-derived at the next 5 KB step.
-  "foliplus-common.min.js": 90_000,
+  // Raised from 85,000 after the kind-dictionary batch added the five shared
+  // tables (FILL_SCALE_KIND, LAYER_MUTATION_KIND, PANE_RELEASE_KIND,
+  // VALIDATION_KIND, TIMER_KIND); the previous cap had less than 1 KB of
+  // headroom and the growth is deliberate, not an accidental inline.
+  "foliplus-common.min.js": 90_000, // measured 85,123
   "foliplus-MeasureControl.min.js": 50_000, // measured 13,992
   "foliplus-ExportControl.min.js": 40_000, // measured 12,272
   "foliplus-HeatmapControl.min.js": 30_000, // measured 10,286

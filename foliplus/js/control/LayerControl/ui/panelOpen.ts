@@ -4,7 +4,10 @@
 // the runtime projection of this intent, not a second source to read back at
 // write time. Mounting reads the intent once; the toggle callbacks (which fire
 // only on an actual state change) write it back through the shared debounce.
-import { writeUiPreference } from "../domain/uiPreferenceWrite.js";
+import {
+  UI_PREFERENCE_WRITE_KIND,
+  writeUiPreference,
+} from "../domain/uiPreferenceWrite.js";
 import type { ControlStatePersistence } from "../persistence/controlState.js";
 
 /** The `createPanelControl` knobs that bind the panel's open state to the
@@ -30,7 +33,10 @@ const savePanelOpen = (
   controlState: ControlStatePersistence,
   isOpen: boolean,
 ): void => {
-  writeUiPreference(controlState, { kind: "isPanelOpen", value: isOpen });
+  writeUiPreference(controlState, {
+    kind: UI_PREFERENCE_WRITE_KIND.IS_PANEL_OPEN,
+    value: isOpen,
+  });
 };
 
 /** The panel's persistence binding: one call site for the restore read and the

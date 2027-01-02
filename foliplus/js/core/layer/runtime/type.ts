@@ -604,15 +604,24 @@ interface LayerDocFilterAdapter extends FilterStoreAdapter {
  *  on. Without folders, placement is the registry index and the kinds are
  *  insert / content-replace; a retirement announces through the settled
  *  operation instead, so no remove kind exists yet. */
+/** The two registration outcomes. The table is the only source of the
+ *  strings: the union indexes it and every construction / compare below uses
+ *  its members. */
+const LAYER_MUTATION_KIND = {
+  INSERT: "insert",
+  REPLACE_CONTENT: "replace-content",
+} as const;
+
 type LayerMutation =
-  | { kind: "insert"; entry: LayerRecord; index: number }
+  | { kind: typeof LAYER_MUTATION_KIND.INSERT; entry: LayerRecord; index: number }
   | {
-      kind: "replace-content";
+      kind: typeof LAYER_MUTATION_KIND.REPLACE_CONTENT;
       previous: LayerRecord;
       entry: LayerRecord;
       index: number;
     };
 
+export { LAYER_MUTATION_KIND };
 export type {
   CapTier,
   LayerCapabilities,

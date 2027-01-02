@@ -106,17 +106,10 @@ const publicCommandProblems = (
 
 /** Non-command `kind` domains that legitimately spell a public command word:
  *  panel/surface discriminants, never a LayerCommand. Exact file + matched
- *  text; an entry that stops matching is stale. */
-const SURFACE_KIND_ALLOWED: Record<string, string> = {
-  'control/LayerControl/ui/listPanel/railAdapter.ts|kind === "filter"':
-    "overlay panel surface discriminant, not a LayerCommand",
-  'control/LayerControl/ui/overlayPanel/filter.ts|kind: "filter"':
-    "overlay panel surface tag passed to openSurface, not a LayerCommand",
-  'control/LayerControl/ui/overlayPanel/index.ts|kind === "filter"':
-    "open surface discriminant, not a LayerCommand",
-  'control/LayerControl/ui/overlayPanel/openSurface.ts|kind: "filter"':
-    "open surface union member, not a LayerCommand",
-};
+ *  text; an entry that stops matching is stale. Empty since SURFACE_KIND owns
+ *  the open-surface words, so no production surface spells `kind: "filter"`
+ *  as a bare literal anymore. */
+const SURFACE_KIND_ALLOWED: Record<string, string> = {};
 
 /** One command kind spelled as a raw literal anywhere in production: object
  *  construction, discriminant comparison or switch case. Every string form

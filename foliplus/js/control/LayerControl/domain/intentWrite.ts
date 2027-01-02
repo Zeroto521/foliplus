@@ -15,33 +15,64 @@ import type {
   LoadSource,
 } from "#core/layer/index.js";
 
+/** The nine write discriminants. The table is the only source of these strings:
+ *  the union's `kind` members index it and the dispatch below switches on its
+ *  members, so callers cannot carry a second literal copy of a kind. */
+const INTENT_WRITE_KIND = {
+  SET_VALUE: "setValue",
+  SET: "set",
+  SET_RAW: "setRaw",
+  CLEAR: "clear",
+  CLEAR_VALUE: "clearValue",
+  DROP: "drop",
+  MARK: "mark",
+  UNMARK: "unmark",
+  HYDRATE: "hydrate",
+} as const;
+
 /** One write to the intent store. Values are narrowed by the typed helpers at
  *  the call sites; the union keeps the write surface closed. */
 type IntentWrite =
   | {
-      readonly kind: "setValue";
+      readonly kind: typeof INTENT_WRITE_KIND.SET_VALUE;
       readonly id: string;
       readonly key: IntentKey;
       readonly value: unknown;
     }
   | {
-      readonly kind: "set";
+      readonly kind: typeof INTENT_WRITE_KIND.SET;
       readonly id: string;
       readonly key: IntentKey;
       readonly value: unknown;
     }
   | {
-      readonly kind: "setRaw";
+      readonly kind: typeof INTENT_WRITE_KIND.SET_RAW;
       readonly id: string;
       readonly key: IntentKey;
       readonly value: unknown;
     }
-  | { readonly kind: "clear"; readonly id: string; readonly key: IntentKey }
-  | { readonly kind: "clearValue"; readonly id: string; readonly key: IntentKey }
-  | { readonly kind: "drop"; readonly id: string }
-  | { readonly kind: "mark"; readonly id: string; readonly override: LayerOverride }
-  | { readonly kind: "unmark"; readonly id: string; readonly override: LayerOverride }
-  | { readonly kind: "hydrate"; readonly source: LoadSource };
+  | {
+      readonly kind: typeof INTENT_WRITE_KIND.CLEAR;
+      readonly id: string;
+      readonly key: IntentKey;
+    }
+  | {
+      readonly kind: typeof INTENT_WRITE_KIND.CLEAR_VALUE;
+      readonly id: string;
+      readonly key: IntentKey;
+    }
+  | { readonly kind: typeof INTENT_WRITE_KIND.DROP; readonly id: string }
+  | {
+      readonly kind: typeof INTENT_WRITE_KIND.MARK;
+      readonly id: string;
+      readonly override: LayerOverride;
+    }
+  | {
+      readonly kind: typeof INTENT_WRITE_KIND.UNMARK;
+      readonly id: string;
+      readonly override: LayerOverride;
+    }
+  | { readonly kind: typeof INTENT_WRITE_KIND.HYDRATE; readonly source: LoadSource };
 
 /** The one intent write entry. Returns the mutator's own result so callers keep
  *  their shape (drop/mark answer boolean, the rest void).
@@ -55,33 +86,33 @@ const writeIntent = (
   write: IntentWrite,
 ): boolean | void => {
   switch (write.kind) {
-    case "setValue":
+    case INTENT_WRITE_KIND.SET_VALUE:
       return intentStore.setValue(
         write.id,
         write.key,
         write.value as NonNullable<LayerIntent[typeof write.key]>,
       );
-    case "set":
+    case INTENT_WRITE_KIND.SET:
       return intentStore.set(
         write.id,
         write.key,
         write.value as NonNullable<LayerIntent[typeof write.key]>,
       );
-    case "setRaw":
+    case INTENT_WRITE_KIND.SET_RAW:
       return intentStore.setRaw(write.id, write.key, write.value);
-    case "clear":
+    case INTENT_WRITE_KIND.CLEAR:
       return intentStore.clear(write.id, write.key);
-    case "clearValue":
+    case INTENT_WRITE_KIND.CLEAR_VALUE:
       return intentStore.clearValue(write.id, write.key);
-    case "drop":
+    case INTENT_WRITE_KIND.DROP:
       return intentStore.deleteRow(write.id);
-    case "mark":
+    case INTENT_WRITE_KIND.MARK:
       return intentStore.mark(write.id, write.override);
-    case "unmark":
+    case INTENT_WRITE_KIND.UNMARK:
       return intentStore.unmark(write.id, write.override);
-    case "hydrate":
+    case INTENT_WRITE_KIND.HYDRATE:
       return intentStore.loadFromPersisted(write.source);
   }
 };
 
-export { writeIntent };
+export { INTENT_WRITE_KIND, writeIntent };

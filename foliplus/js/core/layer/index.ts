@@ -334,6 +334,8 @@ export type {
   LayerCarrierProbe,
   RegisterLayerOptions,
 } from "./runtime/type.js";
+export { LAYER_MUTATION_KIND } from "./runtime/type.js";
+export { FILL_SCALE_KIND } from "./model/type.js";
 export type { LayerMutation } from "./runtime/type.js";
 export type {
   CanvasHandle,

@@ -14,7 +14,7 @@
 import * as CONST from "../const.js";
 import { LAYER_PANE_CLASS } from "../const.js";
 import type { PaneSpec } from "../model/type.js";
-import { PaneLedger } from "./paneLedger.js";
+import { PANE_RELEASE_KIND, PaneLedger } from "./paneLedger.js";
 import type { PinnableNode } from "./type.js";
 import { isGroupNode, walkLeaf, walkTree } from "./walkLeaf.js";
 import { zFor } from "./z.js";
@@ -381,7 +381,7 @@ class PaneManager {
     // The ledger answers all three cases (released / not-owner / absent), so
     // the DOM decision rides on the same proof the lease check made: only an
     // element this tree created for this owner is deleted.
-    if (released.status !== "released") return;
+    if (released.kind !== PANE_RELEASE_KIND.RELEASED) return;
     if (removeDom && released.isCreated) this.destroyOwnPane(paneName);
   }
 
