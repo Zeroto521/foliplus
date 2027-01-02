@@ -449,7 +449,7 @@ describe("LayerUi style panel", () => {
     // produce the dismissal this test asserts — only trigger ownership can.
     expect(panelOf(item)).toBe(panel);
     expect(panel.contains(foreign)).toBe(false);
-    const release = registerPortalRoot(foreign, foreignTrigger);
+    const dispose = registerPortalRoot(foreign, foreignTrigger);
 
     try {
       foreignRow.dispatchEvent(
@@ -458,7 +458,7 @@ describe("LayerUi style panel", () => {
 
       expect(panelOf(item)).toBeUndefined();
     } finally {
-      release();
+      dispose();
       foreign.remove();
       foreignTrigger.remove();
     }
@@ -481,7 +481,7 @@ describe("LayerUi style panel", () => {
     foreignRow.className = "foliplus-scheme-picker-item";
     foreign.appendChild(foreignRow);
     document.body.appendChild(foreign);
-    const release = registerPortalRoot(foreign, foreignTrigger);
+    const dispose = registerPortalRoot(foreign, foreignTrigger);
 
     try {
       // jsdom does not populate event.target on dispatch, so pin it directly.
@@ -491,7 +491,7 @@ describe("LayerUi style panel", () => {
 
       expect(panelOf(item)).toBeUndefined();
     } finally {
-      release();
+      dispose();
       foreign.remove();
       foreignTrigger.remove();
     }

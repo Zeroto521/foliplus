@@ -200,13 +200,13 @@ describe("LayerUi focus", () => {
       // teardown scope through this handle: the second release must be a
       // no-op so dismissFocus and the scope step cannot double-detach.
       ui.focusLayer("overlay1");
-      const cleanup = ui.focusController.autoCancelCleanup;
-      expect(typeof cleanup).toBe("function");
+      const dispose = ui.focusController.autoCancelCleanup;
+      expect(typeof dispose).toBe("function");
       const offCalls = (): Array<[string, unknown?]> => vi.mocked(map.off).mock.calls;
       const before = offCalls().length;
 
-      cleanup!();
-      cleanup!();
+      dispose!();
+      dispose!();
 
       expect(
         offCalls()
@@ -215,7 +215,7 @@ describe("LayerUi focus", () => {
       ).toEqual(["moveend", "zoomend"]);
       // The handle stays valid but released: a later owner calling it again
       // must not double-detach.
-      expect(ui.focusController.autoCancelCleanup).toBe(cleanup);
+      expect(ui.focusController.autoCancelCleanup).toBe(dispose);
       expect(offCalls().length).toBe(before + 2);
     });
 

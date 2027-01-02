@@ -449,12 +449,12 @@ class TestFilterBrowser(LayerControlBrowserBase):
 
             header = page.evaluate(_js("LayerControl/read_folder_header"))
             assert header and header.get("exists") is True, header
-            cleanup = header.get("cleanup")
-            assert cleanup, header
+            clean_empty = header.get("cleanEmptyFolders")
+            assert clean_empty, header
             # The entry is enabled exactly when the section holds an empty
             # folder — that is the state this test seeded.
-            assert cleanup.get("disabled") is False, header
-            assert cleanup.get("ariaLabel"), header
+            assert clean_empty.get("disabled") is False, header
+            assert clean_empty.get("ariaLabel"), header
 
             counted = page.evaluate(_js("LayerControl/count_panel_rows"))
             assert counted and counted.get("headerCount", 0) >= 1, counted

@@ -1,5 +1,5 @@
 import {
-  cleanup,
+  dispose,
   drainCleanup,
   makePicker,
   rows,
@@ -74,13 +74,13 @@ describe("listbox engine: portalled popup geometry (marginTop zeroed)", () => {
       place,
       onRowActivate: () => {},
     });
-    cleanup.push(() => listbox.destroy());
+    dispose.push(() => listbox.destroy());
     return { trigger, cell: outer, listbox };
   };
 
   it("zeroes margin-top on a down-portalled popup (fixed mount uses offset, not the in-flow gap)", () => {
     const restore = setViewport(400);
-    cleanup.push(restore);
+    dispose.push(restore);
     const { trigger, listbox } = makeGeom();
     // Pin the list before open: the engine measures its height inside open().
     const list = listbox.getList() as HTMLElement;
@@ -98,7 +98,7 @@ describe("listbox engine: portalled popup geometry (marginTop zeroed)", () => {
 
   it("zeroes margin-top on an up-flipped popup and adds the up class", () => {
     const restore = setViewport(400);
-    cleanup.push(restore);
+    dispose.push(restore);
     const { trigger, listbox } = makeGeom();
     // Pin the list before open: the engine measures its height inside open().
     const list = listbox.getList() as HTMLElement;
@@ -115,7 +115,7 @@ describe("listbox engine: portalled popup geometry (marginTop zeroed)", () => {
 
   it("caps maxHeight to the frame's room below (edgeGap and gap paid once)", () => {
     const restore = setViewport(300);
-    cleanup.push(restore);
+    dispose.push(restore);
     const { trigger, listbox } = makeGeom();
     const list = listbox.getList() as HTMLElement;
     pinRect(list, 134, 200);
@@ -132,7 +132,7 @@ describe("listbox engine: portalled popup geometry (marginTop zeroed)", () => {
 
   it("flips by a two-row minimum in auto mode and by the whole box in fixed mode", () => {
     const restore = setViewport(300);
-    cleanup.push(restore);
+    dispose.push(restore);
     // 58px below and 188px above: two rows (48px) fit below, the whole 100px
     // box does not. minRoom is the ONLY difference between the shapes, so a
     // dropped/ignored minRoom wiring makes these two verdicts agree and this
@@ -163,7 +163,7 @@ describe("listbox engine: portalled popup geometry (marginTop zeroed)", () => {
 
   it("uses max-content width in auto mode and the trigger width in fixed mode", () => {
     const restore = setViewport(600);
-    cleanup.push(restore);
+    dispose.push(restore);
     // The owning cell is 600px wide, so the auto popup may grow to its 400px
     // content; the fixed popup is the trigger width (widthMode "container").
     const auto = makeGeom();
@@ -187,7 +187,7 @@ describe("listbox engine: portalled popup geometry (marginTop zeroed)", () => {
 
   it("positions a right-edge auto popup against the width it renders", () => {
     const restore = setViewport(720, 1280);
-    cleanup.push(restore);
+    dispose.push(restore);
     // Trigger 1100..1200 in a 1280 viewport, 400px of content but only 180px
     // of owning cell. The popup is 180px wide and must stay attached to its
     // trigger (the 8px frame clamp puts it at 1092), not be positioned as if
@@ -263,7 +263,7 @@ describe("listbox engine: followTrigger re-pins on a trigger resize", () => {
         onPosition,
         onRowActivate: () => {},
       });
-      cleanup.push(() => listbox.destroy());
+      dispose.push(() => listbox.destroy());
       listbox.open();
       expect(observed).not.toBeNull();
       // open() (portal mode) already ran positionList → onPosition once.

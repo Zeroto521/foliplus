@@ -1,5 +1,5 @@
 import {
-  cleanup,
+  dispose,
   drainCleanup,
   makePicker,
   mockOverlay,
@@ -26,7 +26,7 @@ describe("dropdown adapter via engine (partial-branch coverage)", () => {
       overlay: mockOverlay().overlay,
       nativeSelect: select,
     });
-    cleanup.push(() => dropdown.destroy());
+    dispose.push(() => dropdown.destroy());
     dropdown.open();
     const row = dropdown.getList()?.querySelector(".foliplus-dropdown-option");
     expect(row?.getAttribute("title")).toBe("Alpha tooltip");
@@ -43,7 +43,7 @@ describe("dropdown adapter via engine (partial-branch coverage)", () => {
       overlay: mockOverlay().overlay,
       nativeSelect: select,
     });
-    cleanup.push(() => dropdown.destroy());
+    dispose.push(() => dropdown.destroy());
     expect(dropdown.element.querySelector("select")).not.toBeNull();
   });
 
@@ -55,7 +55,7 @@ describe("dropdown adapter via engine (partial-branch coverage)", () => {
         { value: "b", label: "Beta" },
       ],
     });
-    cleanup.push(() => dropdown.destroy());
+    dispose.push(() => dropdown.destroy());
     expect(() => dropdown.setValue("b")).not.toThrow();
     expect(dropdown.getValue()).toBe("b");
   });
@@ -82,7 +82,7 @@ describe("dropdown adapter via engine (partial-branch coverage)", () => {
       nativeSelect: select,
       onChange,
     });
-    cleanup.push(() => dropdown.destroy());
+    dispose.push(() => dropdown.destroy());
     dropdown.open();
     const rows = Array.from(
       dropdown.getList()?.querySelectorAll<HTMLElement>(".foliplus-dropdown-option") ??
@@ -374,7 +374,7 @@ describe("listbox engine: inline mount returns the list to its host", () => {
       dismiss: stubOverlay(),
       onRowActivate: () => {},
     });
-    cleanup.push(() => listbox.destroy());
+    dispose.push(() => listbox.destroy());
     return { trigger, cell, host, listbox };
   };
 
@@ -434,7 +434,7 @@ describe("caller-supplied list id", () => {
       dismiss: stubOverlay(),
       onRowActivate: () => {},
     });
-    cleanup.push(() => listbox.destroy());
+    dispose.push(() => listbox.destroy());
     expect(listbox.getList()?.id).toBe("consumer-list");
     expect(trigger.getAttribute("aria-controls")).toBe("consumer-list");
     expect(trigger.getAttribute("aria-owns")).toBe("consumer-list");

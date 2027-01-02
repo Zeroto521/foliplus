@@ -19,7 +19,7 @@ function makeCtrl(): any {
   const clearBtn = document.createElement("button");
   const inp = document.createElement("input");
   const handlers: Record<string, unknown> = {};
-  const cleanup: Array<() => void> = [];
+  const dispose: Array<() => void> = [];
   const ac = new AbortController();
   const originalAdd = inp.addEventListener.bind(inp);
   inp.addEventListener = vi.fn((event, fn, options) => {
@@ -36,7 +36,7 @@ function makeCtrl(): any {
     inp,
     _handlers: handlers,
     _ac: ac,
-    modeCleanup: cleanup,
+    modeCleanup: dispose,
     mode: "coord",
     marker: null,
     delIcon: null,
@@ -63,7 +63,7 @@ function makeCtrl(): any {
     },
     effect(setup: () => unknown) {
       const r = setup();
-      if (typeof r === "function") cleanup.push(r as () => void);
+      if (typeof r === "function") dispose.push(r as () => void);
     },
   };
 }
@@ -937,10 +937,10 @@ describe("bindEvents", () => {
 
   it("returns cleanup function that disconnects observer", () => {
     const ctrl = makeCtrl();
-    const cleanup = bindEvents(ctrl) as () => void;
-    expect(typeof cleanup).toBe("function");
-    cleanup();
-    expect(typeof cleanup).toBe("function");
+    const dispose = bindEvents(ctrl) as () => void;
+    expect(typeof dispose).toBe("function");
+    dispose();
+    expect(typeof dispose).toBe("function");
   });
 });
 

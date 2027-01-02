@@ -7,13 +7,13 @@ import { onGestureRetire } from "#platform/gesture.js";
 const releases: Array<() => void> = [];
 
 const register = (retire: (event: Event) => void): (() => void) => {
-  const release = onGestureRetire(retire);
-  releases.push(release);
-  return release;
+  const dispose = onGestureRetire(retire);
+  releases.push(dispose);
+  return dispose;
 };
 
 afterEach(() => {
-  for (const release of releases.splice(0)) release();
+  for (const dispose of releases.splice(0)) dispose();
   vi.restoreAllMocks();
   const state = Object.getOwnPropertyDescriptor(Document.prototype, "visibilityState");
   if (state) Object.defineProperty(document, "visibilityState", state);
@@ -32,19 +32,19 @@ describe("gesture primitive", () => {
 
   it("releases a consumer's listener when it unregisters", () => {
     const retire = vi.fn();
-    const release = onGestureRetire(retire);
+    const dispose = onGestureRetire(retire);
     window.dispatchEvent(new Event("blur"));
     expect(retire).toHaveBeenCalledTimes(1);
-    release();
+    dispose();
     window.dispatchEvent(new Event("blur"));
     // Unregistered consumers are not called again.
     expect(retire).toHaveBeenCalledTimes(1);
   });
 
   it("unregistering the same consumer twice is harmless", () => {
-    const release = onGestureRetire(() => {});
-    release();
-    expect(() => release()).not.toThrow();
+    const dispose = onGestureRetire(() => {});
+    dispose();
+    expect(() => dispose()).not.toThrow();
   });
 
   it("only fires on the transition to hidden, not on becoming visible", () => {

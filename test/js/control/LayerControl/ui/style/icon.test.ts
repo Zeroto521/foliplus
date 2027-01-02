@@ -498,7 +498,7 @@ describe("ICON_DIMENSION.row", () => {
     const host = document.createElement("div");
     host.appendChild(row);
     document.body.appendChild(host);
-    const cleanup = ensureInteraction(ui.c.map).register("Guard", [
+    const dispose = ensureInteraction(ui.c.map).register("Guard", [
       { key: "ArrowRight", container: host, handler: toggle as (e: Event) => void },
       { key: " ", container: host, handler: toggle as (e: Event) => void },
       { key: "Enter", container: host, handler: toggle as (e: Event) => void },
@@ -546,7 +546,7 @@ describe("ICON_DIMENSION.row", () => {
     trigger.dispatchEvent(after);
     expect(toggle).toHaveBeenCalledTimes(1);
 
-    cleanup();
+    dispose();
   });
 
   it("Space/Enter on a grid cell commits and closes without toggling the layer", () => {
@@ -559,7 +559,7 @@ describe("ICON_DIMENSION.row", () => {
     const host = document.createElement("div");
     host.appendChild(row);
     document.body.appendChild(host);
-    const cleanup = ensureInteraction(ui.c.map).register("Guard", [
+    const dispose = ensureInteraction(ui.c.map).register("Guard", [
       { key: " ", container: host, handler: toggle as (e: Event) => void },
       { key: "Enter", container: host, handler: toggle as (e: Event) => void },
     ]);
@@ -581,7 +581,7 @@ describe("ICON_DIMENSION.row", () => {
     });
     expect(toggle).not.toHaveBeenCalled();
 
-    cleanup();
+    dispose();
   });
 
   it("clamps keyboard navigation at the grid edges", () => {

@@ -10,16 +10,16 @@ const data = [
   { id: "a", name: "A", role: ROLE.OVERLAY },
   { id: "b", name: "B", role: ROLE.OVERLAY },
 ];
-let cleanup: (() => void) | undefined;
+let dispose: (() => void) | undefined;
 afterEach(() => {
-  cleanup?.();
-  cleanup = undefined;
+  dispose?.();
+  dispose = undefined;
   document.body.innerHTML = "";
 });
 
 const fixture = () => {
   const f = initFixture({ data });
-  cleanup = () => f.manager.debouncedEnforce?.cancel?.();
+  dispose = () => f.manager.debouncedEnforce?.cancel?.();
   return f;
 };
 

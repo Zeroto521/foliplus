@@ -999,7 +999,7 @@ describe("LayerUi keyboard", () => {
       const row = document.createElement("li");
       list.appendChild(row);
       document.body.appendChild(list);
-      const release = registerPortalRoot(list, trigger);
+      const dispose = registerPortalRoot(list, trigger);
 
       try {
         row.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
@@ -1009,7 +1009,7 @@ describe("LayerUi keyboard", () => {
         expect(ui.overlayPanel.stylePanelLayerId).toBe("overlay1");
         expect(ui.overlayPanel.stylePanelEl).toBe(panel);
       } finally {
-        release();
+        dispose();
         list.remove();
         decoy.remove();
       }

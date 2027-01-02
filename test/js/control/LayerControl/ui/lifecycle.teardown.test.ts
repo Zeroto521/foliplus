@@ -201,12 +201,12 @@ describe("LayerUi teardown — the ordered scope", () => {
     // collects their release so a throw elsewhere in the teardown cannot
     // strand them. The handle is idempotent, so dismiss-focus having run
     // first does not make this a double-detach.
-    const release = vi.fn();
-    ui.focusController.autoCancelCleanup = release;
+    const dispose = vi.fn();
+    ui.focusController.autoCancelCleanup = dispose;
 
     ui.unbindEvents();
 
-    expect(release).toHaveBeenCalledTimes(1);
+    expect(dispose).toHaveBeenCalledTimes(1);
   });
 
   it("disposes the panel's timer owner as a teardown step", () => {
