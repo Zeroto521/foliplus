@@ -368,11 +368,11 @@ describe("persistence queue", () => {
   it("routes a throwing codec into the write-failure retry path", () => {
     vi.useFakeTimers();
     const storage = flakyStorage();
-    let refusing = true;
+    let isRefusing = true;
     const codec = {
       parse: (raw: unknown): number => raw as number,
       serialize: (value: number): unknown => {
-        if (refusing) throw new Error("codec boom");
+        if (isRefusing) throw new Error("codec boom");
         return value;
       },
     };
@@ -389,7 +389,7 @@ describe("persistence queue", () => {
     expect(storage.counts.writes).toBe(0);
     expect(handle.stats().retries).toBe(1);
     expect(handle.read()!.value).toBe(1);
-    refusing = false;
+    isRefusing = false;
     vi.advanceTimersByTime(10);
     expect(storage.store.get("probe")).toEqual({ version: 1, value: 1 });
   });

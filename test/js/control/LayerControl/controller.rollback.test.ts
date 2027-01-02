@@ -165,10 +165,10 @@ describe("LayerController", () => {
       data: [{ id: "base1", name: "OSM", role: "base" }],
     });
     const canvas = manager.createCanvas({ id: "heat", name: "Heat" });
-    let swapped = false;
+    let isSwapped = false;
     ui.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, payload => {
-      if (payload.id !== "heat" || swapped) return;
-      swapped = true;
+      if (payload.id !== "heat" || isSwapped) return;
+      isSwapped = true;
       manager.unregisterLayer("heat");
       manager.registerLayer({ id: "heat", name: "Replacement" });
       throw new Error("notify boom");
@@ -189,10 +189,10 @@ describe("LayerController", () => {
       data: [{ id: "base1", name: "OSM", role: "base" }],
     });
     const canvas = manager.createCanvas({ id: "heat", name: "Heat" });
-    let swapped = false;
+    let isSwapped = false;
     ui.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, payload => {
-      if (payload.id !== "heat" || swapped) return;
-      swapped = true;
+      if (payload.id !== "heat" || isSwapped) return;
+      isSwapped = true;
       manager.unregisterLayer("heat");
       manager.registerLayer({ id: "heat", name: "Replacement" });
     });
@@ -243,11 +243,11 @@ describe("LayerController", () => {
       data: [{ id: "base1", name: "OSM", role: "base" }],
     });
     const canvas = manager.createCanvas({ id: "heat", name: "Heat" });
-    const announcements: { id: string; registered: boolean }[] = [];
+    const announcements: { id: string; isRegistered: boolean }[] = [];
     ui.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, payload =>
       announcements.push({
         id: payload.id,
-        registered: manager.layerRegistry.has(payload.id),
+        isRegistered: manager.layerRegistry.has(payload.id),
       }),
     );
     let thrown = false;
@@ -262,8 +262,8 @@ describe("LayerController", () => {
     expect(canvas.isRegistered).toBe(false);
     expect(manager.layerRegistry.has("heat")).toBe(false);
     expect(announcements).toEqual([
-      { id: "heat", registered: true },
-      { id: "heat", registered: false },
+      { id: "heat", isRegistered: true },
+      { id: "heat", isRegistered: false },
     ]);
   });
 

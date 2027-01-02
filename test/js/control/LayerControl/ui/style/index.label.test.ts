@@ -329,16 +329,16 @@ describe("LayerUi style panel", () => {
     const item = findItem(ui, "overlay1");
     ui.openStylePanel("overlay1");
     const panel = panelOf(item)!;
-    let seen = false;
+    let isSeen = false;
     panel.addEventListener("dragstart", () => {
-      seen = true;
+      isSeen = true;
     });
 
     item.dispatchEvent(
       new MouseEvent("dragstart", { bubbles: true, cancelable: true }),
     );
 
-    expect(seen).toBe(false);
+    expect(isSeen).toBe(false);
   });
 
   it("a change from an unrelated target is ignored and not stopped", () => {

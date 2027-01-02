@@ -118,7 +118,7 @@ const modelTypeConsumers = (
  *  element is never mistaken for a use. */
 const referencedInType = (name: string, src: string): boolean => {
   const sf = sourceFile(TYPE_FILE, src);
-  let found = false;
+  let isFound = false;
   const visit = (node: ts.Node): void => {
     if (ts.isExportDeclaration(node) && node.moduleSpecifier === undefined) return;
     if (
@@ -133,13 +133,13 @@ const referencedInType = (name: string, src: string): boolean => {
       return;
     }
     if (ts.isIdentifier(node) && node.text === name) {
-      found = true;
+      isFound = true;
       return;
     }
     ts.forEachChild(node, visit);
   };
   visit(sf);
-  return found;
+  return isFound;
 };
 
 /** Names runtime/type.ts re-exports from model/type.js. The re-export is the

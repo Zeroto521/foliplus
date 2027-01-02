@@ -46,6 +46,16 @@ import {
 } from "#core/layer/index.js";
 import { isFiniteNumber } from "#core/value/index.js";
 
+/** How an opacity change repaints: coalesced on a short debounce, or not at all.
+ *  The table is the only source of the strings: the union indexes it and every
+ *  construction / compare uses its members. */
+const REPAINT_MODE = {
+  DEBOUNCE: "debounce",
+  NONE: "none",
+} as const;
+
+type RepaintMode = (typeof REPAINT_MODE)[keyof typeof REPAINT_MODE];
+
 /** Lazy-cached per-layer read for the multiplier-write family: freeze an
  *  author-declared value on first access, never re-read.
  *
@@ -153,9 +163,9 @@ const OPACITY_REPAINT_DEBOUNCE_MS = 60;
 const scheduleOpacityRedraw = (
   ui: LayerUi,
   layerInfo: LayerRecord,
-  mode: "debounce" | "none" = "none",
+  mode: RepaintMode = REPAINT_MODE.NONE,
 ): void => {
-  if (mode === "none") return;
+  if (mode === REPAINT_MODE.NONE) return;
   // The repaint is the panel's timer, named by layer: re-scheduling one layer
   // replaces its pending paint (the primitive releases the previous timer), and
   // the panel's teardown disposes the owner, so a removed panel cannot paint
@@ -279,7 +289,7 @@ const dispatchOpacityOp = (
   ui: LayerUi,
   layerInfo: LayerRecord,
   opacity: number | undefined,
-  repaintMode: "debounce" | "none" = "none",
+  repaintMode: RepaintMode = REPAINT_MODE.NONE,
 ): void => {
   if (layerInfo.canvas) {
     // R11: layer alpha for self-drawn canvases. Two arms, one helper
@@ -418,7 +428,7 @@ const deleteApplied = (ui: LayerUi, id: string): void => {
 const projectEntry = (
   ui: LayerUi,
   layerInfo: LayerRecord,
-  repaintMode: "debounce" | "none" = "none",
+  repaintMode: RepaintMode = REPAINT_MODE.NONE,
 ): VisibilityCommit | null => {
   const id = layerInfo.id;
   // A surface is mandatory for a write target (see `carrierOf` / `dispatchOpacityOp`
@@ -464,7 +474,7 @@ const projectEntry = (
 const applyProjection = (
   ui: LayerUi,
   id: string,
-  repaintMode: "debounce" | "none" = "none",
+  repaintMode: RepaintMode = REPAINT_MODE.NONE,
 ): VisibilityCommit | null => {
   const layerInfo = ui.c.layerRegistry.get(id);
   return layerInfo ? projectEntry(ui, layerInfo, repaintMode) : null;
@@ -531,7 +541,7 @@ const collectCommits = (
  *  mid-sweep spray. */
 const applyProjectionAll = (
   ui: LayerUi,
-  repaintMode: "debounce" | "none" = "none",
+  repaintMode: RepaintMode = REPAINT_MODE.NONE,
 ): VisibilityCommit[] => {
   const commits: VisibilityCommit[] = [];
   // The registry, snapshotted as entries before the first write: a projection
@@ -563,4 +573,5 @@ export {
   collectCommits,
   authorZoomBoundsForLayer,
   deleteApplied,
+  REPAINT_MODE,
 };

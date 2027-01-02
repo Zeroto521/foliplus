@@ -1731,8 +1731,8 @@ describe("no legacy fillMode alias (compat surface removed)", () => {
   it("the old key is gone from production code (guard)", () => {
     // --check-legacy-alias asserts the literal appears nowhere in code: the
     // compat definition itself must not come back.
-    const { failing, sites } = legacyAliasCheck(REPO_ROOT);
-    expect(failing).toBe(false);
+    const { isFailing, sites } = legacyAliasCheck(REPO_ROOT);
+    expect(isFailing).toBe(false);
     expect(sites.filter(s => s.fatal)).toHaveLength(0);
   });
 

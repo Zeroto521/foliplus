@@ -64,17 +64,17 @@ const isCallTo = (node: ts.Node | undefined, name: string): boolean =>
 
 /** True when the subtree contains a call to trimDeclaredString. */
 const containsTrimCall = (root: ts.Node): boolean => {
-  let found = false;
+  let isFound = false;
   const visit = (node: ts.Node): void => {
-    if (found) return;
+    if (isFound) return;
     if (isCallTo(node, TRIM_FN)) {
-      found = true;
+      isFound = true;
       return;
     }
     node.forEachChild(visit);
   };
   visit(root);
-  return found;
+  return isFound;
 };
 
 /**

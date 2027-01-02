@@ -15,9 +15,11 @@
  * inset) instead of writing coordinates themselves.
  */
 import {
+  PLACEMENT_ORIGIN,
   type Placement,
   type PlacementBox,
   type PlacementOptions,
+  type PlacementOrigin,
   SIDE,
   type SurfaceSize,
 } from "../type.js";
@@ -33,7 +35,7 @@ const viewportBounds = (): PlacementBox => ({
 
 interface PlacementApplyOptions {
   /** Write inline `left` as the box center (the element's transform centers it). */
-  origin?: "left" | "center";
+  origin?: PlacementOrigin;
   /**
    * Write the bottom offset instead of `top` when the resolved side is above.
    * For a portal whose CSS contract anchors an up-flipped box by its bottom.
@@ -76,7 +78,9 @@ const applyPlacement = (
   opts: PlacementApplyOptions = {},
 ): void => {
   const left =
-    opts.origin === "center" ? placement.left + placement.maxWidth / 2 : placement.left;
+    opts.origin === PLACEMENT_ORIGIN.CENTER
+      ? placement.left + placement.maxWidth / 2
+      : placement.left;
   surface.style.left = `${String(left)}px`;
   if (opts.writeTop !== false) {
     if (opts.isBottomWhenAbove && placement.side === SIDE.ABOVE) {

@@ -41,6 +41,7 @@ import type {
   PinnableNode,
   SurfaceFaceOptions,
 } from "./type.js";
+import { MIGRATABLE_STATE } from "./type.js";
 import { zFor } from "./z.js";
 import { createLogger } from "#platform/log.js";
 
@@ -888,7 +889,7 @@ class LayerSurface implements LayerSurfaceContract {
     // degrade here instead of advertising a write it cannot make.
     const contentPaneName = this.pinTarget ?? this.surfaceDecl.paneName;
     const hasContentPane = this.panes.some(pane => pane.name === contentPaneName);
-    const paneCarrier = hasContentPane && probe.migratable !== "mixed";
+    const paneCarrier = hasContentPane && probe.migratable !== MIGRATABLE_STATE.MIXED;
     this.capabilities.opacity = paneCarrier ? CAP_TIER.PANE : CAP_TIER.NONE;
     this.capabilities.isRelocatable = paneCarrier;
   }

@@ -202,7 +202,7 @@ const printHuman = hits => {
  * reference anywhere in production (the border group: 0 value + 0 type; the
  * persistence borderStyleMode branch: BORDER_MODE literals). Comments may
  * remain but are reported.
- * @returns {failing: boolean, perFace: Record<string, {value, type}>}
+ * @returns {isFailing: boolean, perFace: Record<string, {value, type}>}
  */
 const migrationCheck = (root = repoRoot(import.meta.url)) => {
   const hits = inventory(root);
@@ -212,8 +212,8 @@ const migrationCheck = (root = repoRoot(import.meta.url)) => {
     perFace[h.face] ??= { value: 0, type: 0 };
     perFace[h.face][h.kind] += 1;
   }
-  const failing = Object.values(perFace).some(f => f.value > 0 || f.type > 0);
-  return { failing, perFace };
+  const isFailing = Object.values(perFace).some(f => f.value > 0 || f.type > 0);
+  return { isFailing, perFace };
 };
 
 /**
@@ -222,7 +222,7 @@ const migrationCheck = (root = repoRoot(import.meta.url)) => {
  * compat reader left. Any non-comment occurrence of the bare literal in
  * production is a reintroduced alias (a second shape the reads would have to
  * understand again) and fails the gate. Comments are reported but not fatal.
- * @returns {{failing: boolean, sites: {file: string, line: number, text: string, fatal: boolean}[]}}
+ * @returns {{isFailing: boolean, sites: {file: string, line: number, text: string, fatal: boolean}[]}}
  */
 const legacyAliasCheck = (root = repoRoot(import.meta.url)) => {
   const targets = walkTs(path.join(root, "foliplus", "js"));
@@ -249,8 +249,8 @@ const legacyAliasCheck = (root = repoRoot(import.meta.url)) => {
       });
     });
   }
-  const failing = sites.some(s => s.fatal);
-  return { failing, sites };
+  const isFailing = sites.some(s => s.fatal);
+  return { isFailing, sites };
 };
 
 /** The shared parser owns the argv grammar; this script keeps its own names and
@@ -279,14 +279,14 @@ const parseStyleModeUsageArgs = argv => {
 const main = (argv = process.argv.slice(2)) => {
   const { json, checkMode, legacyAlias, root } = parseStyleModeUsageArgs(argv);
   if (legacyAlias) {
-    const { failing, sites } = legacyAliasCheck(root);
-    console.log(JSON.stringify({ failing, sites }, null, 2));
-    return failing ? 1 : 0;
+    const { isFailing, sites } = legacyAliasCheck(root);
+    console.log(JSON.stringify({ isFailing, sites }, null, 2));
+    return isFailing ? 1 : 0;
   }
   if (checkMode) {
-    const { failing, perFace } = migrationCheck(root);
-    console.log(JSON.stringify({ failing, perFace }, null, 2));
-    return failing ? 1 : 0;
+    const { isFailing, perFace } = migrationCheck(root);
+    console.log(JSON.stringify({ isFailing, perFace }, null, 2));
+    return isFailing ? 1 : 0;
   }
   const hits = inventory(root);
   if (json) {

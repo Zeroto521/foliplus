@@ -52,6 +52,7 @@ import { dom } from "#platform/dom.js";
 import { claimKeys } from "#platform/inputOwnership.js";
 import { isString } from "#platform/string.js";
 import {
+  CURSOR_MODE,
   FORM_CLASS,
   ListCursor,
   POPUP_OVERLAY_RANK,
@@ -510,7 +511,7 @@ const buildGlyphGrid = (
     root: grid,
     itemSelector: `.${CONST.CLASSES.STYLE_ICON_CELL}`,
     activeClass: CONST.CLASSES.ICON_GRID_CURSOR,
-    mode: "roving",
+    mode: CURSOR_MODE.ROVING,
     cols: GLYPH_GRID_COLS,
     roles: { list: "grid", item: "gridcell" },
     // Cells carry their own role/id from the shared id source below; the

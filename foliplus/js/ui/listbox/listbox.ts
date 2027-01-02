@@ -41,6 +41,27 @@ import { clamp } from "#platform/math.js";
 import { registerPortalRoot } from "#platform/portalRoot.js";
 import { throttleRaf } from "#platform/throttle.js";
 
+/** Trigger-side aria-activedescendant management: the picker tracks the
+ *  focused row on the trigger; the dropdown does not. The table is the only
+ *  source of the strings, so every shape and compare uses its members. */
+const ACTIVE_DESCENDANT = {
+  TRIGGER: "trigger",
+  NONE: "none",
+} as const;
+
+/** Focus a row on open: first, last, or the selected row. */
+const FOCUS_ON_OPEN = {
+  FIRST: "first",
+  LAST: "last",
+  SELECTED: "selected",
+} as const;
+
+/** Trigger keyboard mode: open on Arrow, or cycle the selection without opening. */
+const TRIGGER_KEYS = {
+  OPEN: "open",
+  CYCLE: "cycle",
+} as const;
+
 /** One option row, mirroring the native <option> fields the panels already use. */
 interface ListboxItem {
   value: string;
@@ -70,7 +91,7 @@ type ListboxRowShape = {
   /** Trigger-side aria-activedescendant management: the picker tracks the
    *  focused row on the trigger; the dropdown does not (its trigger is a
    *  button that keeps its own focus, and the list rows are tabindex=-1). */
-  activedescendant: "trigger" | "none";
+  activedescendant: (typeof ACTIVE_DESCENDANT)[keyof typeof ACTIVE_DESCENDANT];
   /** Row content: default is the label text; the picker draws a color block. */
   renderRow?: (
     item: ListboxItem,
@@ -176,7 +197,7 @@ interface ListboxSpec {
   place?: "auto" | "fixed";
   /** Focus a row on open. The picker lands on the selected row (fallback row
    *  0); the dropdown focuses nothing (its rows are reached by keyboard). */
-  focusOnOpen?: "first" | "last" | "selected";
+  focusOnOpen?: (typeof FOCUS_ON_OPEN)[keyof typeof FOCUS_ON_OPEN];
   /** Called after every position pass (portal) or after the inline mount —
    *  the consumer publishes a measured lane (scrollbar width) here. */
   onPosition?: () => void;
@@ -189,7 +210,7 @@ interface ListboxSpec {
   /** Trigger keyboard mode. "open" (default): Arrow opens and focuses the list;
    *  Enter/Space is left to the trigger (a <button> fires its own click).
    *  "cycle": Arrow cycles the selection without opening, Enter/Space open. */
-  triggerKeys?: "open" | "cycle";
+  triggerKeys?: (typeof TRIGGER_KEYS)[keyof typeof TRIGGER_KEYS];
   /** stopPropagation on a trigger click. The picker's trigger sits inside a
    *  panel whose own handlers must not see the press. */
   stopTriggerClick?: boolean;
@@ -302,7 +323,7 @@ const focusOption = (state: InternalState, index: number): void => {
   // A clamped popup scrolls internally; keep the focused row visible.
   ensureActiveVisible(option);
   // The picker tracks the focused row on the trigger; the dropdown does not.
-  if (state.spec.shape.activedescendant === "trigger") {
+  if (state.spec.shape.activedescendant === ACTIVE_DESCENDANT.TRIGGER) {
     // buildRow assigns a stable id to every row of the trigger shape, so the
     // id is an engine invariant here — no need to re-check it.
     state.trigger.setAttribute("aria-activedescendant", option.id);
@@ -332,7 +353,9 @@ const buildRow = (
   }
   // The picker shape tracks the focused row on the trigger via
   // aria-activedescendant, so its rows need stable ids to reference.
-  if (shape.activedescendant === "trigger") attrs.id = nextOptionId("listbox-row");
+  if (shape.activedescendant === ACTIVE_DESCENDANT.TRIGGER) {
+    attrs.id = nextOptionId("listbox-row");
+  }
   const row = dom.el(shape.rowTag, attrs) as HTMLElement;
   applyOptionRowA11y({ element: row, isSelected, id: attrs.id });
   row.classList.toggle(shape.selectedClass, isSelected);
@@ -341,7 +364,7 @@ const buildRow = (
   // focusOption, so the engine listens for the row's own focus event and
   // re-publishes it. The guard re-checks the active element: a focus event
   // queued after focus already left the list must not claim it is on the row.
-  if (shape.activedescendant === "trigger") {
+  if (shape.activedescendant === ACTIVE_DESCENDANT.TRIGGER) {
     row.addEventListener("focus", () => {
       if (document.activeElement === row) {
         state.trigger.setAttribute("aria-activedescendant", row.id);
@@ -592,19 +615,19 @@ const open = (state: InternalState): void => {
   // focused row.
   if (state.spec.focusOnOpen && state.rowEls.length > 0) {
     let index = 0;
-    if (state.spec.focusOnOpen === "selected") {
+    if (state.spec.focusOnOpen === FOCUS_ON_OPEN.SELECTED) {
       const selected = state.spec.selected();
       const found = state.rowEls.findIndex((row, i) =>
         selected.includes(state.spec.items()[i]?.value ?? ""),
       );
       index = found >= 0 ? found : 0;
-    } else if (state.spec.focusOnOpen === "last") {
+    } else if (state.spec.focusOnOpen === FOCUS_ON_OPEN.LAST) {
       index = state.rowEls.length - 1;
     }
     const target = enabledFrom(
       state,
       index,
-      state.spec.focusOnOpen === "last" ? -1 : 1,
+      state.spec.focusOnOpen === FOCUS_ON_OPEN.LAST ? -1 : 1,
     );
     if (target >= 0) focusOption(state, target);
   }
@@ -663,11 +686,11 @@ const onTriggerKeyDown = (state: InternalState, event: KeyboardEvent): void => {
     event.preventDefault();
     event.stopPropagation();
     if (state.isOpen) {
-      if (state.spec.triggerKeys === "cycle") return;
+      if (state.spec.triggerKeys === TRIGGER_KEYS.CYCLE) return;
       stepFocus(state, key === KEY.ARROW_DOWN ? 1 : -1);
       return;
     }
-    if (state.spec.triggerKeys === "cycle") {
+    if (state.spec.triggerKeys === TRIGGER_KEYS.CYCLE) {
       // The picker cycles the selection without opening, never wrapping:
       // ArrowDown stops at the last enabled scheme, ArrowUp at the first.
       const items = state.spec.items();
@@ -694,7 +717,10 @@ const onTriggerKeyDown = (state: InternalState, event: KeyboardEvent): void => {
     }
     return;
   }
-  if ((key === KEY.ENTER || key === KEY.SPACE) && state.spec.triggerKeys === "cycle") {
+  if (
+    (key === KEY.ENTER || key === KEY.SPACE) &&
+    state.spec.triggerKeys === TRIGGER_KEYS.CYCLE
+  ) {
     event.preventDefault();
     event.stopPropagation();
     open(state);
@@ -790,4 +816,4 @@ const createListbox = (spec: ListboxSpec): Listbox => {
   return listbox;
 };
 
-export { createListbox };
+export { ACTIVE_DESCENDANT, createListbox, FOCUS_ON_OPEN, TRIGGER_KEYS };

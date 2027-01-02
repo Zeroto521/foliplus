@@ -1,6 +1,10 @@
 // control/LayerControl/ui/overlayPanel/menu — overflow menu for layer rows
 // LayerControl UI — Overflow (⋮) menu.
-import { focusDisabledReason, focusDisabledText } from "../focus/index.js";
+import {
+  FOCUS_DISABLED_REASON,
+  focusDisabledReason,
+  focusDisabledText,
+} from "../focus/index.js";
 import { emptyFolderKeys, rebuildList } from "../listPanel/list.js";
 import { ROW_NOUN, type RowNoun, withNoun } from "../rowNoun.js";
 import { saveState } from "../state.js";
@@ -319,7 +323,8 @@ const openMoreMenu = (ui: LayerUi, item: HTMLElement) => {
   // filter action (the panel would target an invisible layer), so the entry
   // is disabled for the same reason style is. Tooltip priority mirrors
   // style: the hidden reason first, then the no-fields reason.
-  const filterDisabled = isGroup || focusReason === "hidden" || !filterHasFields;
+  const filterDisabled =
+    isGroup || focusReason === FOCUS_DISABLED_REASON.HIDDEN || !filterHasFields;
   if (filterInfo) {
     menu.appendChild(
       dom.el(
@@ -330,8 +335,8 @@ const openMoreMenu = (ui: LayerUi, item: HTMLElement) => {
           role: "menuitem",
           title: isGroup
             ? ui.translate("group_no_style_filter")
-            : focusReason === "hidden"
-              ? focusDisabledText(ui, "hidden", focusNoun)
+            : focusReason === FOCUS_DISABLED_REASON.HIDDEN
+              ? focusDisabledText(ui, FOCUS_DISABLED_REASON.HIDDEN, focusNoun)
               : filterHasFields
                 ? ui.translate("filter_layer_tooltip")
                 : ui.translate("filter_empty"),
@@ -366,7 +371,8 @@ const openMoreMenu = (ui: LayerUi, item: HTMLElement) => {
   // (or vice versa) — and it cannot drift from the panel's dimension list.
   const cap = styleCapability(ui, layerId);
   const canConfigure = Object.values(cap.dims).some(Boolean) || cap.canDelegateStyle;
-  const styleDisabled = isGroup || focusReason === "hidden" || !canConfigure;
+  const styleDisabled =
+    isGroup || focusReason === FOCUS_DISABLED_REASON.HIDDEN || !canConfigure;
 
   menu.appendChild(
     dom.el(
@@ -453,7 +459,7 @@ const openMoreMenu = (ui: LayerUi, item: HTMLElement) => {
   // by mode — "Delete Layer" for real deletion, "Clear Data" for component
   // clear — so the action name matches the effect.
   const deleteMode = deleteModeFor(ui, layerId);
-  if (deleteMode !== "absent") {
+  if (deleteMode !== DELETE_MODE.ABSENT) {
     menu.appendChild(
       dom.el("li", {
         class: `${CONST.CLASSES.MENU_DIVIDER} ${PANEL_CLASS.SECTION_DIVIDER}`,
@@ -467,10 +473,17 @@ const openMoreMenu = (ui: LayerUi, item: HTMLElement) => {
   attachMenuController(ui, item, menu, { layerId });
 };
 
-/** Why the ⋮ menu shows a delete/clear entry for `item`. `absent` means render
- *  nothing — see the comment at the call site for why a component layer is
- *  not "disabled delete". */
-type DeleteMode = "clear" | "delete" | "absent";
+/** Why the ⋮ menu shows a delete/clear entry for `item`. The table is the only
+ *  source of the strings: the union indexes it and every construction /
+ *  compare uses its members. `absent` means render nothing — see the comment
+ *  at the call site for why a component layer is not "disabled delete". */
+const DELETE_MODE = {
+  CLEAR: "clear",
+  DELETE: "delete",
+  ABSENT: "absent",
+} as const;
+
+type DeleteMode = (typeof DELETE_MODE)[keyof typeof DELETE_MODE];
 
 /** How long an pending delete entry waits for its confirming click. Anything
  *  that closes the menu disconfirms it anyway, so this only covers the case where
@@ -493,19 +506,19 @@ interface PendingDelete {
 }
 
 const deleteModeFor = (ui: LayerUi, layerId: string): DeleteMode => {
-  if (!layerId) return "absent";
+  if (!layerId) return DELETE_MODE.ABSENT;
   // The solid color basemap uses delete semantics (row disappears, id stays
   // registerable so the color can be re-picked) — same as a user data layer.
-  if (layerId === CONST.SOLID_BASEMAP_ID) return "delete";
+  if (layerId === CONST.SOLID_BASEMAP_ID) return DELETE_MODE.DELETE;
   // Component-owned layers (Measure, Heatmap) clear their data instead of being
   // retired. The id stays registerable so the component can re-draw.
-  if (isComponentLayer(ui, layerId)) return "clear";
+  if (isComponentLayer(ui, layerId)) return DELETE_MODE.CLEAR;
   // `findLayer`, not `registry.get(id).layer`: folium registers its own layers
   // by id only, so the entry's `layer` stays null until something resolves it.
   // Testing the field would read every layer on a real folium map as a component
   // layer and render no delete entry at all. `findLayer` walks the map's own
   // layer registry to find the object.
-  return ui.c.findLayer(layerId) ? "delete" : "absent";
+  return ui.c.findLayer(layerId) ? DELETE_MODE.DELETE : DELETE_MODE.ABSENT;
 };
 
 /** True when the layer is owned by a foliplus component — Measure, Heatmap
@@ -525,9 +538,9 @@ const menuLabel = (text: string, cls?: string): HTMLElement =>
 
 const buildDeleteItem = (
   ui: LayerUi,
-  mode: Exclude<DeleteMode, "absent">,
+  mode: Exclude<DeleteMode, typeof DELETE_MODE.ABSENT>,
 ): HTMLElement => {
-  const isClear = mode === "clear";
+  const isClear = mode === DELETE_MODE.CLEAR;
   const label = dom.el(
     "span",
     { class: CONST.CLASSES.MENU_DELETE_LABEL },
@@ -555,7 +568,7 @@ const buildDeleteItem = (
  *  idle label is captured from the entry itself, so an idle label carrying a
  *  placeholder (the empty-folder count) restores verbatim. */
 const deleteConfirmKey = (menuItem: HTMLElement): string =>
-  menuItem.dataset.mode === "clear" ? "clear_data_confirm" : "delete_confirm";
+  menuItem.dataset.mode === DELETE_MODE.CLEAR ? "clear_data_confirm" : "delete_confirm";
 
 /** Turn the delete entry into its confirming state: the label swaps to the
  *  confirmation text and the entry fills, so the second click is unambiguous

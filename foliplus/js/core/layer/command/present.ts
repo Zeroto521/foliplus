@@ -17,9 +17,27 @@ import { rankBetween, rankStart } from "../model/order.js";
 import type { OrderDoc, OrderNode } from "../model/type.js";
 import { childrenOf } from "../resolve/tree.js";
 import type { LayerRole } from "../role.js";
-import { presenceStateOf } from "./presenceState.js";
+import { PRESENCE_KIND, presenceStateOf } from "./presenceState.js";
 
-type ReconcileState = "tombstone" | "role-changed" | "no-op" | "present";
+/** Which edge of the target slot a late declaration takes. The table is the
+ *  only source of the strings: the union indexes it and every construction /
+ *  compare uses its members. */
+const PRESENT_BASE = {
+  TOP: "top",
+  BOTTOM: "bottom",
+} as const;
+
+type PresentBase = (typeof PRESENT_BASE)[keyof typeof PRESENT_BASE];
+
+/** The outcome of reconciling one declaration against the order document. */
+const RECONCILE_STATE = {
+  TOMBSTONE: "tombstone",
+  ROLE_CHANGED: "role-changed",
+  NO_OP: "no-op",
+  PRESENT: "present",
+} as const;
+
+type ReconcileState = (typeof RECONCILE_STATE)[keyof typeof RECONCILE_STATE];
 
 /** One comparison point for the intent priority: a placement the user owns is
  *  authoritative against a later declaration. Both the present path and the
@@ -66,22 +84,22 @@ const reconcileOf = (
       : (folderKeyByName(doc, role, declaredFolder) ??
         folderDocKey(role, declaredFolder));
   if (node === undefined) {
-    return { state: "present", folderKey: fKey };
+    return { state: RECONCILE_STATE.PRESENT, folderKey: fKey };
   }
-  if (presenceStateOf(node, true)?.kind === "tombstone") {
-    return { state: "tombstone", folderKey: fKey };
+  if (presenceStateOf(node, true)?.kind === PRESENCE_KIND.TOMBSTONE) {
+    return { state: RECONCILE_STATE.TOMBSTONE, folderKey: fKey };
   }
   const currentRole = declaredRoleOf(doc, key, registryRole);
   if (currentRole !== null && currentRole !== role) {
-    return { state: "role-changed", folderKey: fKey };
+    return { state: RECONCILE_STATE.ROLE_CHANGED, folderKey: fKey };
   }
   // Only an intent-placed node (legacy records included) is frozen. A
   // declared node follows the current declaration even when it already
   // sits somewhere else; a node already at the target slot is a cheap no-op.
   if (!force && (isIntentPlacement(node) || node.parent === fKey)) {
-    return { state: "no-op", folderKey: fKey };
+    return { state: RECONCILE_STATE.NO_OP, folderKey: fKey };
   }
-  return { state: "present", folderKey: fKey };
+  return { state: RECONCILE_STATE.PRESENT, folderKey: fKey };
 };
 
 /** One folder node at its first member's position: tail for bottom
@@ -91,14 +109,15 @@ const declaredFolderNode = (
   fKey: string,
   role: LayerRole,
   folder: string | null,
-  base: "top" | "bottom",
+  base: PresentBase,
 ): OrderNode => {
   const roots = childrenOf(doc, null).filter(s => s !== fKey);
   const prev =
-    base === "bottom" && roots.length > 0
+    base === PRESENT_BASE.BOTTOM && roots.length > 0
       ? doc.nodes[roots[roots.length - 1]].rank
       : null;
-  const next = base === "top" && roots.length > 0 ? doc.nodes[roots[0]].rank : null;
+  const next =
+    base === PRESENT_BASE.TOP && roots.length > 0 ? doc.nodes[roots[0]].rank : null;
   return {
     kind: ORDER_KIND.FOLDER,
     parent: null,
@@ -122,7 +141,7 @@ type PresentDeclaredOptions = {
   /** The registry role of a layer node; the pure doc stores no role on it. */
   registryRole?: LayerRole | null;
   /** Which edge of the target slot a late declaration takes. */
-  base?: "top" | "bottom";
+  base?: PresentBase;
   /** Reset path: re-parent even a node still stamped intent. The caller has
    *  already released it in the same pure-doc chain; a normal declaration
    *  never sets this. */
@@ -134,7 +153,11 @@ const presentDeclared = (
   id: string,
   role: LayerRole,
   folder: string | null,
-  { registryRole = null, base = "bottom", force = false }: PresentDeclaredOptions = {},
+  {
+    registryRole = null,
+    base = PRESENT_BASE.BOTTOM,
+    force = false,
+  }: PresentDeclaredOptions = {},
 ): OrderDoc => {
   const key = layerKeyOf(id);
   const { state, folderKey: fKey } = reconcileOf(
@@ -154,11 +177,13 @@ const presentDeclared = (
   const insertRank = (parent: string | null): string => {
     const siblings = childrenOf(out, parent).filter(s => s !== key);
     const prev =
-      base === "bottom" && siblings.length > 0
+      base === PRESENT_BASE.BOTTOM && siblings.length > 0
         ? out.nodes[siblings[siblings.length - 1]].rank
         : null;
     const next =
-      base === "top" && siblings.length > 0 ? out.nodes[siblings[0]].rank : null;
+      base === PRESENT_BASE.TOP && siblings.length > 0
+        ? out.nodes[siblings[0]].rank
+        : null;
     return prev === null && next === null ? rankStart() : rankBetween(prev, next);
   };
   if (existing !== undefined) {
@@ -167,7 +192,7 @@ const presentDeclared = (
     // A declared node, however, follows the current declaration: its
     // assignment is the only placement criterion, so saved folder membership
     // cannot freeze it (the old parent guard did, until an explicit Reset).
-    if (state !== "present") return doc;
+    if (state !== RECONCILE_STATE.PRESENT) return doc;
     // A saved slot may lack the folder node the declaration now names. The
     // folder is materialised here (at the first member's position) so the
     // declaration wins without a second writer. A root declaration (fKey null)
@@ -229,4 +254,4 @@ const markIntentPlacement = (next: OrderDoc, current: OrderDoc): OrderDoc => {
   return isChanged ? { nodes } : next;
 };
 
-export { markIntentPlacement, presentDeclared };
+export { PRESENT_BASE, markIntentPlacement, presentDeclared };

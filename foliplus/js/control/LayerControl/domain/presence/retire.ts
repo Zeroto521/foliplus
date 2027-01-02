@@ -24,6 +24,7 @@ import {
   type LayerRecord,
   type LayerRegistry,
   type OrderDoc,
+  PERSIST_MODE,
   ROLE,
   announceLayerDeleted,
   announceLayerRetired,
@@ -467,7 +468,7 @@ const createPresenceRetire = (deps: PresenceRetireDeps) => {
     apply({
       kind: COMMAND_TYPES.REQUEST_DELETE,
       input: { id },
-      options: { persistMode: "auto" },
+      options: { persistMode: PERSIST_MODE.AUTO },
     });
 
     // User delete commits every persistent effect before the public fan-out:

@@ -607,12 +607,12 @@ describe("LayerController.setVisible", () => {
 // ---------------------------------------------------------------------------
 
 describe("LayerUi.handleChange", () => {
-  const change = (ui: LayerUi, id: string, checked: boolean) => {
+  const change = (ui: LayerUi, id: string, isChecked: boolean) => {
     const cb = attachedPanel(ui).querySelector(
       `[${CONST.DATA.LAYER_ID}="${id}"] input[type="checkbox"]`,
     ) as HTMLInputElement | null;
     if (!cb) throw new Error(`no checkbox for ${id}`);
-    cb.checked = checked;
+    cb.checked = isChecked;
     ui.handleChange(asDouble<Event>({ target: cb }));
   };
 

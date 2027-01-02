@@ -29,16 +29,16 @@ const itBodyLines = (source: string): Set<number> => {
   for (let start = 0; start < lines.length; start++) {
     if (!lines[start].includes("it(")) continue;
     let depth = 0;
-    let opened = false;
+    let isOpened = false;
     for (let line = start; line < lines.length; line++) {
       for (const ch of lines[line]) {
         if (ch === "{") {
           depth += 1;
-          opened = true;
+          isOpened = true;
         } else if (ch === "}") depth -= 1;
       }
-      if (opened) inside.add(line + 1);
-      if (opened && depth === 0) break;
+      if (isOpened) inside.add(line + 1);
+      if (isOpened && depth === 0) break;
     }
   }
   return inside;

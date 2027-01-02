@@ -55,11 +55,11 @@ it("a registration announces after the group count has settled", () => {
       '[data-role="toggle-all"]',
     ) as HTMLInputElement | null;
     return {
-      checked: cb?.checked ?? null,
+      isChecked: cb?.checked ?? null,
       indeterminate: cb?.indeterminate ?? null,
     };
   };
-  expect(headerState()).toEqual({ checked: true, indeterminate: false });
+  expect(headerState()).toEqual({ isChecked: true, indeterminate: false });
 
   // The late layer arrives already hidden: a stored dimension is the only
   // state a late registration can carry, and it is the delta the entry
@@ -68,7 +68,7 @@ it("a registration announces after the group count has settled", () => {
   ui.intentStore.seedProvenance("fourth", ["isVisible"]);
 
   const headersAtDelivery: {
-    checked: boolean | null;
+    isChecked: boolean | null;
     indeterminate: boolean | null;
   }[] = [];
   ui.events.on(EVENTS.LAYER_SHOWN_CHANGED, payload => {
@@ -87,7 +87,7 @@ it("a registration announces after the group count has settled", () => {
   // 3 of 4 visible: the header is partial, not "all on" — the count settled
   // before the announce.
   expect(headersAtDelivery[0]).toEqual({
-    checked: false,
+    isChecked: false,
     indeterminate: true,
   });
 });
@@ -424,7 +424,7 @@ it("a rebuild signal delivers an already-settled panel", () => {
     );
     return {
       order: rows.map(row => row.dataset.layerId).join(","),
-      checked: rows.map(
+      isChecked: rows.map(
         row =>
           (row.querySelector('input[type="checkbox"]') as HTMLInputElement).checked,
       ),
@@ -447,7 +447,7 @@ it("a rebuild signal delivers an already-settled panel", () => {
   expect(atDelivery).toEqual(snapshot());
   expect(atDelivery).toMatchObject({
     order: "beta,alpha,gamma",
-    checked: [true, true, false],
+    isChecked: [true, true, false],
     active: [true, true, false],
     ready: "true",
   });
@@ -717,10 +717,10 @@ describe("LayerController", () => {
         applyIntentState: vi.fn(() => []),
       });
       const removed: string[] = [];
-      let swapped = false;
+      let isSwapped = false;
       manager.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, payload => {
-        if (payload.id !== "overlay1" || swapped) return;
-        swapped = true;
+        if (payload.id !== "overlay1" || isSwapped) return;
+        isSwapped = true;
         // Swap a replacement in, then immediately swap it out again inside the
         // same fan-out. Existence alone would let the old retirement re-pass
         // its gate and repeat LAYER_RETIRED.
@@ -751,12 +751,12 @@ describe("LayerController", () => {
       });
       const changes: string[] = [];
       const removed: string[] = [];
-      let swapped = false;
+      let isSwapped = false;
       manager.events.on(EVENTS.LAYER_VIEW_CHANGED, payload => {
-        if (!payload.changes.some(hint => hint.kind === "membership") || swapped) {
+        if (!payload.changes.some(hint => hint.kind === "membership") || isSwapped) {
           return;
         }
-        swapped = true;
+        isSwapped = true;
         manager.registerLayer({
           id: "overlay1",
           name: "Repl",
@@ -822,10 +822,10 @@ describe("LayerController", () => {
         invalidateFields: vi.fn(),
       });
       const teardownHints = vi.spyOn(manager.events, "emitSettled");
-      let swapped = false;
+      let isSwapped = false;
       manager.events.on(EVENTS.LAYER_MEMBERSHIP_CHANGED, payload => {
-        if (payload.id !== CONST.SOLID_BASEMAP_ID || swapped) return;
-        swapped = true;
+        if (payload.id !== CONST.SOLID_BASEMAP_ID || isSwapped) return;
+        isSwapped = true;
         manager.registerLayer({
           id: CONST.SOLID_BASEMAP_ID,
           name: "NewColour",

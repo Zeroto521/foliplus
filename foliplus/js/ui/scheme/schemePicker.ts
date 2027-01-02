@@ -10,7 +10,12 @@
 // Does NOT import any Heatmap or LayerControl module.
 import { PANEL_CLASS } from "../className/panel.js";
 import { SCHEME_PICKER_CLASS } from "../className/schemePicker.js";
-import { createListbox } from "../listbox/listbox.js";
+import {
+  ACTIVE_DESCENDANT,
+  FOCUS_ON_OPEN,
+  TRIGGER_KEYS,
+  createListbox,
+} from "../listbox/listbox.js";
 import { applyTriggerA11y } from "../listbox/optionRow.js";
 import { publishScrollbarLane } from "../listbox/scrollbarLane.js";
 import { writeSelectValue } from "../listbox/selectSync.js";
@@ -270,7 +275,7 @@ const createSchemePicker = (options: SchemePickerOptions): SchemePicker => {
       dataKey: "data-scheme-name",
       selectedClass: classes.active,
       disabledAttr: "aria-disabled",
-      activedescendant: "trigger",
+      activedescendant: ACTIVE_DESCENDANT.TRIGGER,
       renderRow,
     },
     classes: {
@@ -281,7 +286,7 @@ const createSchemePicker = (options: SchemePickerOptions): SchemePicker => {
       open: classes.open,
     },
     place: "fixed",
-    focusOnOpen: "selected",
+    focusOnOpen: FOCUS_ON_OPEN.SELECTED,
     // Publish the measured lane after every position pass (the engine calls
     // onPosition after positionList in portal mode and after the inline mount)
     // so the item strip can subtract it. The measurement itself is shared with
@@ -296,7 +301,7 @@ const createSchemePicker = (options: SchemePickerOptions): SchemePicker => {
           trigger.closest(`.${PANEL_CLASS.FORM_CONTROL}`) ??
           trigger.parentElement ??
           trigger,
-    triggerKeys: "cycle",
+    triggerKeys: TRIGGER_KEYS.CYCLE,
     stopTriggerClick: true,
     detachOnClose: true,
     surface: {

@@ -33,8 +33,8 @@ export {
   paintOptionRowSelected,
 } from "./listbox/optionRow.js";
 export { PANEL_CLASS } from "./className/panel.js";
-export { BUTTON_CLASS } from "./className/button.js";
-export type { ButtonClass } from "./className/button.js";
+export { BUTTON_CLASS, DOT_KIND } from "./className/button.js";
+export type { ButtonClass, DotKind } from "./className/button.js";
 export {
   finishPanelReset,
   firstUsableControl,
@@ -54,8 +54,15 @@ export {
 } from "./listbox/dropdown.js";
 export type { DropdownOverlay } from "./listbox/dropdown.js";
 export { writeSelectValue } from "./listbox/selectSync.js";
-export { createListbox } from "./listbox/listbox.js";
-export { ListCursor } from "./listbox/listCursor.js";
+export {
+  ACTIVE_DESCENDANT,
+  createListbox,
+  FOCUS_ON_OPEN,
+  TRIGGER_KEYS,
+} from "./listbox/listbox.js";
+export { CURSOR_MODE, ListCursor } from "./listbox/listCursor.js";
+export { KEY } from "./key.js";
+export type { Key } from "./key.js";
 export {
   bindLiveColor,
   bindLiveNumber,
@@ -73,7 +80,7 @@ export {
 } from "./form/form.js";
 export { computePlacement } from "./placement/index.js";
 export { applyPlacement, placeSurface, viewportBounds } from "./placement/adapter.js";
-export { SIDE } from "./type.js";
+export { PLACEMENT_ALIGN, PLACEMENT_ORIGIN, SIDE } from "./type.js";
 export { SCHEME_PICKER_CLASS } from "./className/schemePicker.js";
 export { createSchemePicker } from "./scheme/schemePicker.js";
 export { Slider, finishSlidersIn, sliderOf } from "./slider/index.js";

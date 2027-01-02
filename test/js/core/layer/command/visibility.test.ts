@@ -15,14 +15,14 @@ type IntentPorts = Parameters<typeof writeVisibilityIntent>[2];
 
 const entry = (id = "a"): LayerRecord => ({ id, kind: "vector" }) as LayerRecord;
 
-const carrier = (current: boolean | null, landed = true) => {
-  const write = vi.fn(() => landed);
+const carrier = (current: boolean | null, isLanded = true) => {
+  const write = vi.fn(() => isLanded);
   const read = vi.fn(() => current);
   return { carrier: { read, write } as VisibilityCarrier, read, write };
 };
 
-const baseline = (moved = false) => {
-  const record = vi.fn(() => moved);
+const baseline = (isMoved = false) => {
+  const record = vi.fn(() => isMoved);
   return { change: { record } as CommitPorts["change"], record };
 };
 
@@ -164,11 +164,11 @@ describe("writeVisibilityIntent", () => {
     const calls: string[] = [];
     const ports: IntentPorts = {
       has: vi.fn(() => true),
-      setIntent: vi.fn((id: string, visible: boolean) => {
-        calls.push(`intent:${id}:${visible}`);
+      setIntent: vi.fn((id: string, isVisible: boolean) => {
+        calls.push(`intent:${id}:${isVisible}`);
       }),
-      setHiddenFact: vi.fn((id: string, hidden: boolean) => {
-        calls.push(`hidden:${id}:${hidden}`);
+      setHiddenFact: vi.fn((id: string, isHidden: boolean) => {
+        calls.push(`hidden:${id}:${isHidden}`);
       }),
       bumpVersion: vi.fn(() => {
         calls.push("version");

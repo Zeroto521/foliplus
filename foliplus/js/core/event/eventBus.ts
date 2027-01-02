@@ -46,7 +46,14 @@ type EventHandler = (payload?: unknown, meta?: EventMeta) => void;
  *  runs before external observers, regardless of subscription order — a
  *  third party that subscribes early can never read half-cleared state before
  *  the owner has handled the event. */
-type ListenerPhase = "internal" | "external";
+const LISTENER_PHASE = {
+  INTERNAL: "internal",
+  EXTERNAL: "external",
+} as const;
+
+/** Who owns a subscription. The table is the only source of the strings: the
+ *  union indexes it and every construction / compare uses its members. */
+type ListenerPhase = (typeof LISTENER_PHASE)[keyof typeof LISTENER_PHASE];
 
 /** What a settled delivery observed: the value a handler threw. The wrapper
  *  exists because `undefined` is a legal thrown value — `undefined` from the
@@ -251,7 +258,7 @@ class EventBus {
   on(
     event: string,
     handler: EventHandler,
-    phase: ListenerPhase = "external",
+    phase: ListenerPhase = LISTENER_PHASE.EXTERNAL,
   ): () => void {
     const e = this.entry(event);
     // Duplicate registrations collapse to one (the previous Set semantics). A
@@ -279,9 +286,12 @@ class EventBus {
   /** Insert a listener keeping the internal-prefix invariant: internal
    *  listeners stay ahead of external ones, stable within phase. */
   private insertListener(e: EventEntry, listener: Listener): void {
-    if (listener.phase === "internal") {
+    if (listener.phase === LISTENER_PHASE.INTERNAL) {
       let index = 0;
-      while (index < e.listeners.length && e.listeners[index].phase === "internal") {
+      while (
+        index < e.listeners.length &&
+        e.listeners[index].phase === LISTENER_PHASE.INTERNAL
+      ) {
         index++;
       }
       e.listeners.splice(index, 0, listener);
@@ -720,5 +730,5 @@ const ensureEvents = (map: L.Map): EventBus => {
   return bus;
 };
 
-export { EventBus, SettledOperation, ensureEvents, publish };
+export { EventBus, LISTENER_PHASE, SettledOperation, ensureEvents, publish };
 export type { DispatchFailure, EventHandler, EventSubscriptionApi, ListenerPhase };

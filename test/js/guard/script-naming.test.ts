@@ -310,7 +310,7 @@ const functionBodyOf = (
   let depth = 0;
   let inStr: string | null = null;
   let esc = false;
-  let started = false;
+  let isStarted = false;
   let text = "";
   for (let j = startLine; j < lines.length; j += 1) {
     const line = lines[j];
@@ -339,21 +339,21 @@ const functionBodyOf = (
       }
       if (c === "{") {
         depth += 1;
-        started = true;
+        isStarted = true;
         text += c;
         continue;
       }
       if (c === "}") {
         depth -= 1;
-        if (started && depth === 0) {
+        if (isStarted && depth === 0) {
           return text;
         }
         text += c;
         continue;
       }
-      if (started) text += c;
+      if (isStarted) text += c;
     }
-    if (started && depth === 0) {
+    if (isStarted && depth === 0) {
       break;
     }
   }

@@ -10,12 +10,18 @@ import type { OrderDoc } from "../model/type.js";
 import { LAYER_REASON } from "../query/public.js";
 import type { LayerReason } from "../query/type.js";
 import type { LayerRole } from "../role.js";
-import { type ApplyPorts, type ApplyResult, applyOrder } from "./apply.js";
+import {
+  type ApplyPorts,
+  type ApplyResult,
+  PERSIST_MODE,
+  type PersistMode,
+  applyOrder,
+} from "./apply.js";
 import { restore, suppress } from "./operation.js";
-import { presenceStateOf, transitionOf } from "./presenceState.js";
-import { markIntentPlacement, presentDeclared } from "./present.js";
+import { PRESENCE_KIND, presenceStateOf, transitionOf } from "./presenceState.js";
+import { PRESENT_BASE, markIntentPlacement, presentDeclared } from "./present.js";
 
-type CommandOptions = { persistMode: boolean | "auto"; force?: boolean };
+type CommandOptions = { persistMode: PersistMode; force?: boolean };
 
 const COMMAND_TYPES = {
   REAPPLY: "reapply",
@@ -80,7 +86,7 @@ const validateCommand = (cmd: Command): LayerReason | null => {
   }
   if (
     typeof cmd.options?.persistMode !== "boolean" &&
-    cmd.options?.persistMode !== "auto"
+    cmd.options?.persistMode !== PERSIST_MODE.AUTO
   ) {
     return LAYER_REASON.commandRejection.INVALID_PERSIST;
   }
@@ -98,7 +104,7 @@ const runCommand = (cmd: Command, current: OrderDoc): OrderDoc => {
       cmd.input.role,
       cmd.input.folder ?? null,
       {
-        base: cmd.input.baseInsert ?? "top",
+        base: cmd.input.baseInsert ?? PRESENT_BASE.TOP,
         registryRole: cmd.input.registryRole,
       },
     );
@@ -111,7 +117,9 @@ const runCommand = (cmd: Command, current: OrderDoc): OrderDoc => {
     const transition =
       state === null ? null : transitionOf(state.kind, "requestDelete");
     // Every known state lands on the tombstone; an unknown id keeps the doc.
-    return transition !== null && "to" in transition && transition.to === "tombstone"
+    return transition !== null &&
+      "to" in transition &&
+      transition.to === PRESENCE_KIND.TOMBSTONE
       ? suppress(current, key)
       : current;
   }

@@ -4,11 +4,11 @@ import { suspendMapInteractions } from "#core/interaction/index.js";
 
 describe("suspendMapInteractions", () => {
   /** Map whose eachLayer yields a single top-level group holding `leaf`. */
-  const makeMapWithLeaf = (interactive = true) => {
+  const makeMapWithLeaf = (isInteractive = true) => {
     const el = document.createElement("path");
-    if (interactive) el.classList.add("leaflet-interactive");
+    if (isInteractive) el.classList.add("leaflet-interactive");
     const leaf = {
-      options: { interactive },
+      options: { interactive: isInteractive },
       _path: el,
       _icon: undefined as HTMLElement | undefined,
       _container: undefined as HTMLElement | undefined,

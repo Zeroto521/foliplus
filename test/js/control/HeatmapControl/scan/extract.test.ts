@@ -175,7 +175,7 @@ describe("scanMapLayers", () => {
     // own layer selection, so a hidden point layer is still a source.
     const m = makeManager();
     stubPointLayers([
-      { id: "hidden", name: "Hidden", visible: false },
+      { id: "hidden", name: "Hidden", isVisible: false },
       { id: "shown", name: "Shown" },
     ]);
     stubFeatures([{ lat: 1, lng: 2 }]);

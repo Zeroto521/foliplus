@@ -105,7 +105,7 @@ export interface ListboxRow {
   element: HTMLElement;
   value: string;
   label: string;
-  disabled: boolean;
+  isDisabled: boolean;
 }
 
 export interface ListboxSurface {
@@ -384,7 +384,7 @@ export const describeListboxFixture = (fixtures: ListboxFixture[]): void => {
       // ── 7. disabled ─────────────────────────────────────────────────
       it("a disabled row cannot be picked (click and Enter are no-ops)", () => {
         const rows = surface.rows();
-        const disabled = rows.find(r => r.disabled);
+        const disabled = rows.find(r => r.isDisabled);
         if (!disabled) return;
         const before = surface.value();
         disabled.element.dispatchEvent(new Event("pointerdown", { bubbles: true }));
@@ -512,7 +512,7 @@ export const bridgedFixture: ListboxFixture = {
         element: el,
         value: el.getAttribute("data-value") ?? "",
         label: el.textContent ?? "",
-        disabled: el.hasAttribute("disabled"),
+        isDisabled: el.hasAttribute("disabled"),
       }));
 
     return {
@@ -574,7 +574,7 @@ export const multiFixture: ListboxFixture = {
         element: el,
         value: el.getAttribute("data-value") ?? "",
         label: el.textContent ?? "",
-        disabled: el.hasAttribute("disabled"),
+        isDisabled: el.hasAttribute("disabled"),
       }));
 
     return {
@@ -637,7 +637,7 @@ export const rampFormFixture: ListboxFixture = {
         element: el,
         value: el.getAttribute("data-value") ?? "",
         label: el.textContent ?? "",
-        disabled: el.hasAttribute("disabled"),
+        isDisabled: el.hasAttribute("disabled"),
       }));
 
     return {
@@ -717,7 +717,7 @@ export const pickerInlineFixture: ListboxFixture = {
         element: el,
         value: el.getAttribute("data-scheme-name") ?? "",
         label: el.querySelector("div")?.textContent ?? "",
-        disabled: el.getAttribute("aria-disabled") === "true",
+        isDisabled: el.getAttribute("aria-disabled") === "true",
       }));
 
     return {
@@ -797,7 +797,7 @@ export const pickerPortalFixture: ListboxFixture = {
         element: el,
         value: el.getAttribute("data-scheme-name") ?? "",
         label: el.querySelector("div")?.textContent ?? "",
-        disabled: el.getAttribute("aria-disabled") === "true",
+        isDisabled: el.getAttribute("aria-disabled") === "true",
       }));
 
     return {

@@ -87,11 +87,11 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/focus/hint.ts",
-    nearLine: 15,
-    lineAnchor: '| "base"',
-    contextAnchor: "type FocusDisabledReason =",
+    nearLine: 16,
+    lineAnchor: 'BASE: "base",',
+    contextAnchor: 'HIDDEN: "hidden",',
     reason:
-      'FocusDisabledReason: "base" is a focus-disabled reason code (a basemap with no bounds), not the layer role; hint.ts:57 already compares ROLE.BASE',
+      'FOCUS_DISABLED_REASON.BASE: "base" is a focus-disabled reason code (a basemap with no bounds), not the layer role; the table is the single source for the reason strings',
   },
   {
     rel: "LayerControl/ui/rowNoun.ts",
@@ -116,7 +116,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/style/dimTable.ts",
-    nearLine: 37,
+    nearLine: 47,
     lineAnchor: 'role: "layer" | "label";',
     contextAnchor: 'key: string; role: "layer" | "label";',
     reason:
@@ -124,7 +124,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/style/dimTable.ts",
-    nearLine: 79,
+    nearLine: 89,
     lineAnchor: 'const PANEL_ROLE = { LAYER: "layer", LABEL: "label" } as const;',
     contextAnchor: "const PANEL_ROLE = {",
     reason:
@@ -132,7 +132,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/style/dimTable.ts",
-    nearLine: 173,
+    nearLine: 183,
     lineAnchor: "const dimsInRole = (",
     contextAnchor: "const dimsInRole = (",
     reason:
@@ -140,7 +140,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/style/dimTable.ts",
-    nearLine: 180,
+    nearLine: 189,
     lineAnchor: "d => !d.isDelegatedOwned && d.role === PANEL_ROLE.LAYER,",
     contextAnchor:
       "const DELEGATED_DIM_ORDER: readonly string[] = STYLE_DIM_TABLE.filter( d => !d.isDelegatedOwned && d.role === PANEL_ROLE.LAYER,",
@@ -192,7 +192,7 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/overlayPanel/menu.ts",
-    nearLine: 209,
+    nearLine: 213,
     lineAnchor: 'owner: "layer",',
     contextAnchor: 'const controller: PanelController = createPanel({ owner: "layer",',
     reason: 'createPanel owner:"layer" — UI panel owner tag',

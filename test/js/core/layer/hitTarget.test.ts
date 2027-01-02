@@ -3,11 +3,11 @@ import hitTargetSource from "#core/layer/hitTarget?raw";
 import { setInteractive } from "#core/layer/index.js";
 
 describe("setInteractive", () => {
-  const makeLeaf = (interactive: boolean) => {
+  const makeLeaf = (isInteractive: boolean) => {
     const el = document.createElement("path");
-    if (interactive) el.classList.add("leaflet-interactive");
+    if (isInteractive) el.classList.add("leaflet-interactive");
     const leaf = {
-      options: { interactive },
+      options: { interactive: isInteractive },
       _map: {} as L.Map,
       _path: el,
       _icon: undefined as HTMLElement | undefined,

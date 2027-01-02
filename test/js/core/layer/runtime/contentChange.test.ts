@@ -69,11 +69,11 @@ describe("ContentChangeChannel", () => {
     const map = makeMap();
     const order: string[] = [];
     const channel = contentChangeOf(map);
-    let reentered = false;
+    let isReentered = false;
     ensureEvents(map).on(EVENTS.LAYER_CONTENT_CHANGED, ({ id }) => {
       order.push(`event:${id}`);
-      if (reentered) return;
-      reentered = true;
+      if (isReentered) return;
+      isReentered = true;
       channel.notify("b");
       channel.notify("a");
     });

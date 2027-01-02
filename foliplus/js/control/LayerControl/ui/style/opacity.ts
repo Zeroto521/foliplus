@@ -9,7 +9,12 @@
 // as the first per-layer dimension. The descriptor owns intent+persist
 // (write / reset / valueSource); commitOpacityPct stays a thin delegate that
 // also syncs the panel rail (UI chrome outside the descriptor).
-import { type VisibilityCommit, announceCommit, applyProjection } from "../apply.js";
+import {
+  REPAINT_MODE,
+  type VisibilityCommit,
+  announceCommit,
+  applyProjection,
+} from "../apply.js";
 import { INTENT } from "../intent.js";
 import { syncNoBasemap } from "../listPanel/visibility.js";
 import { currentOpacity } from "../projection.js";
@@ -155,7 +160,7 @@ const OPACITY_DIMENSION = defineDimension<number>({
     } else {
       void writeIntentKeys(ui, layerId, [[INTENT.OPACITY, opacity]]);
     }
-    const moved = applyProjection(ui, layerId, "debounce");
+    const moved = applyProjection(ui, layerId, REPAINT_MODE.DEBOUNCE);
     const layerInfo = ui.c.layerRegistry.get(layerId);
     if (layerInfo?.role === ROLE.BASE) syncNoBasemap(ui);
     // Announce last, after the hatch: on a layer's first projection the pass
@@ -177,7 +182,7 @@ const OPACITY_DIMENSION = defineDimension<number>({
    *  (`resetLayerOpacity`) owns the notify so the hatch is settled first. */
   reset: (ui, layerId) => {
     resetIntentKeys(ui, layerId, [INTENT.OPACITY]);
-    const moved = applyProjection(ui, layerId, "debounce");
+    const moved = applyProjection(ui, layerId, REPAINT_MODE.DEBOUNCE);
     const layerInfo = ui.c.layerRegistry.get(layerId);
     if (layerInfo?.role === ROLE.BASE) syncNoBasemap(ui);
     return moved;

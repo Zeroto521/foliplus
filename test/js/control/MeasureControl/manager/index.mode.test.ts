@@ -641,12 +641,15 @@ describe("MeasureManager — mode-driven layer interaction lock", () => {
     eachLayer: (fn: (l: unknown) => void) => fn(leaf),
   });
 
-  const makeLeaf = (map: unknown, interactive = true) => {
+  const makeLeaf = (map: unknown, isInteractive = true) => {
     const el = document.createElement("path");
-    if (interactive) el.classList.add("leaflet-interactive");
+    if (isInteractive) el.classList.add("leaflet-interactive");
     return {
       leaf: {
-        options: { interactive } as { interactive: boolean; pane?: string },
+        options: { interactive: isInteractive } as {
+          interactive: boolean;
+          pane?: string;
+        },
         _map: map,
         _path: el,
         _icon: undefined,

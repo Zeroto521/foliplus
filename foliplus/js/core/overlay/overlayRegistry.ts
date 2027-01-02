@@ -26,6 +26,7 @@ import { rankForId } from "./panelRank.js";
 import { isInsideOverlay } from "./pressInside.js";
 import { isNativeEditor } from "#platform/inputOwnership.js";
 import { createLogger } from "#platform/log.js";
+import { KEY } from "#ui/index.js";
 
 const log = createLogger("Overlay");
 
@@ -479,7 +480,7 @@ class OverlayRegistryImpl implements OverlayRegistry {
 
   private dispatchEscape(event: KeyboardEvent): void {
     // An earlier deliberate handler already decided this key: leave it alone.
-    if (event.key !== "Escape" || event.defaultPrevented) return;
+    if (event.key !== KEY.ESCAPE || event.defaultPrevented) return;
     const target = nodeOf(event.target);
     // Escape is a layer-stack key, not a target-owned key: close exactly the
     // highest-ranked open surface, even when focus sits in a lower panel. The

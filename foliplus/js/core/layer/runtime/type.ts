@@ -194,6 +194,17 @@ interface LayerCapabilities {
   hasBounds: boolean;
 }
 
+/** The full-tree migratable audit outcomes. The table is the only source of
+ *  the strings: the union indexes it and every construction / compare uses its
+ *  members. */
+const MIGRATABLE_STATE = {
+  OK: "ok",
+  MIXED: "mixed",
+  EMPTY: "empty",
+} as const;
+
+type MigratableState = (typeof MIGRATABLE_STATE)[keyof typeof MIGRATABLE_STATE];
+
 /** Every carrier question one visit to the tree answers, so a caller that wants
  *  them all pays one walk instead of one per question.
  *
@@ -223,7 +234,7 @@ interface LayerCarrierProbe {
    *  sprite background, not a paintable glyph face. */
   markerColor: NativeOrNoneTier;
   /** The full-tree migratable audit: "mixed" is the degrade signal. */
-  migratable: "ok" | "mixed" | "empty";
+  migratable: MigratableState;
 }
 
 /** Options for registerLayer / createLayerInfo. */
@@ -621,7 +632,7 @@ type LayerMutation =
       index: number;
     };
 
-export { LAYER_MUTATION_KIND };
+export { LAYER_MUTATION_KIND, MIGRATABLE_STATE };
 export type {
   CapTier,
   LayerCapabilities,

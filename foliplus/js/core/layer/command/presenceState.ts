@@ -7,8 +7,16 @@
 // runtime checker below reports a missing, dangling, duplicated or unreachable
 // cell instead of letting a caller guess.
 
-/** The three states a doc node can be in. Display reasons are a separate axis. */
-type PresenceKind = "present" | "dormant" | "tombstone";
+/** The three states a doc node can be in. The table is the only source of the
+ *  strings: the union indexes it and every construction / compare uses its
+ *  members. Display reasons are a separate axis. */
+const PRESENCE_KIND = {
+  PRESENT: "present",
+  DORMANT: "dormant",
+  TOMBSTONE: "tombstone",
+} as const;
+
+type PresenceKind = (typeof PRESENCE_KIND)[keyof typeof PRESENCE_KIND];
 type PresenceState = { readonly kind: PresenceKind };
 
 /** The presence commands: the three live ones plus the planned doc-only restore. */
@@ -24,25 +32,25 @@ type PresenceTransition =
  *  (the design note defers the doc-only restore: no command wiring this version). */
 const PRESENCE_TRANSITIONS = {
   present: {
-    present: { to: "present" },
-    absent: { to: "dormant" },
-    requestDelete: { to: "tombstone" },
+    present: { to: PRESENCE_KIND.PRESENT },
+    absent: { to: PRESENCE_KIND.DORMANT },
+    requestDelete: { to: PRESENCE_KIND.TOMBSTONE },
     restore: { reject: "not_a_row" },
   },
   dormant: {
-    present: { to: "present" },
-    absent: { to: "dormant" },
-    requestDelete: { to: "tombstone" },
+    present: { to: PRESENCE_KIND.PRESENT },
+    absent: { to: PRESENCE_KIND.DORMANT },
+    requestDelete: { to: PRESENCE_KIND.TOMBSTONE },
     restore: { reject: "not_a_row" },
   },
   tombstone: {
     // A tombstone is a no-op for present and absent: a late declaration never
     // overrides a user deletion (command/present.ts:164-170). Only the planned
     // doc-only restore moves it.
-    present: { to: "tombstone" },
-    absent: { to: "tombstone" },
-    requestDelete: { to: "tombstone" },
-    restore: { to: "dormant" },
+    present: { to: PRESENCE_KIND.TOMBSTONE },
+    absent: { to: PRESENCE_KIND.TOMBSTONE },
+    requestDelete: { to: PRESENCE_KIND.TOMBSTONE },
+    restore: { to: PRESENCE_KIND.DORMANT },
   },
 } as const satisfies Record<
   PresenceKind,
@@ -63,7 +71,13 @@ const presenceStateOf = (
 ): PresenceState | null =>
   node === undefined
     ? null
-    : { kind: node.tombstone ? "tombstone" : isRegistered ? "present" : "dormant" };
+    : {
+        kind: node.tombstone
+          ? PRESENCE_KIND.TOMBSTONE
+          : isRegistered
+            ? PRESENCE_KIND.PRESENT
+            : PRESENCE_KIND.DORMANT,
+      };
 
 /** The one lookup; callers never index the table by hand. */
 const transitionOf = (
@@ -71,4 +85,4 @@ const transitionOf = (
   command: PresenceCommandName,
 ): PresenceTransition => PRESENCE_TRANSITIONS[kind][command];
 
-export { presenceStateOf, transitionOf };
+export { PRESENCE_KIND, presenceStateOf, transitionOf };

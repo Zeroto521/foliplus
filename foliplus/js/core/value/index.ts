@@ -31,6 +31,7 @@ export {
   leafProperties,
   numericPropertiesKeys,
   resolveField,
+  INFERRED_FIELD_KIND,
 } from "./field.js";
 export { isFiniteNumber } from "./finite.js";
 export {

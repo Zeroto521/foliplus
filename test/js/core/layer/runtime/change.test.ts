@@ -122,10 +122,10 @@ describe("LayerChangeChannel", () => {
     const { bus, channel } = setup();
     const intent = vi.fn();
     const layer = entry();
-    let corrected = false;
+    let isCorrected = false;
     bus.on(EVENTS.LAYER_SHOWN_CHANGED, () => {
-      if (corrected) return;
-      corrected = true;
+      if (isCorrected) return;
+      isCorrected = true;
       // A subscriber corrects the same layer inside the CHANGE delivery: its
       // round claims a newer revision, so the outer INTENT duplicates the
       // final state and must be dropped.

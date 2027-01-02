@@ -633,5 +633,15 @@
     "file": "foliplus/js/control/LayerControl/type.ts",
     "reason": "Main #2699 replaced the bare ContentChangePolicy kind literals with typeof CONTENT_CHANGE_KIND.NONE/SYNC/FRAME and kept the union arms. This branch's merge resolution keeps every main #2699 line and the kind table, and only applies the branch-wide acronym rename LayerUI -> LayerUi in the remaining type signature (the same rename applied across the tree). No main hunk is reverted; only the renamed type reference differs from main.",
     "mainBlob": "13b1aefe47f7be33a19792c3b141def634624c5f"
+  },
+  {
+    "file": "test/js/control/LayerControl/ui/listPanel/visibility.test.ts",
+    "reason": "Main #2703 renamed LayerUI -> LayerUi and attachUI -> attachUi throughout this file. This branch's merge resolution keeps every #2703 line verbatim and only applies its own PR2 boolean rename checked -> isChecked in the same hunk (LayerUi.handleChange helper), so the merge result differs from main only by that renamed parameter and its assignment. No main hunk is reverted; the pin follows main's current blob so a later main change resurfaces.",
+    "mainBlob": "130676980cb86c775b432962d1d8d8ec4d5eb779"
+  },
+  {
+    "file": "script/check/merge-fidelity-allowlist.json",
+    "reason": "This branch appends the reviewed visibility.test.ts entry above (main #2703's LayerUi rename preserved verbatim, only the branch's checked -> isChecked rename differs). Adding a reviewed entry is the mechanism the allowlist exists for, not a revert of main's entries; the self pin follows main's current blob so a later main hunk resurfaces.",
+    "mainBlob": "50f4e876b0ced3cc76568bf62af54aeac1ae10a7"
   }
 ]

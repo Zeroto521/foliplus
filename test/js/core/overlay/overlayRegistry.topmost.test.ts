@@ -27,7 +27,7 @@ describe("OverlayRegistry", () => {
       const closed = makeEntry({
         id: OVERLAY_IDS.LAYER_ATTRS,
         exclusiveGroup: "layer-control",
-        open: false,
+        isOpen: false,
       });
       const opening = makeEntry({
         id: OVERLAY_IDS.LAYER_STYLE,

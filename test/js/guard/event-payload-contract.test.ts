@@ -258,13 +258,13 @@ describe("event payload contract", () => {
     type EventName = (typeof EVENTS)[keyof typeof EVENTS];
     type Closed<M> = Exclude<EventName, keyof M> extends never ? true : never;
     type NoExtras<M> = Exclude<keyof M, EventName> extends never ? true : never;
-    const closed: Closed<Record<EventName, unknown>> = true;
-    expect(closed).toBe(true);
+    const isClosed: Closed<Record<EventName, unknown>> = true;
+    expect(isClosed).toBe(true);
     // @ts-expect-error - a map missing one event is not closed
-    const missing: Closed<
+    const isMissing: Closed<
       Omit<Record<EventName, unknown>, (typeof EVENTS)["LAYER_SHOWN_CHANGED"]>
     > = true;
-    expect(missing).toBe(true);
+    expect(isMissing).toBe(true);
     // @ts-expect-error - a map with a key EVENTS does not name is not closed
     const extra: NoExtras<Record<EventName, unknown> & { "foliplus:probe": unknown }> =
       true;

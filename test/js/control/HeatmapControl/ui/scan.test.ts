@@ -59,7 +59,7 @@ describe("HeatmapControl empty-source hint", () => {
       get: () => [],
       configurable: true,
     });
-    stubPointLayers([{ id: "hidden", name: "Hidden", visible: false }]);
+    stubPointLayers([{ id: "hidden", name: "Hidden", isVisible: false }]);
     stubFeatures([{ lat: 1, lng: 2 }]);
     const hint = mountHint();
     const ctrl = makeCtrl(m);

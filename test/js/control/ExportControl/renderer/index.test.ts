@@ -612,7 +612,7 @@ describe("render — marker shadows", () => {
     const fixture = makeFixture();
     install(fixture);
     const shadow = fixture.layer._shadow as HTMLElement;
-    let settled = false;
+    let isSettled = false;
     const box = (left: number, top: number) => ({
       left,
       top,
@@ -622,10 +622,10 @@ describe("render — marker shadows", () => {
       bottom: top + 40,
     });
     shadow.getBoundingClientRect = () =>
-      (settled ? box(90, 110) : box(500, 247)) as DOMRect;
+      (isSettled ? box(90, 110) : box(500, 247)) as DOMRect;
     vi.mocked(UTIL.loadImage).mockImplementation(async (src: string) => {
       fixture.loads.push(src);
-      if (src.includes("shadow.png")) settled = true;
+      if (src.includes("shadow.png")) isSettled = true;
       return Object.assign(document.createElement("img"), { src });
     });
 

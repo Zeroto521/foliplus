@@ -205,7 +205,7 @@ const uploadStats = async ({ preSignedUrl, message, fetchImpl = fetch }) => {
  * @param {Record<string, string|undefined>} [opts.env]
  * @param {object|null} [opts.event]
  * @param {typeof fetch} [opts.fetchImpl]
- * @returns {Promise<{payload: object, message: string, uploaded: boolean, url?: string, wrote?: string}>}
+ * @returns {Promise<{payload: object, message: string, isUploaded: boolean, url?: string, wrote?: string}>}
  */
 const runUpload = async ({
   root = ROOT,
@@ -248,11 +248,11 @@ const runUpload = async ({
   if (out) {
     const outPath = resolve(root, out);
     writeFileSync(outPath, `${message}\n`, "utf-8");
-    return { payload, message, uploaded: false, wrote: outPath };
+    return { payload, message, isUploaded: false, wrote: outPath };
   }
 
   if (dryRun) {
-    return { payload, message, uploaded: false };
+    return { payload, message, isUploaded: false };
   }
 
   if (!token) {
@@ -267,7 +267,7 @@ const runUpload = async ({
     fetchImpl,
   });
   await uploadStats({ preSignedUrl: url, message, fetchImpl });
-  return { payload, message, uploaded: true, url };
+  return { payload, message, isUploaded: true, url };
 };
 
 /** CLI entry: parse argv, run the upload, and exit. Exported so tests can
@@ -298,7 +298,7 @@ const main = async (argv = process.argv.slice(2)) => {
       console.log(
         `${OK} wrote ${result.wrote} (${result.payload.assets.length} assets)`,
       );
-    } else if (result.uploaded) {
+    } else if (result.isUploaded) {
       console.log(
         `${OK} uploaded bundle \`${result.payload.bundleName}\` (${result.payload.assets.length} assets)`,
       );

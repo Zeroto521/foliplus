@@ -126,7 +126,7 @@ export const stubPointLayers = (
     id: string;
     name: string;
     kind?: string;
-    visible?: boolean;
+    isVisible?: boolean;
     extent?: unknown;
     count?: unknown;
   }>,
@@ -159,8 +159,8 @@ export const stubPointLayers = (
       : null;
   });
   api.getVisibility = vi.fn((id: string) => {
-    const visible = infos.find(info => info.id === id)?.visible !== false;
-    return { visible, intentVisible: visible, reason: null };
+    const isVisible = infos.find(info => info.id === id)?.isVisible !== false;
+    return { isVisible, intentVisible: isVisible, reason: null };
   });
 };
 

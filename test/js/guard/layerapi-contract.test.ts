@@ -97,17 +97,17 @@ const mutableMembers = (
 const referencingFiles = (sources: ReadonlyMap<string, string>): string[] => {
   const hits: string[] = [];
   for (const [file, src] of sources) {
-    let found = false;
+    let isFound = false;
     const visit = (node: ts.Node): void => {
-      if (found) return;
+      if (isFound) return;
       if (ts.isIdentifier(node) && node.text === VAR) {
-        found = true;
+        isFound = true;
         return;
       }
       ts.forEachChild(node, visit);
     };
     visit(parse(file, src));
-    if (found) hits.push(file);
+    if (isFound) hits.push(file);
   }
   return hits.sort();
 };
@@ -118,21 +118,21 @@ const referencingFiles = (sources: ReadonlyMap<string, string>): string[] => {
 const declarationFiles = (sources: ReadonlyMap<string, string>): string[] => {
   const hits: string[] = [];
   for (const [file, src] of sources) {
-    let found = false;
+    let isFound = false;
     const visit = (node: ts.Node): void => {
-      if (found) return;
+      if (isFound) return;
       if (
         ts.isVariableDeclaration(node) &&
         ts.isIdentifier(node.name) &&
         node.name.text === VAR
       ) {
-        found = true;
+        isFound = true;
         return;
       }
       ts.forEachChild(node, visit);
     };
     visit(parse(file, src));
-    if (found) hits.push(file);
+    if (isFound) hits.push(file);
   }
   return hits.sort();
 };
@@ -731,7 +731,7 @@ describe("LayerApi capability contract", () => {
  *  Getters count - `layers` must stay a getter for isRealLayerControl. */
 const facadeKeys = (
   src: string,
-): { keys: string[]; spread: boolean; found: boolean } => {
+): { keys: string[]; spread: boolean; isFound: boolean } => {
   const sf = parse(CONTROLLER, src);
   let literal: ts.ObjectLiteralExpression | undefined;
   const visit = (node: ts.Node): void => {
@@ -753,7 +753,7 @@ const facadeKeys = (
     ts.forEachChild(node, visit);
   };
   visit(sf);
-  if (!literal) return { keys: [], spread: false, found: false };
+  if (!literal) return { keys: [], spread: false, isFound: false };
   const keys: string[] = [];
   let spread = false;
   for (const prop of literal.properties) {
@@ -763,7 +763,7 @@ const facadeKeys = (
     }
     if (prop.name) keys.push(prop.name.getText(sf));
   }
-  return { keys: keys.sort(), spread, found: true };
+  return { keys: keys.sort(), spread, isFound: true };
 };
 
 /** The mount must call narrowLayerApi(this). Parsed, not grepped: a comment
@@ -771,10 +771,10 @@ const facadeKeys = (
 const mountViolations = (src: string): string[] => {
   const sf = parse(CONTROLLER, src);
   const hits: string[] = [];
-  let found = false;
+  let isFound = false;
   const visit = (node: ts.Node): void => {
     if (ts.isPropertyAssignment(node) && node.name.getText(sf) === "layerApiOf") {
-      found = true;
+      isFound = true;
       let mounts = false;
       const walk = (n: ts.Node): void => {
         if (
@@ -794,7 +794,7 @@ const mountViolations = (src: string): string[] => {
     ts.forEachChild(node, visit);
   };
   visit(sf);
-  if (!found) hits.push(`${CONTROLLER}: layerApiOf not found`);
+  if (!isFound) hits.push(`${CONTROLLER}: layerApiOf not found`);
   return hits;
 };
 
@@ -803,8 +803,8 @@ describe("LayerApi mounted facade", () => {
     // The mounted object is the runtime entry point: a member outside the
     // interface is a second entry point the type never showed. The key set is
     // compared with the interface AST, so there is no hand-copied list.
-    const { keys, spread, found } = facadeKeys(read(CONTROLLER));
-    expect(found, "narrowLayerApi facade object literal must exist").toBe(true);
+    const { keys, spread, isFound } = facadeKeys(read(CONTROLLER));
+    expect(isFound, "narrowLayerApi facade object literal must exist").toBe(true);
     expect(spread, "a spread would hide the exposed key set").toBe(false);
     expect(keys).toEqual(publicInterfaceNames(read(QTYPE)));
     expect(mountViolations(read(CONTROLLER))).toEqual([]);

@@ -9,25 +9,25 @@ type Phase = "open" | "scroll";
 type Sample = Record<Phase, Counts>;
 
 const ops: Op[] = [];
-let dirty = false;
+let isDirty = false;
 let forcedBatches = 0;
 let injectRowReads = false;
 const restorers: (() => void)[] = [];
 
 const noteRead = (kind: LayoutOp): void => {
   ops.push(kind);
-  if (dirty) {
+  if (isDirty) {
     forcedBatches++;
-    dirty = false;
+    isDirty = false;
   }
 };
 const noteWrite = (): void => {
   ops.push("write");
-  dirty = true;
+  isDirty = true;
 };
 const resetOps = (): void => {
   ops.length = 0;
-  dirty = false;
+  isDirty = false;
   forcedBatches = 0;
 };
 

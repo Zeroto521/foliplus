@@ -111,12 +111,12 @@ const horizonProblems = (
 
 /** One entry-level horizon problem, or null: unknown first, then the
  *  retired-only rule, then the live rule. */
-const entryHorizonProblem = (entry: G5Allowance, retired: boolean): string | null => {
+const entryHorizonProblem = (entry: G5Allowance, isRetired: boolean): string | null => {
   const where = `${entry.context}:${entry.token}`;
   if (!(G5_SUNSETS as readonly string[]).includes(entry.sunset)) {
     return `${where}: unknown sunset ${entry.sunset}`;
   }
-  if (retired) {
+  if (isRetired) {
     return entry.sunset === G5_SUNSET
       ? null
       : `${where}: a retired token must sunset at ${G5_SUNSET}`;

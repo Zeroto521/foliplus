@@ -2,7 +2,12 @@
 import * as CONST from "../const.js";
 import type { HeatmapHost } from "../manager/type.js";
 import { rebuildLayerDropdown, resetPanel } from "../ui/index.js";
-import { EVENTS, SettledOperation, VIEW_CHANGE_HINT_KIND } from "#core/event/index.js";
+import {
+  EVENTS,
+  LISTENER_PHASE,
+  SettledOperation,
+  VIEW_CHANGE_HINT_KIND,
+} from "#core/event/index.js";
 import { LAYER_COMMAND, NO_FEATURE_TREE_KINDS } from "#core/layer/index.js";
 import { bindMapSync } from "#core/leaflet/index.js";
 import { debounce } from "#platform/debounce.js";
@@ -162,7 +167,7 @@ const bindMapEvents = (m: HeatmapHost) => {
       m.cache.snapshotLayerId = null;
       m.onSourceContentChange();
     },
-    "internal",
+    LISTENER_PHASE.INTERNAL,
   );
   // View-only changes (order, visibility, folder placement) do not emit
   // LAYER_SHOWN_CHANGED / LAYER_MEMBERSHIP_CHANGED, but they do move the
@@ -194,7 +199,7 @@ const bindMapEvents = (m: HeatmapHost) => {
       if (!sourceChange || m.cache.features === null) return;
       m.onLayerChange();
     },
-    "internal",
+    LISTENER_PHASE.INTERNAL,
   );
   // LayerControl's deleteLayer emits LAYER_DELETED for component-owned layers
   // instead of retiring the id in removedIds, so the heatmap can clear its
@@ -222,7 +227,7 @@ const bindMapEvents = (m: HeatmapHost) => {
       }
       m.saveConfig();
     },
-    "internal",
+    LISTENER_PHASE.INTERNAL,
   );
 };
 

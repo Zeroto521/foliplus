@@ -34,10 +34,10 @@ describe("retireEntry finalization", () => {
     const unload = vi.spyOn(manager.label, "unloadLayer");
     const container = (ui as { uiContainer: HTMLElement }).uiContainer;
     const original = container.querySelector.bind(container);
-    let armed = true;
+    let isArmed = true;
     container.querySelector = ((sel: string) => {
-      if (armed && String(sel).includes("data-layer-id")) {
-        armed = false;
+      if (isArmed && String(sel).includes("data-layer-id")) {
+        isArmed = false;
         throw new Error("panel read failed");
       }
       return original(sel);
@@ -110,12 +110,12 @@ describe("retireEntry finalization", () => {
     // the throw there: a DOM querySelectorAll is no longer part of this step.
     const frame = ui.listPanel.rowFrame!;
     const original = frame.nodeOf;
-    let armed = true;
+    let isArmed = true;
     ui.listPanel.rowFrame = {
       ...frame,
       nodeOf: (key: string) => {
-        if (armed) {
-          armed = false;
+        if (isArmed) {
+          isArmed = false;
           throw new Error("drag boom");
         }
         return original(key);

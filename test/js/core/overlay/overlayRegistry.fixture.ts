@@ -118,7 +118,7 @@ interface EntryOptions {
   dismissOn?: OverlayPhase;
   pressPriority?: number;
   exclusiveGroup?: string;
-  open?: boolean;
+  isOpen?: boolean;
   closable?: () => boolean;
   panels?: () => Element[];
   dismissOnOutside?: (press: OverlayPress) => boolean;
@@ -138,7 +138,7 @@ interface FakeEntry {
 
 const makeEntry = (options: EntryOptions): FakeEntry => {
   const state = {
-    open: options.open ?? true,
+    isOpen: options.isOpen ?? true,
     panels: options.panels ?? ((): Element[] => []),
   };
   const closeCalls: boolean[] = [];
@@ -154,14 +154,14 @@ const makeEntry = (options: EntryOptions): FakeEntry => {
     dismissOnInside: options.dismissOnInside,
     consumePress: options.consumePress,
     panels: () => state.panels(),
-    isOpen: () => state.open,
+    isOpen: () => state.isOpen,
     close: opts => {
       if (options.closable && !options.closable()) return false;
       closeCalls.push(opts.restoreFocus);
-      state.open = false;
+      state.isOpen = false;
     },
   };
-  return { entry, closeCalls, isOpen: () => state.open };
+  return { entry, closeCalls, isOpen: () => state.isOpen };
 };
 
 const press = (target: EventTarget, type: "mousedown" | "click"): MouseEvent => {

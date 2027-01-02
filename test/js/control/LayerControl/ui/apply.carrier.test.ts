@@ -125,11 +125,11 @@ describe("executor: carrier dispatch", () => {
     const layer = paneCapableLayer();
     const { ui, map } = boot([{ id: "unk", name: "Unk", role: "overlay", layer }]);
     ui.setAuthorVisible("unk", true);
-    let flipped = false;
+    let isFlipped = false;
     ui.c.surfaceFor = asDouble<typeof ui.c.surfaceFor>(
       vi.fn(() => ({
         capabilities: {
-          visibility: flipped ? "none" : "native",
+          visibility: isFlipped ? "none" : "native",
           opacity: "none",
           zoomRange: "none",
         },
@@ -137,7 +137,7 @@ describe("executor: carrier dispatch", () => {
       })),
     );
     map.hasLayer = vi.fn(() => {
-      flipped = true;
+      isFlipped = true;
       return true;
     });
     setIntent(ui, "unk", "isVisible", false);

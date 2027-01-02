@@ -26,7 +26,7 @@
 import { DROPDOWN_CLASS, type DropdownClass } from "../className/dropdown.js";
 import { FORM_CLASS } from "../className/form.js";
 import type { Dropdown, DropdownSurface } from "../type.js";
-import { createListbox } from "./listbox.js";
+import { ACTIVE_DESCENDANT, createListbox } from "./listbox.js";
 import { applyOptionRowA11y, applyTriggerA11y } from "./optionRow.js";
 import { dom } from "#platform/dom.js";
 import { createLogger } from "#platform/log.js";
@@ -296,7 +296,7 @@ const createDropdown = (opts: DropdownOptions): Dropdown => {
       dataKey: "data-value",
       selectedClass: DROPDOWN_CLASS.SELECTED,
       disabledAttr: "disabled",
-      activedescendant: "none",
+      activedescendant: ACTIVE_DESCENDANT.NONE,
     },
     classes: {
       list: DROPDOWN_CLASS.LIST,
