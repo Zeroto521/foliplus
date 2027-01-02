@@ -5,14 +5,24 @@ organised by _function_, not by language.
 
 ## Layout
 
-| Path             | Purpose                                                                                                                                                                |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `arg-parser.mjs` | Zero-dependency CLI argument parser shared by `build/`, `check/` and `tool/`. Stays at the root by convention — a single shared util does not need a `lib/` directory. |
-| `budget.json`    | Single source for every structural and performance budget number (bundle, test-size, module-size, perf). Gates read their thresholds from it.                          |
-| `budget.mjs`     | Loader that exports the frozen `budget.json` table to the Node gates.                                                                                                  |
-| `build/`         | JS bundle pipeline (esbuild config, PostCSS, registry scanner, dist-mode marker, glyph table, version resolver).                                                       |
-| `check/`         | Static guards. Each file is one rule; the suffix tells you the language.                                                                                               |
-| `tool/`          | Developer scaffolding (`new-control.mjs`).                                                                                                                             |
+| Path             | Purpose                                                                                                                                                                                                                                                                |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `arg-parser.mjs` | Zero-dependency CLI primitive shared by `build/`, `check/` and `tool/`: `parseArgs` / `usageText` for flags, `isEntry` for the entry decision and `runCli` for the exit wire. Stays at the root by convention — a single shared util does not need a `lib/` directory. |
+| `budget.json`    | Single source for every structural and performance budget number (bundle, test-size, module-size, perf). Gates read their thresholds from it.                                                                                                                          |
+| `budget.mjs`     | Loader that exports the frozen `budget.json` table to the Node gates.                                                                                                                                                                                                  |
+| `build/`         | JS bundle pipeline (esbuild config, PostCSS, registry scanner, dist-mode marker, glyph table, version resolver).                                                                                                                                                       |
+| `check/`         | Static guards. Each file is one rule; the suffix tells you the language.                                                                                                                                                                                               |
+| `tool/`          | Developer scaffolding (`new-control.mjs`).                                                                                                                                                                                                                             |
+
+## CLI convention
+
+Every `script/**` executable decides "am I the entry module?" through
+`isEntry(import.meta.url, process.argv[1])`, or through the shared `runCli(main,
+import.meta.url)` wire that wraps it and lands the returned code on
+`process.exitCode`; `check/cli-entry.mjs` fails on a hand-rolled comparison or a
+local exit wire. Flag-bearing scripts parse through `parseArgs(argv, SPEC)` and
+print `usageText(SPEC)`; a scan-root guard keeps its positional CLI and reads
+`argv[0]` in `main`. Zero-argument guards stay zero-argument.
 
 ## Language ownership
 
@@ -58,7 +68,10 @@ unless you have a concrete reason not to.
    runs in `pre-commit.ci` on every PR; a `.mjs` guard goes into the `lint`
    chain in `package.json` so the CI lint job runs it. The `smoke_wheel.py`
    guard is the only exception — it runs in the release workflow instead (see
-   below).
+   below). The `script-check-registration` guard enforces that every
+   `script/check/` module is named on one of these surfaces or in this README,
+   imported as a shared helper, or allowlisted with a reason and a live
+   reference; a guard wired nowhere fails.
 4. **Private helpers**: module-private functions take a `_` prefix.
 
 ## Guard runtime matrix
