@@ -183,7 +183,7 @@ type SourcePin = {
 const DEFAULT_PINS: readonly SourcePin[] = [
   {
     file: DEFINE_CONTROL_FILE,
-    pattern: /\bmultiplicity\s*=\s*"single"/g,
+    pattern: /\bmultiplicity\s*=\s*OWNER_MULTIPLICITY\.SINGLE/g,
     expected: 1,
     why: "defineControl defaults a first-party owner to single",
   },
@@ -201,7 +201,8 @@ const DEFAULT_PINS: readonly SourcePin[] = [
   },
   {
     file: `${JS_ROOT}/core/controlIdentity.ts`,
-    pattern: /type\s+OwnerMultiplicity\s*=\s*"single"\s*\|\s*"multi"/g,
+    pattern:
+      /\bconst OWNER_MULTIPLICITY\s*=\s*\{\s*SINGLE: "single",\s*MULTI: "multi",\s*\}\s*as const/g,
     expected: 1,
     why: "the multiplicity vocabulary has exactly two values",
   },
@@ -362,7 +363,10 @@ describe("control multiplicity policy", () => {
     expect(pinProblems(PRODUCTION)).toEqual([]);
     const flipped = new Map(PRODUCTION).set(
       DEFINE_CONTROL_FILE,
-      (source ?? "").replace('multiplicity = "single"', 'multiplicity = "multi"'),
+      (source ?? "").replace(
+        "multiplicity = OWNER_MULTIPLICITY.SINGLE",
+        "multiplicity = OWNER_MULTIPLICITY.MULTI",
+      ),
     );
     const problems = pinProblems(flipped);
     expect(problems).toHaveLength(1);

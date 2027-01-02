@@ -260,7 +260,7 @@ export const withApi = (
   getVisibility: (id: string) => {
     const entry = layers.find(l => l.id === id);
     const isVisible = entry?.isVisible ?? true;
-    return { isVisible: isVisible, intentVisible: isVisible, reason: null };
+    return { isVisible, intentVisible: isVisible, reason: null };
   },
   getExportFacts: (id: string) => {
     const entry = layers.find(l => l.id === id);

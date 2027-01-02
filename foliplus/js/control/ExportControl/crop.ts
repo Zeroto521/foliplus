@@ -319,8 +319,9 @@ const onPointerMove = (m: ExportHost, event: PointerEvent) => {
   st.rect = nextRect;
   m.updateBoxStyle(st.box, nextRect);
   // Only update the hint when the size changes (resize), not on pure move
-  if (type !== CROP_DRAG_MOVE)
+  if (type !== CROP_DRAG_MOVE) {
     m.showHintWithInfo(nextRect, m.translate("hint_unlocked"));
+  }
 };
 
 /** The one restore path. Every ending arrives here through the drag session —

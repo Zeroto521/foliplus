@@ -8,17 +8,8 @@ import {
   type OrderView,
   resolveOrderView as resolveOrderViewOf,
 } from "../resolve/view.js";
-import { runEffects } from "./effect.js";
+import { PERSIST_MODE, type PersistMode, runEffects } from "./effect.js";
 import type { ViewChangeHint } from "#core/event/index.js";
-
-/** `auto` persists only when the run step actually changed the doc. The table
- *  is the only source of the string: the union indexes it and every
- *  construction / compare uses its member. */
-const PERSIST_MODE = {
-  AUTO: "auto",
-} as const;
-
-type PersistMode = boolean | (typeof PERSIST_MODE)[keyof typeof PERSIST_MODE];
 
 interface ApplyOptions {
   /** `auto` persists only when the run step actually changed the doc. */

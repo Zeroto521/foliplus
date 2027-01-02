@@ -7,8 +7,18 @@
 // publish; hints are bounded category+key signals, never a second View.
 import type { OrderDoc } from "../model/type.js";
 import type { OrderView } from "../resolve/view.js";
-import { type ApplyOptions, type ApplyPorts, PERSIST_MODE } from "./apply.js";
+import type { ApplyOptions, ApplyPorts } from "./apply.js";
 import { VIEW_CHANGE_HINT_KIND, type ViewChangeHint } from "#core/event/index.js";
+
+/** `auto` persists only when the run step actually changed the doc. The table
+ *  is the only source of the string: the union indexes it and every
+ *  construction / compare uses its member. It lives here, next to its only
+ *  reader, so the effect table never reaches back into the apply pipeline. */
+const PERSIST_MODE = {
+  AUTO: "auto",
+} as const;
+
+type PersistMode = boolean | (typeof PERSIST_MODE)[keyof typeof PERSIST_MODE];
 
 const VIEW_CHANGE_HINT_LIMIT = 16;
 const EMPTY_VIEW_CHANGE_HINTS: readonly ViewChangeHint[] = Object.freeze([]);
@@ -169,4 +179,5 @@ const runEffects = (ctx: EffectContext): OrderView => {
   return view;
 };
 
-export { runEffects };
+export type { PersistMode };
+export { PERSIST_MODE, runEffects };

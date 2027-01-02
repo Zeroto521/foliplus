@@ -35,7 +35,7 @@ describe("declared present options", () => {
       "utf8",
     );
     expect(src).toMatch(
-      /\{\s*registryRole\s*=\s*null,\s*base\s*=\s*"bottom"(?:,\s*force\s*=\s*false)?\s*\}\s*:\s*PresentDeclaredOptions\s*=\s*\{\}/,
+      /\{\s*registryRole\s*=\s*null,\s*base\s*=\s*PRESENT_BASE\.BOTTOM(?:,\s*force\s*=\s*false,?)?\s*\}\s*:\s*PresentDeclaredOptions\s*=\s*\{\}/,
     );
     expect(src).not.toMatch(/registryRole:\s*LayerRole\s*\|\s*null\s*=\s*null/);
   });

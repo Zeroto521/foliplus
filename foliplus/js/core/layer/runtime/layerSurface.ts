@@ -35,13 +35,13 @@ import {
 } from "./capabilityProbe.js";
 import { assertInsideOwnedPanes, visibleDomOf } from "./carrier.js";
 import type { PaneManager } from "./pane.js";
-import type {
-  LayerCapabilities,
-  LayerCarrierProbe,
-  PinnableNode,
-  SurfaceFaceOptions,
+import {
+  type LayerCapabilities,
+  type LayerCarrierProbe,
+  MIGRATABLE_STATE,
+  type PinnableNode,
+  type SurfaceFaceOptions,
 } from "./type.js";
-import { MIGRATABLE_STATE } from "./type.js";
 import { zFor } from "./z.js";
 import { createLogger } from "#platform/log.js";
 

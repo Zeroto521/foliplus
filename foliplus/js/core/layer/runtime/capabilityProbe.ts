@@ -4,12 +4,12 @@ import type { LayerKind } from "../model/type.js";
 import { deriveLayerKind } from "./capabilityQuery.js";
 import { isMigratableLeaf } from "./carrier.js";
 import { safeRead } from "./safeRead.js";
-import type {
-  LayerCapabilities,
-  LayerCarrierProbe,
-  SurfaceFaceOptions,
+import {
+  type LayerCapabilities,
+  type LayerCarrierProbe,
+  MIGRATABLE_STATE,
+  type SurfaceFaceOptions,
 } from "./type.js";
-import { MIGRATABLE_STATE } from "./type.js";
 import { isGroupNode, someLeaf, walkLeaf } from "./walkLeaf.js";
 import { isPixelRadiusLeaf } from "#core/leafletAdapter.js";
 import { isObjectLike } from "#platform/object.js";
