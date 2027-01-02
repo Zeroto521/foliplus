@@ -16,7 +16,7 @@ import { EVENTS } from "#core/event/index.js";
 import { type LayerRecord, ROLE } from "#core/layer/index.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { clearDragState } from "#control/LayerControl/ui/listPanel/drag.js";
 import {
   handleDragEnd,
@@ -975,7 +975,7 @@ describe("ui/drag", () => {
 describe("showReorderBlockedHint", () => {
   it("hints once per cooldown window", () => {
     const showHint = vi.fn();
-    const ui = asDouble<LayerUI>({
+    const ui = asDouble<LayerUi>({
       config: { name: "LayerControl" },
       translate: (k: string) => k,
       c: {

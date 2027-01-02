@@ -20,7 +20,7 @@
 // test), so the row presence never changes when a dim joins the projection.
 // The per-dimension gates are now `capabilityGate` over this projection (the
 // gate move); other consumers of the old gate aliases migrate separately.
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import {
   EMPTY_DIMS,
   type StyleDimKey,
@@ -64,7 +64,7 @@ interface StyleCapability {
  *  missing layer is a programming error, but the reader must not throw where
  *  the gates return `false`). Everything else reads the surface's capability
  *  slots and the registry entry's author declarations — no re-derivation. */
-const styleCapability = (ui: LayerUI, layerId: string): StyleCapability => {
+const styleCapability = (ui: LayerUi, layerId: string): StyleCapability => {
   const layerInfo = ui.c.layerRegistry.get(layerId);
   if (!layerInfo) {
     return {
@@ -91,7 +91,7 @@ const styleCapability = (ui: LayerUI, layerId: string): StyleCapability => {
  *  dim -> capability slot mapping; it only names the dim it gates. */
 const capabilityGate = (
   key: StyleDimKey,
-): ((ui: LayerUI, layerId: string) => boolean) => {
+): ((ui: LayerUi, layerId: string) => boolean) => {
   return (ui, layerId) => styleCapability(ui, layerId).dims[key];
 };
 

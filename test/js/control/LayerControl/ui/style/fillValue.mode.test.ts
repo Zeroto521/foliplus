@@ -273,7 +273,7 @@ describe("mode resolution contract — fill side (Section B: migration criteria)
       c: { layerRegistry: new Map(), findLayer: () => null },
     });
     const forgetKind = vi
-      .spyOn(valueModule, "forgetInferredKind")
+      .spyOn(valueModule, "invalidateInferredKind")
       .mockImplementation(() => undefined);
     const forgetKey = vi
       .spyOn(declaredModule, "forgetDeclaredKey")

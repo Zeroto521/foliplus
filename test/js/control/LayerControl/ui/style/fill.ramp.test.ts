@@ -14,7 +14,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CLASS_COUNT } from "#core/value/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   FILL_DIMENSION,
@@ -27,7 +27,7 @@ import {
 } from "#control/LayerControl/ui/style/index.js";
 
 describe("fill ramp detail — field / method / classes / scheme", () => {
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   beforeEach(() => {
     installChroma(["#111111", "#222222", "#333333"]);
@@ -253,7 +253,7 @@ describe("fill ramp detail — field / method / classes / scheme", () => {
 });
 
 describe("fill ramp persistence and reset", () => {
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   let layer: ReturnType<typeof makeLayer>;
 
@@ -465,7 +465,7 @@ describe("content-change replay", () => {
     setIntent(fixture.ui, "overlay1", "fillOpacity", 0.4);
 
     const policy = FILL_DIMENSION.contentChange as {
-      run: (ui: LayerUI, layerId: string) => void;
+      run: (ui: LayerUi, layerId: string) => void;
     };
 
     policy.run(fixture.ui, "overlay1");

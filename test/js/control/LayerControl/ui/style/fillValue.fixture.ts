@@ -4,7 +4,7 @@ import { installChroma } from "./chroma.fixture.js";
 import { vi } from "vitest";
 import type { ValueConfig } from "#core/layer/index.js";
 import { DEFAULT_SCHEMES, METHOD } from "#core/value/index.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { pinStyleOnHighlight } from "#control/LayerControl/ui/style/pin.js";
 
 export { installChroma };
@@ -53,10 +53,10 @@ export const makeFeatureLayer = (
   };
 };
 
-/** Create a minimal mock LayerUI for applyValueFill. Built through the
- *  shared makeDerivedUI proxy so the return is a real LayerUI without a
+/** Create a minimal mock LayerUi for applyValueFill. Built through the
+ *  shared makeDerivedUI proxy so the return is a real LayerUi without a
  *  per-suite cast; overrides carry only the collaborators read here. */
-export const makeUI = (layer: unknown): LayerUI =>
+export const makeUI = (layer: unknown): LayerUi =>
   makeDerivedUI({
     translate: (key: unknown) => key,
     _: (key: unknown) => key,

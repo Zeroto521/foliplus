@@ -7,14 +7,14 @@ import type { LayerSurface } from "#core/layer/index.js";
 import { PANEL_CLASS } from "#ui/className/panel.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { setIntent } from "#control/LayerControl/ui/intent.js";
 import { FILL_DIMENSION } from "#control/LayerControl/ui/style/fill.js";
 
-describe("LayerUI style panel — fill color", () => {
+describe("LayerUi style panel — fill color", () => {
   let manager: LayerController;
 
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   beforeEach(() => {
     const fixture = initWithFillLayer();

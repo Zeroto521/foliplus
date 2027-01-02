@@ -8,7 +8,7 @@ import {
 } from "./fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/ExportControl/const.js";
-import { renderPaneSVG } from "#control/ExportControl/renderer/svg.js";
+import { renderPaneSvg } from "#control/ExportControl/renderer/svg.js";
 import * as UTIL from "#control/ExportControl/util.js";
 
 vi.mock("#control/ExportControl/util.js", async () => {
@@ -32,7 +32,7 @@ const mount = (p: HTMLElement): HTMLElement => {
   return container;
 };
 
-describe("renderPaneSVG", () => {
+describe("renderPaneSvg", () => {
   const NS = CONST.SVG_NS;
 
   const pane = () => {
@@ -50,7 +50,7 @@ describe("renderPaneSVG", () => {
     p.appendChild(svg);
     stubLoad();
 
-    await renderPaneSVG(mount(p), positionedRC(1000, 1000, ctx), p);
+    await renderPaneSvg(mount(p), positionedRC(1000, 1000, ctx), p);
 
     expect(ctx.drawImage).toHaveBeenCalledTimes(1);
   });
@@ -66,7 +66,7 @@ describe("renderPaneSVG", () => {
     p.appendChild(svg);
     stubLoad();
 
-    await renderPaneSVG(mount(p), positionedRC(1000, 1000, ctx), p);
+    await renderPaneSvg(mount(p), positionedRC(1000, 1000, ctx), p);
 
     expect(ctx.drawImage).toHaveBeenCalledTimes(1);
   });
@@ -79,7 +79,7 @@ describe("renderPaneSVG", () => {
     p.appendChild(svg);
     const load = stubLoad();
 
-    await renderPaneSVG(mount(p), positionedRC(1000, 1000, ctx), p);
+    await renderPaneSvg(mount(p), positionedRC(1000, 1000, ctx), p);
 
     expect(load).not.toHaveBeenCalled();
     expect(ctx.drawImage).not.toHaveBeenCalled();
@@ -94,7 +94,7 @@ describe("renderPaneSVG", () => {
     p.appendChild(svg);
     const load = stubLoad();
 
-    await renderPaneSVG(mount(p), positionedRC(1000, 1000, ctx), p);
+    await renderPaneSvg(mount(p), positionedRC(1000, 1000, ctx), p);
 
     expect(load).not.toHaveBeenCalled();
     expect(ctx.drawImage).not.toHaveBeenCalled();
@@ -114,7 +114,7 @@ describe("renderPaneSVG", () => {
     svg.appendChild(document.createElementNS(NS, "path"));
     p.appendChild(svg);
     stubLoad();
-    await renderPaneSVG(mount(p), positionedRC(1000, 1000, ctx), p);
+    await renderPaneSvg(mount(p), positionedRC(1000, 1000, ctx), p);
     expect(ctx.drawImage).toHaveBeenCalledTimes(1);
     expect(alphaDuringDraw).toBe(0.5);
     expect(ctx.globalAlpha).toBe(1);
@@ -138,7 +138,7 @@ describe("renderPaneSVG", () => {
     const srcs = captureSources();
     stubLoad();
 
-    await renderPaneSVG(mount(p), positionedRC(1000, 1000, ctx), p);
+    await renderPaneSvg(mount(p), positionedRC(1000, 1000, ctx), p);
 
     expect(ctx.drawImage).toHaveBeenCalledTimes(1);
     expect((srcs[0] || "").match(/visibility:\s*hidden/g)).toBeNull();
@@ -160,7 +160,7 @@ describe("renderPaneSVG", () => {
     });
 
     await expect(
-      renderPaneSVG(mount(p), positionedRC(1000, 1000, ctx), p),
+      renderPaneSvg(mount(p), positionedRC(1000, 1000, ctx), p),
     ).rejects.toThrow("boom");
 
     expect(p.style.visibility).toBe("hidden");
@@ -186,7 +186,7 @@ describe("renderPaneSVG", () => {
     const srcs = captureSources();
     stubLoad();
 
-    await renderPaneSVG(mount(p), positionedRC(1000, 1000, ctx), p);
+    await renderPaneSvg(mount(p), positionedRC(1000, 1000, ctx), p);
 
     const src = srcs[0] || "";
     expect((src.match(/visibility:\s*hidden/g) || []).length).toBe(1);
@@ -219,7 +219,7 @@ describe("renderPaneSVG", () => {
       const srcs = captureSources();
       stubLoad();
 
-      await renderPaneSVG(mount(p), positionedRC(1000, 1000, ctx), p);
+      await renderPaneSvg(mount(p), positionedRC(1000, 1000, ctx), p);
 
       const src = srcs[0] || "";
       // Neither hidden path appears in the serialised SVG.
@@ -254,7 +254,7 @@ describe("renderPaneSVG", () => {
     const srcs = captureSources();
     stubLoad();
 
-    await renderPaneSVG(mount(p), positionedRC(1000, 1000, ctx), p);
+    await renderPaneSvg(mount(p), positionedRC(1000, 1000, ctx), p);
 
     const src = srcs[0] || "";
     expect(src).toContain("L 200 200");
@@ -288,7 +288,7 @@ describe("renderPaneSVG", () => {
     const srcs = captureSources();
     stubLoad();
 
-    await renderPaneSVG(mount(p), positionedRC(1000, 1000, ctx), p);
+    await renderPaneSvg(mount(p), positionedRC(1000, 1000, ctx), p);
 
     expect(ctx.drawImage).toHaveBeenCalledTimes(1);
     expect(srcs).toHaveLength(1);
@@ -320,7 +320,7 @@ describe("renderPaneSVG", () => {
     const srcs = captureSources();
     stubLoad();
 
-    await renderPaneSVG(mount(p), positionedRC(1000, 1000, ctx), p);
+    await renderPaneSvg(mount(p), positionedRC(1000, 1000, ctx), p);
 
     expect(ctx.drawImage).toHaveBeenCalledTimes(1);
     expect(srcs[0]).toContain("L 180 180");
@@ -340,7 +340,7 @@ describe("renderPaneSVG", () => {
     load2.mockClear();
     const srcs2 = captureSources();
 
-    await renderPaneSVG(mount(p2), positionedRC(1000, 1000, ctx2), p2);
+    await renderPaneSvg(mount(p2), positionedRC(1000, 1000, ctx2), p2);
 
     expect(load2).not.toHaveBeenCalled();
     expect(ctx2.drawImage).not.toHaveBeenCalled();
@@ -358,13 +358,13 @@ describe("renderPaneSVG", () => {
     p.appendChild(svg);
     stubLoad();
 
-    await renderPaneSVG(mount(p), positionedRC(1000, 1000, ctx), p);
+    await renderPaneSvg(mount(p), positionedRC(1000, 1000, ctx), p);
 
     expect(ctx.drawImage).toHaveBeenCalledTimes(1);
   });
 });
 
-describe("renderPaneSVG — branch edges", () => {
+describe("renderPaneSvg — branch edges", () => {
   it("skips computed-style props whose value is empty", async () => {
     const ctx = makeMockCtx();
     const p = document.createElement("div");
@@ -401,7 +401,7 @@ describe("renderPaneSVG — branch edges", () => {
       }),
     );
     stubLoad();
-    await renderPaneSVG(mount(p), positionedRC(1000, 1000, ctx), p);
+    await renderPaneSvg(mount(p), positionedRC(1000, 1000, ctx), p);
     expect(ctx.drawImage).toHaveBeenCalled();
   });
 
@@ -416,7 +416,7 @@ describe("renderPaneSVG — branch edges", () => {
     const load = vi
       .spyOn(UTIL, "loadImage")
       .mockResolvedValue(document.createElement("img"));
-    await renderPaneSVG(mount(p), positionedRC(1000, 1000, ctx), p);
+    await renderPaneSvg(mount(p), positionedRC(1000, 1000, ctx), p);
     // Either skipped by the empty-content guard or the length guard — no draw.
     expect(ctx.drawImage).not.toHaveBeenCalled();
     // load may or may not be called depending on which guard fires first.

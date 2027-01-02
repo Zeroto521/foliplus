@@ -62,7 +62,7 @@ import path from "node:path";
 const ARGV_TOKEN = ["process", "argv"].join(".");
 
 /** Calls that may receive process.argv[1] as a whole data argument. */
-const ENTRY_ALLOWED_CALLEES = new Set(["isEntry", "runCli"]);
+const ENTRY_ALLOWED_CALLEE_NAMES = new Set(["isEntry", "runCli"]);
 
 /** Minimum number of script modules the walk must find. Deliberately well
  *  below the real count (the walk prints `scanned.length` on failure), so
@@ -98,7 +98,7 @@ const RUN_CLI_DEF_RE = /\b(?:const|function)\s+runCli\b/g;
 const RUN_CLI_USERS_FLOOR = 20;
 
 /** The innermost call `(` enclosing `index`, with its callee name. */
-const enclosingCall = (code, index) => {
+const enclosingCallOrNull = (code, index) => {
   let depth = 0;
   for (let i = index - 1; i >= 0; i -= 1) {
     const ch = code[i];
@@ -159,7 +159,7 @@ const matchingDelimiter = (code, open, openCh, closeCh) => {
 };
 
 /** Locate `runCli`'s parameter list and body brace. */
-const findRunCli = code => {
+const findRunCliOrNull = code => {
   const decl = /\b(?:const\s+runCli\s*=\s*|function\s+runCli\s*)\(/.exec(code);
   if (!decl) return null;
   const open = decl.index + decl[0].length - 1;
@@ -174,7 +174,7 @@ const findRunCli = code => {
 
 /** A `runCli` that takes `entry` must delegate the decision to `isEntry`. */
 const checkRunCli = code => {
-  const decl = findRunCli(code);
+  const decl = findRunCliOrNull(code);
   if (!decl || !/\bentry\b/.test(decl.params)) return [];
   const line = lineAt(code, decl.index);
   if (decl.bodyOpen === -1) {
@@ -245,7 +245,7 @@ const checkSource = (source, { isEntryOwner = false } = {}) => {
       continue;
     }
 
-    const call = enclosingCall(code, i);
+    const call = enclosingCallOrNull(code, i);
     if (!call) {
       hits.push({
         line,
@@ -263,7 +263,7 @@ const checkSource = (source, { isEntryOwner = false } = {}) => {
         ? arg.slot === 1 && arg.args[0].trim() === "import.meta.url"
         : arg.slot >= 1;
     if (
-      !ENTRY_ALLOWED_CALLEES.has(call.name) ||
+      !ENTRY_ALLOWED_CALLEE_NAMES.has(call.name) ||
       arg.text.trim() !== `${ARGV_TOKEN}[1]` ||
       !positioned
     ) {

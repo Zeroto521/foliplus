@@ -3,14 +3,14 @@ import * as CONST from "../const.js";
 import type { FilterResetScope } from "../manager/type.js";
 import { updateFieldSelector } from "./field.js";
 import { resolveScheme } from "./runtime.js";
-import type { HeatmapControlUI } from "./type.js";
+import type { HeatmapControlUi } from "./type.js";
 import { adjustPanelZIndex } from "#core/leaflet/index.js";
 import { CLASS_COUNT } from "#core/value/index.js";
 import { clamp } from "#platform/math.js";
 import { PANEL_CLASS, writeSelectValue } from "#ui/index.js";
 
 /** Collapse the heatmap panel for the dismiss branch of the Clear outcome. */
-const collapseHeatmapPanel = (ctrl: HeatmapControlUI): void => {
+const collapseHeatmapPanel = (ctrl: HeatmapControlUi): void => {
   ctrl.ctrl.classList.remove(PANEL_CLASS.EXPANDED);
   ctrl.ctrl.classList.add(PANEL_CLASS.COLLAPSED);
   adjustPanelZIndex({ container: ctrl.ctrl, isExpanded: false });
@@ -20,7 +20,7 @@ const collapseHeatmapPanel = (ctrl: HeatmapControlUI): void => {
  *  dropdown trigger — the native select is hidden behind the shared dropdown,
  *  so it cannot take focus itself. */
 const heatmapClearFocus = (
-  ctrl: HeatmapControlUI,
+  ctrl: HeatmapControlUi,
   clearBtn: HTMLButtonElement,
 ): HTMLElement => {
   if (clearBtn.offsetParent) return clearBtn;
@@ -32,7 +32,7 @@ const heatmapClearFocus = (
  *  defaults, canvas wiped, every dropdown on its placeholder. Shared by the
  *  panel's Clear button and the LAYER_DELETED path (LayerControl's more-menu
  *  clear) so clearing the heatmap reads the same way from either entry. */
-const resetPanel = (ctrl: HeatmapControlUI, scope: FilterResetScope = "source") => {
+const resetPanel = (ctrl: HeatmapControlUi, scope: FilterResetScope = "source") => {
   ctrl.mgr.resetState(ctrl.config, scope);
   ctrl.mgr.clearHeatmapCanvas();
   // Read the reset values off the manager instead of recomputing the defaults —

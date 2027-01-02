@@ -10,7 +10,7 @@
 //
 // The filter panel's Clear follows the same contract (disabled exactly when
 // there is nothing to clear); this module is its style-panel twin.
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import { styleCapability } from "./styleCapability.js";
 import type { LayerOverride, LayerRecord } from "#core/layer/index.js";
 import { isObjectLike } from "#platform/object.js";
@@ -59,7 +59,7 @@ const sameStyleValue = (a: unknown, b: unknown): boolean => {
 };
 
 /** Whether the user set any style-panel dimension on this layer. */
-const hasStyleIntent = (ui: LayerUI, layerId: string): boolean =>
+const hasStyleIntent = (ui: LayerUi, layerId: string): boolean =>
   STYLE_RESET_OVERRIDES.some(override => ui.intentStore.isIntentSet(layerId, override));
 
 /** Whether a delegated layer's component style has moved off the snapshot its
@@ -84,7 +84,7 @@ const hasDelegatedStyleMoved = (layerInfo: LayerRecord): boolean => {
  *  third-party canvas layers carry their style on the component rather than in
  *  the intent store, and the label config is the final rider (its owner keeps
  *  a separate map and has no provenance axis). */
-const layerStyleIsPristine = (ui: LayerUI, layerId: string): boolean => {
+const layerStyleIsPristine = (ui: LayerUi, layerId: string): boolean => {
   if (hasStyleIntent(ui, layerId)) return false;
   const layerInfo = ui.c.layerRegistry.get(layerId);
   if (!layerInfo) return true;
@@ -103,7 +103,7 @@ const layerStyleIsPristine = (ui: LayerUI, layerId: string): boolean => {
  *  once): a live drag publishes a style change per frame, and re-querying the
  *  panel on every one of them buys nothing. */
 const syncResetButton = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   button: HTMLButtonElement | null,
 ): void => {

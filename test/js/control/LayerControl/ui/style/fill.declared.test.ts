@@ -12,7 +12,7 @@ import {
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { dropdownOf } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import { FILL_DIMENSION, resetLayerFill } from "#control/LayerControl/ui/style/fill.js";
 import { invalidateFieldCache } from "#control/LayerControl/ui/style/index.js";
@@ -551,7 +551,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
 
     const when = (
       FILL_DIMENSION.contentChange as {
-        when: (ui: LayerUI, layerId: string) => boolean;
+        when: (ui: LayerUi, layerId: string) => boolean;
       }
     ).when;
 
@@ -828,7 +828,7 @@ describe("declared fill — foliplus={'fill': ...}", () => {
 
     const when = (
       FILL_DIMENSION.contentChange as {
-        when?: (u: LayerUI, id: string) => boolean;
+        when?: (u: LayerUi, id: string) => boolean;
       }
     ).when!;
 

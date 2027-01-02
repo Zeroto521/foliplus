@@ -58,13 +58,13 @@ const bind = (
   const map = makeMap(opts);
   const container = document.createElement("div");
   const log = makeLogger();
-  const cleanup = bindControlZoomRange({
+  const dispose = bindControlZoomRange({
     map,
     container,
     range,
     log,
   });
-  return { map, container, log, cleanup };
+  return { map, container, log, dispose };
 };
 
 describe("bindControlZoomRange", () => {
@@ -87,13 +87,13 @@ describe("bindControlZoomRange", () => {
   });
 
   it("leaves an undeclared control visible without a listener", () => {
-    const { container, map, cleanup } = bind(null, { zoom: 10 });
+    const { container, map, dispose } = bind(null, { zoom: 10 });
 
     expect(map.on).not.toHaveBeenCalled();
     expect(container.classList.contains(PANEL_CLASS.HIDDEN)).toBe(false);
     map.setZoom(18);
     expect(container.classList.contains(PANEL_CLASS.HIDDEN)).toBe(false);
-    expect(() => cleanup()).not.toThrow();
+    expect(() => dispose()).not.toThrow();
   });
 
   it("treats a declaration that cannot meet the map as undeclared and warns once", () => {
@@ -207,10 +207,10 @@ describe("bindControlZoomRange", () => {
   });
 
   it("detaches its zoomend listener on cleanup", () => {
-    const { map, container, cleanup } = bind({ min: 8, max: 12 }, { zoom: 10 });
+    const { map, container, dispose } = bind({ min: 8, max: 12 }, { zoom: 10 });
     (map.off as ReturnType<typeof vi.fn>).mockClear();
 
-    cleanup();
+    dispose();
 
     expect(map.off).toHaveBeenCalledWith("zoomend", expect.any(Function));
     expect(map.off).toHaveBeenCalledWith("zoomlevelschange", expect.any(Function));

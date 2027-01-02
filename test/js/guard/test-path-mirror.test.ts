@@ -485,18 +485,6 @@ const COMMENT_PATH_EXCEPTIONS: ReadonlyArray<{
     reason:
       "negative example: the comment names the path that no longer resolves, as the fossil the mirror test rejects",
   },
-  {
-    file: "test/js/guard/script-naming.test.ts",
-    token: "script/a.mjs",
-    reason:
-      "synthetic probe fixture: the RED probes build a throwaway script tree in a temp dir, so the stem is never a real repo path",
-  },
-  {
-    file: "test/js/guard/script-naming.test.ts",
-    token: "script/build/x.mjs",
-    reason:
-      "synthetic probe value: the RULE 5 probe fixture stores a repo-relative path string that exists only inside the temp tree",
-  },
 ];
 
 const COMMENT_SCAN_GLOBS = [

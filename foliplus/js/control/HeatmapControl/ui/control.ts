@@ -3,13 +3,13 @@ import * as CONST from "../const.js";
 import { rebuildLayerDropdown, updateFieldSelector } from "./field.js";
 import { collapseHeatmapPanel, heatmapClearFocus, resetPanel } from "./focus.js";
 import { persist } from "./runtime.js";
-import type { HeatmapControlUI } from "./type.js";
+import type { HeatmapControlUi } from "./type.js";
 import { EVENTS, EVENT_ORIGIN, publish } from "#core/event/index.js";
 import { CLASS_COUNT, isClassifyMethod } from "#core/value/index.js";
 import { clamp } from "#platform/math.js";
 import { finishPanelReset, writeSelectValue } from "#ui/index.js";
 
-const bindPanelHandlers = (ctrl: HeatmapControlUI, panelContent: HTMLElement): void => {
+const bindPanelHandlers = (ctrl: HeatmapControlUi, panelContent: HTMLElement): void => {
   // schemePickerCleanup: permanent destroy — called by HeatmapControl.destroy().
   ctrl.schemePickerCleanup = () => {
     ctrl.schemePicker?.destroy();

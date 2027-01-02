@@ -59,7 +59,7 @@
   z-index: var(--foliplus-z-index-export-fold);
 
   /* Confirm/download buttons: red accent to distinguish from cancel */
-  .foliplus-tool-btn.foliplus-confirm {
+  .foliplus-tool-btn.foliplus-export-confirm {
     color: var(--foliplus-accent-primary);
   }
 }
@@ -152,7 +152,7 @@
   /* Hover/press: the soft glow deepens one step so the crop frame reads as
      under the cursor / being pressed without moving the dashes or the dim
      mask. Locked boxes have pointer-events: none, so they never light. */
-  &:not(.foliplus-locked):is(:hover, :active) {
+  &:not(.foliplus-is-locked):is(:hover, :active) {
     box-shadow: 0 0 var(--foliplus-size-24) var(--foliplus-marquee-glow-color);
   }
 
@@ -164,7 +164,7 @@
     box-shadow: 0 0 0 var(--foliplus-export-dim-extent) var(--foliplus-export-dim-color);
     z-index: -1;
   }
-  &.foliplus-locked {
+  &.foliplus-is-locked {
     cursor: default;
     /* Same accent color + thickness as the dashed border, only solid. */
     border: var(--foliplus-border-thick) solid var(--foliplus-accent-primary);
@@ -293,10 +293,10 @@
 }
 
 /* Locked: hide handles and center anchor */
-.foliplus-export-box.foliplus-locked .foliplus-export-handle {
+.foliplus-export-box.foliplus-is-locked .foliplus-export-handle {
   display: none;
 }
-.foliplus-export-box.foliplus-locked .foliplus-export-center {
+.foliplus-export-box.foliplus-is-locked .foliplus-export-center {
   display: none;
 }
 

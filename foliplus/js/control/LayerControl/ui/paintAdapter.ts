@@ -12,7 +12,7 @@
 // The gather is delegated, not re-implemented: `visibilityQueryOf` is the only place
 // that knows how declared, container (HIDDEN face), zoom, opacity and filter are
 // read, and a second copy here is exactly the drift this file removes.
-import type { LayerUI } from "./surface.js";
+import type { LayerUi } from "./surface.js";
 import {
   type LayerRecord,
   type VisibilityFactors,
@@ -24,7 +24,7 @@ import {
  *  place that knows how each is read. Null when the control cannot answer (no
  *  panel yet, an unregistered id). */
 const paintFactors = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerInfo: LayerRecord,
 ): VisibilityFactors | null => {
   const query =
@@ -42,7 +42,7 @@ const paintFactors = (
  *  the snapshot or the leaf values. A caller asking the yes/no question (the
  *  focus pane, a layer whose surface is gone) must not pay for - or fail on - a
  *  snapshot the control cannot build for that layer. */
-const paintsNow = (ui: LayerUI, layerInfo: LayerRecord): boolean => {
+const paintsNow = (ui: LayerUi, layerInfo: LayerRecord): boolean => {
   const factors = paintFactors(ui, layerInfo);
   return factors ? paintProjection(factors) : false;
 };

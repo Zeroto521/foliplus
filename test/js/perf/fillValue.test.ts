@@ -34,7 +34,7 @@
 //
 // Naming: the file stem names the module under test (fillValue),
 // consistent with the collision / render perf siblings.
-import { makeLayerUIMock } from "#test/fixture.js";
+import { makeLayerUiMock } from "#test/fixture.js";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { ValueConfig } from "#core/layer/index.js";
 import { METHOD } from "#core/value/index.js";
@@ -104,7 +104,7 @@ const layer = {
  *  test sets are answered, so the mode under measurement is the one it names
  *  and nothing else leaks into the write. */
 let intents: Record<string, unknown> = {};
-const ui = makeLayerUIMock({
+const ui = makeLayerUiMock({
   c: {
     layerRegistry: new Map([["overlay1", { id: "overlay1", layer }]]),
     findLayer: () => layer,

@@ -359,7 +359,7 @@ describe("native activators inside a row — not row shortcuts", () => {
   let panel: HTMLElement;
   let toggleRow: ReturnType<typeof vi.fn>;
   let escapePanel: ReturnType<typeof vi.fn>;
-  let cleanup: () => void;
+  let dispose: () => void;
 
   beforeEach(() => {
     map = makeMap();
@@ -368,7 +368,7 @@ describe("native activators inside a row — not row shortcuts", () => {
     document.body.appendChild(panel);
     toggleRow = vi.fn();
     escapePanel = vi.fn();
-    cleanup = ensureInteraction(map).register("RowToggle", [
+    dispose = ensureInteraction(map).register("RowToggle", [
       { key: " ", container: panel, handler: toggleRow as (event: Event) => void },
       { key: "Enter", container: panel, handler: toggleRow as (event: Event) => void },
       {
@@ -380,7 +380,7 @@ describe("native activators inside a row — not row shortcuts", () => {
   });
 
   afterEach(() => {
-    cleanup();
+    dispose();
     document.body.innerHTML = "";
   });
 
@@ -463,7 +463,7 @@ describe("real-event gates — document-level dispatch", () => {
   let map: any;
   let panel: HTMLElement;
   let handled: ReturnType<typeof vi.fn>;
-  let cleanup: () => void;
+  let dispose: () => void;
 
   /** Every key any row can own — deduped, so each key maps to one shortcut. */
   const KEYS = [
@@ -488,11 +488,11 @@ describe("real-event gates — document-level dispatch", () => {
       container: panel,
       handler: handled as (event: Event) => void,
     }));
-    cleanup = ensureInteraction(map).register("PanelKeys", defs);
+    dispose = ensureInteraction(map).register("PanelKeys", defs);
   });
 
   afterEach(() => {
-    cleanup();
+    dispose();
     document.body.innerHTML = "";
   });
 
@@ -562,7 +562,7 @@ describe("real-event gates — the element-bound path is gated too", () => {
     host.appendChild(slider);
 
     const handler = vi.fn();
-    const cleanup = ensureInteraction(map).register("Bypass", [
+    const dispose = ensureInteraction(map).register("Bypass", [
       { key: "ArrowDown", element: host, handler },
     ]);
     slider.focus();
@@ -575,7 +575,7 @@ describe("real-event gates — the element-bound path is gated too", () => {
 
     expect(event.defaultPrevented).toBe(false);
     expect(handler).not.toHaveBeenCalled();
-    cleanup();
+    dispose();
   });
 
   it("a binding on a checkbox-less row div keeps Space when a row is focused", () => {
@@ -587,7 +587,7 @@ describe("real-event gates — the element-bound path is gated too", () => {
     host.appendChild(row);
 
     const handler = vi.fn();
-    const cleanup = ensureInteraction(map).register("BypassRow", [
+    const dispose = ensureInteraction(map).register("BypassRow", [
       { key: " ", element: host, handler },
     ]);
     row.focus({ preventScroll: true } as FocusOptions);
@@ -600,7 +600,7 @@ describe("real-event gates — the element-bound path is gated too", () => {
 
     expect(event.defaultPrevented).toBe(true);
     expect(handler).toHaveBeenCalledTimes(1);
-    cleanup();
+    dispose();
   });
 
   it("a binding on the focused control itself is an explicit claim", () => {
@@ -611,7 +611,7 @@ describe("real-event gates — the element-bound path is gated too", () => {
     document.body.appendChild(slider);
 
     const handler = vi.fn();
-    const cleanup = ensureInteraction(map).register("Claim", [
+    const dispose = ensureInteraction(map).register("Claim", [
       { key: "ArrowDown", element: slider, handler },
     ]);
     slider.focus();
@@ -624,14 +624,14 @@ describe("real-event gates — the element-bound path is gated too", () => {
 
     expect(event.defaultPrevented).toBe(true);
     expect(handler).toHaveBeenCalledTimes(1);
-    cleanup();
+    dispose();
   });
 
   it("Escape still reaches an element-bound claim from a text input", () => {
     const field = input("text");
     document.body.appendChild(field);
     const handler = vi.fn();
-    const cleanup = ensureInteraction(map).register("ClaimEsc", [
+    const dispose = ensureInteraction(map).register("ClaimEsc", [
       { key: "Escape", element: field, handler },
     ]);
     field.focus();
@@ -644,7 +644,7 @@ describe("real-event gates — the element-bound path is gated too", () => {
 
     expect(event.defaultPrevented).toBe(true);
     expect(handler).toHaveBeenCalledTimes(1);
-    cleanup();
+    dispose();
   });
 });
 
@@ -716,7 +716,7 @@ describe("combobox trigger — the migrated select owns the select's keys", () =
   let map: any;
   let panel: HTMLElement;
   let toggleRow: ReturnType<typeof vi.fn>;
-  let cleanup: () => void;
+  let dispose: () => void;
 
   const ARROWS = ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
 
@@ -726,7 +726,7 @@ describe("combobox trigger — the migrated select owns the select's keys", () =
     panel.className = "foliplus-panel foliplus-layer-ctrl";
     document.body.appendChild(panel);
     toggleRow = vi.fn();
-    cleanup = ensureInteraction(map).register(
+    dispose = ensureInteraction(map).register(
       "RowArrows",
       ARROWS.map(key => ({
         key,
@@ -737,7 +737,7 @@ describe("combobox trigger — the migrated select owns the select's keys", () =
   });
 
   afterEach(() => {
-    cleanup();
+    dispose();
     document.body.innerHTML = "";
   });
 
@@ -816,7 +816,7 @@ describe("claimKeys — a floating surface owns the keys it claimed", () => {
   });
 
   it("a claimed surface consumes the surface keys for a descendant press", () => {
-    const release = claimKeys(root);
+    const dispose = claimKeys(root);
     // A grid cell is a <button> ("activate": Enter/Space only) — the arrows
     // would fall through to the layer row. The claim answers them as owned.
     for (const key of [
@@ -833,13 +833,13 @@ describe("claimKeys — a floating surface owns the keys it claimed", () => {
     }
     // Escape stays foliplus-owned no matter the claim.
     expect(nativeConsumesKey(cell, "Escape")).toBe(false);
-    release();
+    dispose();
   });
 
   it("release returns the keys to the native table", () => {
-    const release = claimKeys(root);
+    const dispose = claimKeys(root);
     expect(nativeConsumesKey(cell, "ArrowRight")).toBe(true);
-    release();
+    dispose();
     // After release the cell is a plain button again: arrows fall through.
     expect(nativeConsumesKey(cell, "ArrowRight")).toBe(false);
     expect(nativeConsumesKey(cell, "Enter")).toBe(true);
@@ -848,34 +848,34 @@ describe("claimKeys — a floating surface owns the keys it claimed", () => {
   it("a press outside the claimed surface is unaffected", () => {
     const outside = document.createElement("div");
     document.body.appendChild(outside);
-    const release = claimKeys(root);
+    const dispose = claimKeys(root);
     expect(nativeConsumesKey(outside, "ArrowRight")).toBe(false);
-    release();
+    dispose();
   });
 
   it("a claim root with a non-descendant owner does not leak to siblings", () => {
     const sibling = document.createElement("button");
     sibling.type = "button";
     root.appendChild(sibling);
-    const release = claimKeys(root);
+    const dispose = claimKeys(root);
     // Both descendants are inside the root → both owned.
     expect(nativeConsumesKey(sibling, "ArrowDown")).toBe(true);
-    release();
+    dispose();
     expect(nativeConsumesKey(sibling, "ArrowDown")).toBe(false);
   });
 
   it("release is idempotent", () => {
-    const release = claimKeys(root);
-    release();
-    release();
+    const dispose = claimKeys(root);
+    dispose();
+    dispose();
     expect(nativeConsumesKey(cell, "ArrowRight")).toBe(false);
   });
 
   it("custom key sets are honoured and released", () => {
-    const release = claimKeys(root, new Set(["PageDown"]));
+    const dispose = claimKeys(root, new Set(["PageDown"]));
     expect(nativeConsumesKey(cell, "PageDown")).toBe(true);
     expect(nativeConsumesKey(cell, "ArrowRight")).toBe(false);
-    release();
+    dispose();
     expect(nativeConsumesKey(cell, "PageDown")).toBe(false);
   });
 
@@ -900,10 +900,10 @@ describe("claimKeys — a floating surface owns the keys it claimed", () => {
     inner.type = "button";
     svg.appendChild(inner);
     root.appendChild(svg);
-    const release = claimKeys(root);
+    const dispose = claimKeys(root);
     expect(nativeConsumesKey(inner, "ArrowRight")).toBe(true);
     // Release from the non-HTMLElement path too.
-    release();
+    dispose();
     expect(nativeConsumesKey(inner, "ArrowRight")).toBe(false);
   });
 

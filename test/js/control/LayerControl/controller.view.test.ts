@@ -48,14 +48,14 @@ describe("LayerApi view contract", () => {
     });
     expect(api.getExportFacts("missing")).toBeNull();
     expect(api.layerIds).toEqual([]);
-    const release = api.registerFilterHost({
+    const dispose = api.registerFilterHost({
       layerId: "missing",
       source: "generic",
       contractVersion: 1,
       host: asDouble<FilterSourceHost>({}),
     });
-    expect(typeof release).toBe("function");
-    release();
+    expect(typeof dispose).toBe("function");
+    dispose();
     expect(api.setFilterDeclaration("missing", "generic", undefined)).toBeUndefined();
     expect(api.getFilterValue("missing", "generic")).toBeNull();
     expect(api.getFilterSlot("missing", "generic")).toBeNull();

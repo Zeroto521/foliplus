@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { appendResetFooter } from "#control/LayerControl/ui/style/frame.js";
-import type { LayerUI } from "#control/LayerControl/ui/surface.js";
+import type { LayerUi } from "#control/LayerControl/ui/surface.js";
 
-const makeUI = (label = "Reset"): LayerUI =>
+const makeUI = (label = "Reset"): LayerUi =>
   ({
     translate: (key: string) => (key === "style_reset" ? label : key),
-  }) as LayerUI;
+  }) as LayerUi;
 
 describe("appendResetFooter", () => {
   it("appends a section divider then a reset button row", () => {

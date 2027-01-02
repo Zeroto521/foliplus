@@ -1,6 +1,6 @@
 // control/HeatmapControl/manager/type — manager construction types and the narrow collaborator host.
 import type { SelectedPoint, StyleDefaults } from "../type.js";
-import type { HeatmapControlUI } from "../ui/index.js";
+import type { HeatmapControlUi } from "../ui/index.js";
 import type { HeatmapCache, HeatmapSharedState } from "./host.js";
 import type { SavedConfigRecord } from "./persistence.js";
 import type { EventBus, SettledOperation } from "#core/event/index.js";
@@ -75,7 +75,7 @@ interface HeatmapHost {
   hasWarnedValueFallback: boolean;
   overlay: CanvasHandle;
   sourceMeta: Record<string, string | number>;
-  ui: HeatmapControlUI | null;
+  ui: HeatmapControlUi | null;
   layerApi: LayerApi;
   filterHost: FilterSourceHost;
   /** One idempotent unregister per registered source, keyed by source id. */

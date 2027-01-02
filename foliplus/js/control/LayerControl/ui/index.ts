@@ -12,7 +12,7 @@ import { hideSolidBasemap, resetSolidBasemap, showSolidBasemap } from "./color.j
 import { FocusController, cancelFocus, focusLayer, isFocusing } from "./focus/index.js";
 import { seedAuthorVisible } from "./intent.js";
 import {
-  attachUI,
+  attachUi,
   bindLayerEvents,
   onLayerContentChanged,
   unbindEvents,
@@ -84,7 +84,7 @@ import {
   disposeStyleDimApplies,
   setStyleApplyFailureReporter,
 } from "./style/styleBag.js";
-import type { LayerUI as LayerUISurface } from "./surface.js";
+import type { LayerUi as LayerUiSurface } from "./surface.js";
 import {
   type ControlEventProducer,
   type EventBus,
@@ -109,7 +109,7 @@ import type { Logger, Timers } from "#platform/type.js";
  *  (`ui.listPanel.foldedRoles`, `ui.overlayPanel.surface`, etc.);
  *  each subsystem owns the field and there is no compat layer.
  */
-class LayerUI implements LayerUISurface {
+class LayerUi implements LayerUiSurface {
   controller: LayerController;
   /** Per-map event bus — bound once in the constructor (ensure-style getters
    *  return the cached instance, so hold it like the logger does). */
@@ -150,7 +150,7 @@ class LayerUI implements LayerUISurface {
    *  Domain-owned: `ui.c.domain.intentStore` is the single instance and
    *  every ui/* reader goes through this getter. Read-only — callers that
    *  need a different store must inject it on the controller side (tests do
-   *  this via `makeLayerUIMock`'s `extra.intentStore` override, which
+   *  this via `makeLayerUiMock`'s `extra.intentStore` override, which
    *  shadows the getter on the mock object). */
   get intentStore(): LayerIntentStore {
     return this.c.domain.intentStore;
@@ -256,7 +256,7 @@ class LayerUI implements LayerUISurface {
     return this.controller;
   }
 
-  /** The attached panel container. Null before attachUI() and after a
+  /** The attached panel container. Null before attachUi() and after a
    *  teardown — the type says so, because a subscriber can retire the control
    *  inside any notify and every continuation then has to decide for itself
    *  whether it still has a panel to paint into. */
@@ -275,8 +275,8 @@ class LayerUI implements LayerUISurface {
    * Attach UI to the given container div.
    * @param {HTMLElement} containerDiv - The panel-content div.
    */
-  attachUI(containerDiv: HTMLElement) {
-    return attachUI(this, containerDiv);
+  attachUi(containerDiv: HTMLElement) {
+    return attachUi(this, containerDiv);
   }
 
   /** Load every persisted dimension in one call. */
@@ -446,7 +446,7 @@ class LayerUI implements LayerUISurface {
    *  or the author's declared default). This is the panel checkbox's fact,
    *  not the map's membership — the projection's `effectiveShown` composes
    *  intent with policy and is what the map reflects. Only LayerController
-   *  (via the `intentVisible` API slot) and tests reach this through LayerUI;
+   *  (via the `intentVisible` API slot) and tests reach this through LayerUi;
    *  everything internal calls the module function directly. */
   intentVisible(id: string) {
     return intentVisibleOf(this, id);
@@ -581,4 +581,4 @@ class LayerUI implements LayerUISurface {
   // ── focus helpers (also used internally by focus.ts) ──
 }
 
-export { LayerUI };
+export { LayerUi };

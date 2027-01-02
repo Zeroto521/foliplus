@@ -6,7 +6,7 @@
 // assembly in index.ts.
 import { INTENT, getIntent } from "../intent.js";
 import { saveState } from "../state.js";
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import { type LabelField, isNumericField } from "#core/label/index.js";
 import { invalidateFilterLeafSet } from "#core/layer/index.js";
 import { normalizeHexColor } from "#platform/color.js";
@@ -23,9 +23,9 @@ import type { LabelConfig } from "#control/LayerControl/type.js";
  *  change at runtime. Keyed by the UI instance (a WeakMap) so two controls on
  *  one page never share a field list, and a destroyed control leaves nothing
  *  behind. */
-const fieldCache = new WeakMap<LayerUI, Map<string, LabelField[]>>();
+const fieldCache = new WeakMap<LayerUi, Map<string, LabelField[]>>();
 
-const fieldsOf = (ui: LayerUI): Map<string, LabelField[]> => {
+const fieldsOf = (ui: LayerUi): Map<string, LabelField[]> => {
   let fields = fieldCache.get(ui);
   if (!fields) {
     fields = new Map();
@@ -35,7 +35,7 @@ const fieldsOf = (ui: LayerUI): Map<string, LabelField[]> => {
 };
 
 /** Field list for a layer (cached per UI). */
-const layerFields = (ui: LayerUI, layerId: string): LabelField[] => {
+const layerFields = (ui: LayerUi, layerId: string): LabelField[] => {
   const cache = fieldsOf(ui);
   const cached = cache.get(layerId);
   if (cached) return cached;
@@ -47,7 +47,7 @@ const layerFields = (ui: LayerUI, layerId: string): LabelField[] => {
 /** Whether the layer has any labelable fields. False for base maps, the color
  *  basemap, and canvas layers (no feature.properties) — the ⋮ menu's Style
  *  item keys off this. */
-const layerHasLabelFields = (ui: LayerUI, layerId: string): boolean =>
+const layerHasLabelFields = (ui: LayerUi, layerId: string): boolean =>
   layerFields(ui, layerId).length > 0;
 
 /** Drop a layer's cached field lists — the UI field memo and the manager's
@@ -56,7 +56,7 @@ const layerHasLabelFields = (ui: LayerUI, layerId: string): boolean =>
  *  merely *might* have changed the features (a layer being removed, a count
  *  change whose replay has not run yet). */
 const invalidateFieldCache = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   { bumpRevision = true }: { bumpRevision?: boolean } = {},
 ): void => {
@@ -82,7 +82,7 @@ const invalidateFieldCache = (
  *  (`scheduleStyleDimApply(FACE.LABEL, …)`) instead of calling it per event.
  *  No-op when the layer's labels are off, so a layer the user never labeled
  *  is never written. */
-const replayLabelState = (ui: LayerUI, layerId: string): void => {
+const replayLabelState = (ui: LayerUi, layerId: string): void => {
   if (!ui.c.label.getConfig(layerId).isShown) return;
   ui.c.label.renderLabels(layerId);
 };
@@ -94,7 +94,7 @@ const replayLabelState = (ui: LayerUI, layerId: string): void => {
  *  resolve a different default field, so without it the map and the panel
  *  disagree until the user touches a control. Streamed content changes use
  *  the two halves separately — cheap sync drop early, coalesced replay late. */
-const invalidateFields = (ui: LayerUI, layerId: string): void => {
+const invalidateFields = (ui: LayerUi, layerId: string): void => {
   invalidateFieldCache(ui, layerId);
   replayLabelState(ui, layerId);
 };
@@ -103,7 +103,7 @@ const invalidateFields = (ui: LayerUI, layerId: string): void => {
  *  section (`layers[id].label`), so the same writer that saves
  *  visibility / opacity / zoom range now saves it. The legacy top-level
  *  `annotations` segment no longer exists. */
-const persistStyleLabel = (ui: LayerUI): void => {
+const persistStyleLabel = (ui: LayerUi): void => {
   saveState(ui);
 };
 
@@ -114,7 +114,7 @@ const persistStyleLabel = (ui: LayerUI): void => {
  *  would kill the declaration for good. Deleting restores "never configured
  *  by the user", where collide still comes from the page-level default.
  *  The same repaint and persist as a user write, minus the config write. */
-const resetStyleLabel = (ui: LayerUI, layerId: string): void => {
+const resetStyleLabel = (ui: LayerUi, layerId: string): void => {
   ui.c.label.deleteConfig(layerId);
   ui.c.label.renderLabels(layerId);
   persistStyleLabel(ui);
@@ -161,7 +161,7 @@ const coerceLabelFields = (raw: unknown): LabelConfig => {
  *  getConfig's `isShown: true` alone draws nothing — the canvas is only built by
  *  renderLabels. Without it `field` would be visible in the panel but never on the
  *  map. */
-const applyStyleLabelState = (ui: LayerUI): void => {
+const applyStyleLabelState = (ui: LayerUi): void => {
   const seedIds = ui.intentStore.ids();
   for (const id of seedIds) {
     const raw = getIntent(ui, id, INTENT.LABEL);

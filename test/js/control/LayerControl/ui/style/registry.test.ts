@@ -23,7 +23,7 @@ import type {
 import type { LayerController } from "#control/LayerControl/controller.js";
 import type { LayerPersistence } from "#control/LayerControl/persistence/index.js";
 import type { LayerDimension } from "#control/LayerControl/type.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { setIntent } from "#control/LayerControl/ui/intent.js";
 import { BORDER_DIMENSION } from "#control/LayerControl/ui/style/border.js";
 import { DELEGATED_DIM_ORDER } from "#control/LayerControl/ui/style/delegated.js";
@@ -86,7 +86,7 @@ describe("LayerControl style-panel dimension registry", () => {
     expect(LABEL_DIMENSION.key).toBe("label");
     expect(
       LABEL_DIMENSION.value(
-        asDouble<LayerUI>({
+        asDouble<LayerUi>({
           c: {
             getStyle: () => asDouble<LayerStyleSnapshot>({ label: { isShown: true } }),
           },
@@ -95,7 +95,7 @@ describe("LayerControl style-panel dimension registry", () => {
       ),
     ).toEqual({ isShown: true });
     expect(
-      LABEL_DIMENSION.value(asDouble<LayerUI>({ c: { getStyle: () => null } }), "x"),
+      LABEL_DIMENSION.value(asDouble<LayerUi>({ c: { getStyle: () => null } }), "x"),
     ).toBeUndefined();
   });
 
@@ -208,7 +208,7 @@ describe("LayerControl style-panel dimension registry", () => {
 });
 
 describe("LayerControl style-panel dimension registry — writeIntentKeys", () => {
-  let ui: LayerUI;
+  let ui: LayerUi;
   let schedule: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
@@ -260,7 +260,7 @@ describe("LayerControl style-panel dimension registry — writeIntentKeys", () =
 });
 
 describe("LayerControl style-panel dimension registry — resetIntentKeys", () => {
-  let ui: LayerUI;
+  let ui: LayerUi;
   let schedule: ReturnType<typeof vi.fn>;
 
   beforeEach(() => {
@@ -308,7 +308,7 @@ describe("LayerControl style-panel dimension registry — resetIntentKeys", () =
 
 describe("LayerControl style-panel dimension registry — gatedRows", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   const overlayLayer = {
     options: {},
@@ -427,7 +427,7 @@ describe("LayerControl style-panel dimension registry — gatedRows", () => {
 
 describe("LayerControl style-panel dimension registry — opacity descriptor", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   const overlayLayer = {
     options: {},
@@ -586,7 +586,7 @@ describe("LayerControl style-panel dimension registry — opacity descriptor", (
 
 describe("LayerControl style-panel dimension registry — default valueSource", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   const overlayLayer = {
     options: {},
@@ -666,7 +666,7 @@ describe("LayerControl style-panel dimension registry — default valueSource", 
 
 describe("LayerControl style-panel dimension registry — fill descriptor", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   const overlayLayer = {
     options: {},
@@ -778,7 +778,7 @@ describe("LayerControl style-panel dimension registry — fill descriptor", () =
 
 describe("LayerControl style-panel dimension registry — border descriptor", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   const overlayLayer = {
     options: {},
@@ -881,7 +881,7 @@ describe("LayerControl style-panel dimension registry — border descriptor", ()
 
 describe("LayerControl style-panel dimension registry — zoomRange descriptor", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   const overlayLayer = {
     options: {},

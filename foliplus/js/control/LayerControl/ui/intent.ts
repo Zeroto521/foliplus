@@ -16,7 +16,7 @@
 // here so every `ui/intent.js` import keeps working unchanged.
 import { LIVE } from "../domain/dimensionVocabulary.js";
 import { INTENT_WRITE_KIND, writeIntent } from "../domain/intentWrite.js";
-import type { LayerUI } from "./surface.js";
+import type { LayerUi } from "./surface.js";
 import {
   ICON_KIND,
   INTENT,
@@ -29,7 +29,7 @@ import {
 
 /** Write one intent dimension (value only — no provenance mark). */
 const setIntent = <K extends IntentKey>(
-  ui: LayerUI,
+  ui: LayerUi,
   id: string,
   key: K,
   value: NonNullable<LayerIntent[K]>,
@@ -44,7 +44,7 @@ const setIntent = <K extends IntentKey>(
 
 /** Read one intent dimension. */
 const getIntent = <K extends IntentKey>(
-  ui: LayerUI,
+  ui: LayerUi,
   id: string,
   key: K,
 ): LayerIntent[K] | undefined => {
@@ -54,7 +54,7 @@ const getIntent = <K extends IntentKey>(
 /** Seed the author's declared visibility for one layer.
  *  `?? true` is folium's own default for a layer whose author declared
  *  nothing — this helper is the only place that fallback is spelled out. */
-const seedAuthorVisible = (ui: LayerUI, layerInfo: LayerRecord): void => {
+const seedAuthorVisible = (ui: LayerUi, layerInfo: LayerRecord): void => {
   ui.setAuthorVisible(layerInfo.id, layerInfo.isShown ?? true);
 };
 

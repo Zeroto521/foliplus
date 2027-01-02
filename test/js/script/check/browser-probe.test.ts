@@ -8,7 +8,7 @@ import {
   errorMessage,
   main,
   parseProbeArgs,
-  probeParseError,
+  probeParseErrorOrNull,
   reportLines,
   summaryLines,
 } from "#script/check/browser-probe.mjs";
@@ -83,15 +83,19 @@ afterEach(() => {
   }
 });
 
-describe("probeParseError — Playwright evaluate contract", () => {
+describe("probeParseErrorOrNull — Playwright evaluate contract", () => {
   it("accepts the two forms Playwright accepts", () => {
-    expect(probeParseError("() => 1;")).toBeNull();
-    expect(probeParseError("sel => getComputedStyle(sel).borderRadius;")).toBeNull();
-    expect(probeParseError("const el = document.body; el.dataset.x = 1;")).toBeNull();
+    expect(probeParseErrorOrNull("() => 1;")).toBeNull();
+    expect(
+      probeParseErrorOrNull("sel => getComputedStyle(sel).borderRadius;"),
+    ).toBeNull();
+    expect(
+      probeParseErrorOrNull("const el = document.body; el.dataset.x = 1;"),
+    ).toBeNull();
   });
 
   it("returns the V8 message when neither form parses", () => {
-    expect(probeParseError("const = ;")).toContain("Unexpected token");
+    expect(probeParseErrorOrNull("const = ;")).toContain("Unexpected token");
   });
 });
 

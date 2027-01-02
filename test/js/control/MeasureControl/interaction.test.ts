@@ -14,9 +14,9 @@ function makeMgr() {
 describe("MeasureControl interaction", () => {
   it("registerInteractions returns cleanup function", () => {
     const mgr = makeMgr();
-    const cleanup = registerInteractions(mgr);
-    expect(typeof cleanup).toBe("function");
-    cleanup();
+    const dispose = registerInteractions(mgr);
+    expect(typeof dispose).toBe("function");
+    dispose();
   });
 
   it("Escape handler calls onKeyDown", () => {
@@ -36,9 +36,9 @@ describe("registerExportClick", () => {
     const mgr = makeMgr();
     mgr.onExportClick = vi.fn();
     const el = document.createElement("button");
-    const cleanup = registerExportClick(mgr, el);
+    const dispose = registerExportClick(mgr, el);
     el.click();
     expect(mgr.onExportClick).toHaveBeenCalled();
-    cleanup();
+    dispose();
   });
 });

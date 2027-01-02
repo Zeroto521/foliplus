@@ -12,7 +12,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { LabelConfig, LayerRecord, LayerRegistry } from "#core/layer/index.js";
 import { createStyleQuery } from "#control/LayerControl/domain/styleQuery.js";
 import type { LabelManager } from "#control/LayerControl/label/index.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { DIM_ORDER } from "#control/LayerControl/ui/style/registry.js";
 
 vi.mock("#control/LayerControl/ui/style/registry.js", () => ({
@@ -24,7 +24,7 @@ const mockDimensions = new Map<string, unknown>();
 
 const makeQuery = (ui: unknown, layerInfo: unknown) =>
   createStyleQuery({
-    uiOf: () => asInvalidInput<LayerUI | null>(ui),
+    uiOf: () => asInvalidInput<LayerUi | null>(ui),
     registryOf: () =>
       asDouble<LayerRegistry>({
         get: () => asInvalidInput<LayerRecord | undefined>(layerInfo),

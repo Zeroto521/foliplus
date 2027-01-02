@@ -15,12 +15,12 @@ import { GEOM_TYPE, getLayerAlpha } from "#core/layer/index.js";
 import { DEFAULT_SCHEMES, METHOD } from "#core/value/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import { LayerUI } from "#control/LayerControl/ui/index.js";
+import { LayerUi } from "#control/LayerControl/ui/index.js";
 import { flushStyleDimApplies } from "#control/LayerControl/ui/style/styleBag.js";
 
 // ─────────────────── opacity apply / restore / retention ─────────────────
 
-describe("LayerUI opacity restore / retention", () => {
+describe("LayerUi opacity restore / retention", () => {
   const makeMap = () => {
     const setStyle = vi.fn();
     const layer = asLayer({ options: {}, setStyle });
@@ -89,7 +89,7 @@ describe("LayerUI opacity restore / retention", () => {
   it("applyIntentState restores a stored opacity onto Path layers", () => {
     const { map, layer, panes } = makeMap();
     const m = createController(map, [{ id: "overlay1", name: "Poly", layer }]);
-    const u = new LayerUI(m, TEST_ENV);
+    const u = new LayerUi(m, TEST_ENV);
     u.intentStore.seedValues("opacity", { overlay1: 0.45 });
 
     u.applyIntentState();
@@ -106,7 +106,7 @@ describe("LayerUI opacity restore / retention", () => {
     const m = createController(map, [
       { id: "heat", name: "Heat", canvas, layer: null },
     ]);
-    const u = new LayerUI(m, TEST_ENV);
+    const u = new LayerUi(m, TEST_ENV);
     u.intentStore.seedValues("opacity", { heat: 0.25 });
 
     u.applyIntentState("heat");
@@ -123,7 +123,7 @@ describe("LayerUI opacity restore / retention", () => {
     // revert to the author default while it waits.
     const { map, layer, panes } = makeMap();
     const m = createController(map, [{ id: "overlay1", name: "Poly", layer }]);
-    const u = new LayerUI(m, TEST_ENV);
+    const u = new LayerUi(m, TEST_ENV);
     u.intentStore.seedValues("opacity", { overlay1: 0.4, ghost: 0.1 });
 
     u.applyIntentState();
@@ -145,7 +145,7 @@ describe("LayerUI opacity restore / retention", () => {
     // registered yet.
     const { map, layer } = makeMap();
     const m = createController(map, [{ id: "overlay1", name: "Poly", layer }]);
-    const u = new LayerUI(m, TEST_ENV);
+    const u = new LayerUi(m, TEST_ENV);
     u.intentStore.seedValues("zoomRange", { overlay1: [4, 10], ghost: [2, 8] });
     u.intentStore.replaceProvenance({ ghost: ["zoomRange"] });
 
@@ -161,7 +161,7 @@ describe("LayerUI opacity restore / retention", () => {
   it("leaves a live layer alone when no opacity is stored", () => {
     const { map, layer, setStyle } = makeMap();
     const m = createController(map, [{ id: "overlay1", name: "Poly", layer }]);
-    const u = new LayerUI(m, TEST_ENV);
+    const u = new LayerUi(m, TEST_ENV);
     u.intentStore.seedValues("opacity", {});
 
     u.applyIntentState();
@@ -173,7 +173,7 @@ describe("LayerUI opacity restore / retention", () => {
 
 describe("event-driven row refresh", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   beforeEach(() => {
     ({ manager, ui } = initFixture());

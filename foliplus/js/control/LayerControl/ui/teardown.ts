@@ -1,6 +1,6 @@
 // control/LayerControl/ui/teardown — panel teardown and listener cleanup
 // LayerControl UI — Mutual-exclusion overlay teardown.
-import type { LayerUI } from "./surface.js";
+import type { LayerUi } from "./surface.js";
 import { EVENTS } from "#core/event/index.js";
 
 /**
@@ -42,7 +42,7 @@ import { EVENTS } from "#core/event/index.js";
  * would hide one, but focus's visibility rule is scoped to the focus class,
  * so a tooltip that survives the sweep would come back to life on hover-out.
  */
-const closeOverlays = (ui: LayerUI): void => {
+const closeOverlays = (ui: LayerUi): void => {
   // The map's own popup, cleared with the foliplus surfaces: it is Leaflet's,
   // so no panel opener ever saw it. No-op when nothing is open.
   ui.c.map.closePopup();
@@ -85,7 +85,7 @@ const closeOverlays = (ui: LayerUI): void => {
  *  alone. Returns the combined unsubscribe.
  */
 const subscribeLayerTearDown = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   close: () => void,
 ): (() => void) => {
