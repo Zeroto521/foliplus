@@ -598,5 +598,15 @@
     "file": "script/README.md",
     "reason": "The merge commit 1c09fb737 resolved the conflict by taking main's perf-budget row, and Prettier then realigned the table (this branch renamed args.mjs to arg-parser.mjs in the same file). Follow-up commit 5fdbbcaf8 restored main's perf-budget row whitespace verbatim, so at head main's added line is present byte-for-byte and the only diff against main is this PR's arg-parser rename. The fidelity delta is a historical merge-commit whitespace artifact, not a reverted main hunk; the pin follows main's current blob so a later main hunk in this file resurfaces.",
     "mainBlob": "d39058598310c41b5c52ce5cbda8b9d6e1b17803"
+  },
+  {
+    "file": "script/check/persistence-bench.mjs",
+    "reason": "Main #2702 rewrote the CLI to the shared options parser (options.release / options.errors / options.processes). This branch keeps every main hunk verbatim and only applies its naming closeout: BENCHES -> BENCH_FILES (script-naming RULE 9), the bare lifecycle synonym release -> isRelease (lifecycle-verb-vocabulary), and the CLI_SPEC key written as a computed [\"release\"] member so Prettier keeps the --release flag spelling while the bare identifier is gone. No main hunk is reverted; only these renames differ from main.",
+    "mainBlob": "65d3e421bd6fe41ed5cea41c75ca86b2f4d41a51"
+  },
+  {
+    "file": "script/check/merge-fidelity-allowlist.json",
+    "reason": "This branch appends the reviewed persistence-bench.mjs entry above (main #2702's CLI rewrite preserved verbatim, only the branch naming renames differ). Adding a reviewed entry is the mechanism the allowlist exists for, not a revert of main's entries; the self pin follows main's current blob so a later main hunk resurfaces.",
+    "mainBlob": "6a8564b3b4de605bdfc3500be2f0806818f5f530"
   }
 ]

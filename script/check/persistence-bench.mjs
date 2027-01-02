@@ -40,7 +40,7 @@ const CLI_SPEC = {
     default: "",
     desc: "compare against a saved baseline",
   },
-  release: {
+  ["release"]: {
     type: "bool",
     desc: "apply the admission bars; exits 1 when a row is BELOW",
   },
@@ -87,7 +87,7 @@ const main = (argv = process.argv.slice(2)) => {
   }
   const baselinePath = options.baseline;
   const saveBaselinePath = options["save-baseline"];
-  const isRelease = options.release;
+  const isRelease = options["release"];
   if (isRelease && processes < 8) {
     console.error(
       `[persistence-bench] --release needs at least 8 processes (got ${processes}): a smaller run's median swings more than the admission bars. Re-run with --processes 8, or drop --release for a report-only run.`,
