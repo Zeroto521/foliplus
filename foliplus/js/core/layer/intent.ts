@@ -38,7 +38,7 @@ import { isNonBlankString, isString } from "#platform/string.js";
 type ValueConfig =
   | {
       /** How the drive property is typed. Absent = "numeric". */
-      kind?: "numeric";
+      kind?: typeof VALUE_KIND.NUMERIC;
       field: string;
       method: ClassifyMethod;
       classes: number;
@@ -46,7 +46,7 @@ type ValueConfig =
     }
   | {
       /** The categorical mode: color by distinct label. */
-      kind: "category";
+      kind: typeof VALUE_KIND.CATEGORY;
       field: string;
       /** The qualitative scheme name (a `CATEGORY_SCHEMES` key). */
       scheme: string;
