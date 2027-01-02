@@ -19,6 +19,7 @@ import { hasLabelField } from "#core/label/index.js";
 import {
   INTENT,
   LAYER_KIND,
+  LAYER_MUTATION_KIND,
   type LayerFactory,
   type LayerMutation,
   type LayerRecord,
@@ -420,7 +421,14 @@ class LayerOrchestration {
   ): {
     layerInfo: LayerRecord;
     isHidden: boolean;
-    mutation: Extract<LayerMutation, { kind: "insert" | "replace-content" }>;
+    mutation: Extract<
+      LayerMutation,
+      {
+        kind:
+          | typeof LAYER_MUTATION_KIND.INSERT
+          | typeof LAYER_MUTATION_KIND.REPLACE_CONTENT;
+      }
+    >;
   } {
     const existingLi = this.layerRegistry.get(opts.id);
 
@@ -499,10 +507,21 @@ class LayerOrchestration {
     // placement (upsert in place, or insert + saved-slot replay), so no
     // pre-mutation index has to survive the call.
     const index = this.layerRegistry.indexOf(layerInfo);
-    const mutation: Extract<LayerMutation, { kind: "insert" | "replace-content" }> =
-      existingLi
-        ? { kind: "replace-content", previous: existingLi, entry: layerInfo, index }
-        : { kind: "insert", entry: layerInfo, index };
+    const mutation: Extract<
+      LayerMutation,
+      {
+        kind:
+          | typeof LAYER_MUTATION_KIND.INSERT
+          | typeof LAYER_MUTATION_KIND.REPLACE_CONTENT;
+      }
+    > = existingLi
+      ? {
+          kind: LAYER_MUTATION_KIND.REPLACE_CONTENT,
+          previous: existingLi,
+          entry: layerInfo,
+          index,
+        }
+      : { kind: LAYER_MUTATION_KIND.INSERT, entry: layerInfo, index };
     return { layerInfo, isHidden, mutation };
   }
 

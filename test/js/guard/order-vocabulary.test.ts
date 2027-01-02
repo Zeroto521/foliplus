@@ -157,14 +157,14 @@ const ALLOW_ENTRIES: readonly AllowEntry[] = [
   },
   {
     rel: "LayerControl/ui/style/originalDetail.ts",
-    nearLine: 197,
+    nearLine: 198,
     lineAnchor: '{ role: "group" },',
     contextAnchor: 'CONST.CLASSES.STYLE_FILL_ORIGINAL_METHOD, { role: "group" },',
     reason: 'ARIA role="group" (DOM accessibility), not the order kind',
   },
   {
     rel: "LayerControl/ui/style/originalDetail.ts",
-    nearLine: 214,
+    nearLine: 216,
     lineAnchor: '{ role: "group" },',
     contextAnchor: 'CONST.CLASSES.STYLE_FILL_ORIGINAL_COUNT, { role: "group" },',
     reason: 'ARIA role="group" (DOM accessibility), not the order kind',

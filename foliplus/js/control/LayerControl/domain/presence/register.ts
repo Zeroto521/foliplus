@@ -21,6 +21,7 @@ import {
   type CreateCanvasOptions,
   type CreateColorOptions,
   type CreateLayersOptions,
+  LAYER_MUTATION_KIND,
   type LayerFactory,
   type LayerFilter,
   type LayerFilterModel,
@@ -216,7 +217,7 @@ const createPresenceRegister = (deps: PresenceRegisterDeps) => {
       // A replacement registered inside a retirement fan-out must be marked
       // directly — the old ITEM_ADDED/UPDATED listeners no longer exist.
       markRetirementReplacement(opts.id);
-      if (mutation.kind === "insert") {
+      if (mutation.kind === LAYER_MUTATION_KIND.INSERT) {
         // New row: the row is inserted by the membership view hint; the
         // stored-state projection is left to the single applyIntentState below.
         announceViewChange(
