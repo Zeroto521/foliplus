@@ -12,7 +12,7 @@
 // because `LayerPersistedRecord.layers` names it directly.
 import type { VisibilityCommit } from "./ui/apply.js";
 import type { SchedulerFace } from "./ui/style/styleBag.js";
-import type { LayerUI } from "./ui/surface.js";
+import type { LayerUi } from "./ui/surface.js";
 import type { EventOrigin } from "#core/event/index.js";
 import type {
   IntentKey,
@@ -121,12 +121,12 @@ type DimensionValueSource = Exclude<StyleProvenance, typeof STYLE_PROVENANCE.DEC
  *    raising them — the originating event has long returned by then. */
 type ContentChangePolicy =
   | { kind: "none" }
-  | { kind: "sync"; run: (ui: LayerUI, layerId: string) => void }
+  | { kind: "sync"; run: (ui: LayerUi, layerId: string) => void }
   | {
       kind: "frame";
       face: SchedulerFace;
-      when?: (ui: LayerUI, layerId: string) => boolean;
-      run: (ui: LayerUI, layerId: string) => void;
+      when?: (ui: LayerUi, layerId: string) => boolean;
+      run: (ui: LayerUi, layerId: string) => void;
     };
 
 type LayerDimension<D = unknown> = {
@@ -142,15 +142,15 @@ type LayerDimension<D = unknown> = {
    *     declares `"none"` for the dimension it can't carry, so the gate
    *  rejects it naturally). See the registry file header for the full
    *  invariant. */
-  gate: (ui: LayerUI, layerId: string) => boolean;
+  gate: (ui: LayerUi, layerId: string) => boolean;
   /** Resolved current value — the user's stored override, falling back to
    *  the author's declared default when the user has never touched the
    *  dimension. `undefined` when the layer is not in the registry. */
-  value: (ui: LayerUI, layerId: string) => D | undefined;
+  value: (ui: LayerUi, layerId: string) => D | undefined;
   /** The author-side default for one intent key, read only when the user has no
    *  stored intent. `resolveIntent` (ui/style/registry.ts) is the one caller:
    *  the precedence intent > declared lives there, never at each consumer. */
-  fallback?: (ui: LayerUI, layerId: string, key: IntentKey) => unknown;
+  fallback?: (ui: LayerUi, layerId: string, key: IntentKey) => unknown;
   /** Build the style-panel row. The descriptor owns the DOM shape.
    *
    *  The panel assembly calls `row()` then immediately hands the result to
@@ -158,13 +158,13 @@ type LayerDimension<D = unknown> = {
    *  and receives the exact row it built. This removes the panel's
    *  querySelector re-lookup, which was the root cause of the size-row bind
    *  landing on a reused class (STYLE_SIZE_ROW) that matched the wrong row. */
-  row: (ui: LayerUI, layerId: string) => HTMLElement;
+  row: (ui: LayerUi, layerId: string) => HTMLElement;
   /** Bind the row's live controls. Called by the panel assembly right after
    *  `row()` returns, with the exact element the descriptor just built — no
    *  class-based re-lookup, so a reused row class can never hit a neighbour's
    *  row. Optional: a dimension whose build already wired its own controls
    *  (opacity / zoomRange bind inside Slider construction) omits it. */
-  bind?: (ui: LayerUI, layerId: string, row: HTMLElement) => void;
+  bind?: (ui: LayerUi, layerId: string, row: HTMLElement) => void;
   /** Cohesive user write: persist the patch through LayerIntentStore (`set`
    *  marks provenance) then schedule the styleBag landing. Partial patch —
    *  omitted keys leave that sub-dimension untouched.
@@ -173,7 +173,7 @@ type LayerDimension<D = unknown> = {
    *  its own config manager, not LayerIntentStore keys, so it omits this slot
    *  by design (see the registry.ts header for the slot model). */
   write?: (
-    ui: LayerUI,
+    ui: LayerUi,
     layerId: string,
     patch: Partial<D> | D,
     context?: StyleWriteContext,
@@ -186,7 +186,7 @@ type LayerDimension<D = unknown> = {
    *  (fill/border) return nothing. Style-value dimensions only — a content
    *  dimension (label) resets by deleting its config entry, so it omits this
    *  slot (see registry.ts header). */
-  reset?: (ui: LayerUI, layerId: string) => VisibilityCommit | null | void;
+  reset?: (ui: LayerUi, layerId: string) => VisibilityCommit | null | void;
   /** Project this dimension onto the host-facing LayerStyleSnapshot slice.
    *  The style query walks DIM_ORDER and asks each descriptor; a dimension
    *  without this face contributes nothing. The core dimension table says
@@ -195,7 +195,7 @@ type LayerDimension<D = unknown> = {
    *  has a registered face here, so a new snapshot dimension cannot silently
    *  omit its reader. */
   snapshot?: (
-    ui: LayerUI,
+    ui: LayerUi,
     layerId: string,
     layerInfo: LayerRecord | undefined,
   ) => Partial<LayerStyleSnapshot> | undefined;
@@ -203,7 +203,7 @@ type LayerDimension<D = unknown> = {
    *  store provenance → `"intent"`; otherwise `"author"`. Style-value dimensions
    *  only — a content dimension (label) has no provenance tiers, so it omits
    *  this slot. */
-  valueSource?: (ui: LayerUI, layerId: string) => DimensionValueSource;
+  valueSource?: (ui: LayerUi, layerId: string) => DimensionValueSource;
   /** The descriptor's content-change policy — see
    *  {@link ContentChangePolicy}. The hub (`onLayerContentChanged` in
    *  ui/lifecycle.ts) executes it when the layer's content changed (leaves

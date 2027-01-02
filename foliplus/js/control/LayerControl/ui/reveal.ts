@@ -3,7 +3,7 @@ import { writeUiPreference } from "../domain/uiPreferenceWrite.js";
 import { readFolderFold, readRoleFold } from "../fold/index.js";
 import { rebuildList } from "./listPanel/list.js";
 import { saveFoldState } from "./state.js";
-import type { LayerUI } from "./surface.js";
+import type { LayerUi } from "./surface.js";
 import { folderBareOf, isFolderKind, layerKeyOf } from "#core/layer/index.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
 import { ensureActiveVisible } from "#ui/index.js";
@@ -17,7 +17,7 @@ const REVEAL_HIGHLIGHT_TIMER = "reveal-highlight";
  *  the role and every ancestor folder from the public view path, scroll the
  *  row into view through the one shared primitive, then borrow the focus row
  *  highlight class for HINT_DURATION.SHORT. No new CSS token or scroll math. */
-const revealLayer = (ui: LayerUI, id: string): boolean => {
+const revealLayer = (ui: LayerUi, id: string): boolean => {
   const layer = ui.c.getLayer(id);
   if (!layer) return false;
 

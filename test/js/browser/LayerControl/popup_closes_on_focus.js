@@ -15,7 +15,7 @@
 
           const ui = ctrl.mgr && ctrl.mgr.ui;
           if (!ui || !ui.focusLayer || !ui.isFocusing) {
-            return resolve({ error: "LayerUI not reachable", popupOpenBefore });
+            return resolve({ error: "LayerUi not reachable", popupOpenBefore });
           }
           const rows = Array.from(document.querySelectorAll(".foliplus-layer-item"));
           const target = rows.find(el => {

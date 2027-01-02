@@ -15,7 +15,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PANEL_CLASS } from "#ui/className/panel.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   FILL_DIMENSION,
@@ -26,7 +26,7 @@ import * as fillValueModule from "#control/LayerControl/ui/style/fillValue.js";
 import { invalidateFieldCache } from "#control/LayerControl/ui/style/index.js";
 
 describe("buildFillRow", () => {
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   let manager: LayerController;
 
@@ -746,7 +746,7 @@ describe("buildFillRow", () => {
 });
 
 describe("replayFillState", () => {
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   let manager: LayerController;
 
@@ -829,7 +829,7 @@ describe("replayFillState", () => {
 
     expect(policy.kind).toBe("frame");
 
-    const when = (policy as { when?: (u: LayerUI, id: string) => boolean }).when!;
+    const when = (policy as { when?: (u: LayerUi, id: string) => boolean }).when!;
 
     expect(when(ui, "overlay1")).toBe(false);
 
@@ -844,7 +844,7 @@ describe("replayFillState", () => {
     // repaints it. Exercise the real policy.run through the registered
     // dimension so lines 840-841 (the hook call + the apply) are covered.
     const run = (
-      FILL_DIMENSION.contentChange as { run: (u: LayerUI, id: string) => void }
+      FILL_DIMENSION.contentChange as { run: (u: LayerUi, id: string) => void }
     ).run;
     const spy = vi.spyOn(fillValueModule, "revalidateDeclaredFill");
     run(ui, "overlay1");
@@ -854,7 +854,7 @@ describe("replayFillState", () => {
     spy.mockRestore();
   });
 
-  it("attachUI replays a stored fill onto a registered layer", () => {
+  it("attachUi replays a stored fill onto a registered layer", () => {
     // Regression: the initial layers never go through registerLayer (where
 
     // the id-specified replay lives), so attach itself must replay fill —
@@ -905,7 +905,7 @@ describe("replayFillState", () => {
     });
   });
 
-  it("attachUI replays a persisted ramp — a reload keeps the value colors", () => {
+  it("attachUi replays a persisted ramp — a reload keeps the value colors", () => {
     // Regression: a persisted ramp with no solid color used to fall through
 
     // the empty-intent guard and paint nothing after a reload.

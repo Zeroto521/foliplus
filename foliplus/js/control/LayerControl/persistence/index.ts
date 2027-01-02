@@ -205,7 +205,7 @@ class LayerPersistence {
    *
    * Nothing here is filtered against the registry. This runs from
    * `LayerController`'s constructor — before any layer is registered — and again
-   * from `LayerUI.attachUI`, which loads before HeatmapControl and
+   * from `LayerUi.attachUi`, which loads before HeatmapControl and
    * MeasureControl register in their own constructor, so a registry filter
    * would drop their entries on the very first attach -- showing the default
    * name, re-adding a hidden layer, leaving a reordered layer at its author

@@ -1,6 +1,6 @@
 // control/LayerControl/ui/listPanel/drag — HTML5 drag reorder and role fold
 // LayerControl UI — HTML5 drag reorder + role fold.
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import { displayEntries, refreshFoldRows } from "./list.js";
 import {
   clearRailDrag,
@@ -26,7 +26,7 @@ import { readFolderFold, readRoleFold } from "#control/LayerControl/fold/index.j
 
 /** Fold or unfold one role. Shared by the pointer (row click) and the
  *  keyboard (Enter / Space over the chevron) so both paths stay in sync. */
-const toggleFold = (ui: LayerUI, role: string): void => {
+const toggleFold = (ui: LayerUi, role: string): void => {
   // Flip the EFFECTIVE state and write it as an explicit user opinion (both
   // directions — a manual expand of an author-folded role records false).
   const current = readRoleFold(ui.listPanel, role);
@@ -46,7 +46,7 @@ const toggleFold = (ui: LayerUI, role: string): void => {
 /** Fold or unfold one folder. The single entry for the pointer (row click /
  *  chevron) and the keyboard (Enter / Space), exactly as toggleFold is for a
  *  role — no second fold implementation. */
-const toggleFolderFold = (ui: LayerUI, role: string, name: string): void => {
+const toggleFolderFold = (ui: LayerUi, role: string, name: string): void => {
   // Record the flip as an explicit opinion in BOTH directions: an expand over
   // an author default fold has to be distinguishable from "never touched".
   writeUiPreference(ui.c.controlState, {
@@ -63,7 +63,7 @@ const toggleFolderFold = (ui: LayerUI, role: string, name: string): void => {
  *  (ui.listPanel.authorFoldedFolders) sits below the user override, so a
  *  user's manual fold always wins; Reset clears the user override and the
  *  folder falls back to the author default. */
-const isFolderFolded = (ui: LayerUI, role: string, name: string): boolean =>
+const isFolderFolded = (ui: LayerUi, role: string, name: string): boolean =>
   readFolderFold(ui.listPanel, role, name);
 
 /** The folder key a folder row owns, or null for any other row. Ownership is
@@ -79,7 +79,7 @@ const folderKeyOf = (row: RowModel | null | undefined): string | null =>
  *  ownership fact comes from the committed model frame, so a gesture never
  *  reads a second (DOM) source of truth. */
 const dragRowAt = (
-  ui: LayerUI,
+  ui: LayerUi,
   event: DragEvent,
 ): { row: RowModel; node: HTMLElement } | null => {
   const node = (event.target as HTMLElement | null)?.closest(
@@ -103,7 +103,7 @@ const onUnknownRow = (event: DragEvent): boolean =>
  *  neighbor's layer. The registry owns the id → position map, so dragover does
  *  not scan anything on every event. Returns -1 for a row with no id (or one
  *  the registry does not know). */
-const registryIdx = (ui: LayerUI, id: string | null): number =>
+const registryIdx = (ui: LayerUi, id: string | null): number =>
   id ? ui.c.layerRegistry.indexOfId(id) : -1;
 
 /** Current registry index of the dragged drag's entry, or -1 when the session
@@ -114,7 +114,7 @@ const registryIdx = (ui: LayerUI, id: string | null): number =>
  *  same-id replacement makes `indexOf` miss, because the registry now holds
  *  a different object under the same id. The entry comes in already gated by
  *  the caller (`dragEntry` checked non-null); no assertion lives here. */
-const dragIdx = (ui: LayerUI, entry: LayerRecord): number => {
+const dragIdx = (ui: LayerUi, entry: LayerRecord): number => {
   const registry = ui.c.layerRegistry;
   const index = registry.indexOfId(entry.id);
   // The id alone is not the lease: a same-id replacement makes the id
@@ -123,7 +123,7 @@ const dragIdx = (ui: LayerUI, entry: LayerRecord): number => {
   return index !== -1 && registry.at(index) === entry ? index : -1;
 };
 
-const handleDragStart = (ui: LayerUI, event: DragEvent) => {
+const handleDragStart = (ui: LayerUi, event: DragEvent) => {
   // A press that began on a floating row panel is not a reorder gesture: the
   // panel is a detail surface, not a drag handle, and it is a *descendant* of
   // the draggable row — so the browser reports the row as the drag source and
@@ -165,7 +165,7 @@ const handleDragStart = (ui: LayerUI, event: DragEvent) => {
 
 /** One transient hint per gesture, throttled so a drag that keeps crossing
  *  the same refusal does not stack toasts. */
-const showDragHint = (ui: LayerUI, key: string) => {
+const showDragHint = (ui: LayerUi, key: string) => {
   const now = Date.now();
   if (now - ui.listPanel.lastDragHintAt < CONST.DRAG.HINT_COOLDOWN_MS) return;
   ui.listPanel.lastDragHintAt = now;
@@ -174,7 +174,7 @@ const showDragHint = (ui: LayerUI, key: string) => {
   });
 };
 
-const showReorderBlockedHint = (ui: LayerUI) => {
+const showReorderBlockedHint = (ui: LayerUi) => {
   showDragHint(ui, "same_role_only");
 };
 
@@ -188,7 +188,7 @@ const dropsAfter = (event: DragEvent, row: HTMLElement): boolean => {
 /** The folder row a folder drag may land on: a folder row of the same role,
  *  other than the one being dragged. Returns null for anything else, so a
  *  folder cannot be dropped onto a layer row or into the other role. */
-const folderDropTarget = (ui: LayerUI, event: DragEvent): HTMLElement | null => {
+const folderDropTarget = (ui: LayerUi, event: DragEvent): HTMLElement | null => {
   const dragged = ui.listPanel.dragFolder;
   if (!dragged) return null;
   const hit = dragRowAt(ui, event);
@@ -202,13 +202,13 @@ const folderDropTarget = (ui: LayerUI, event: DragEvent): HTMLElement | null => 
 /** A group row never joins a folder: its children are its own
  *  sub-layers, and a folder groups registry rows. Dropping one on a folder row
  *  is refused rather than silently accepted. */
-const isGroupDrag = (ui: LayerUI, layerId: string): boolean =>
+const isGroupDrag = (ui: LayerUi, layerId: string): boolean =>
   isGroupRow(ui.c.layerRegistry.get(layerId), ui.c.findLayer(layerId));
 
 /** The entry that follows `entry` in the role's entry order, or
  *  null when it is the last entry. Used to place a layer AFTER a folder branch:
  *  inserting before the next entry is the same position. */
-const entryAfter = (ui: LayerUI, role: string, entry: string): string | null => {
+const entryAfter = (ui: LayerUi, role: string, entry: string): string | null => {
   const entries = displayEntries(ui, role);
   const index = entries.findIndex(candidate =>
     "members" in candidate && isFolderKind(candidate.kind)
@@ -252,7 +252,7 @@ const folderDropZone = (row: HTMLElement, clientY: number): DropZone => {
 type DropRefusal = "same_role_only" | "no_nest";
 
 const layerDropRefusal = (
-  ui: LayerUI,
+  ui: LayerUi,
   draggedEntry: LayerRecord,
   targetRow: RowModel,
   zone: ReturnType<typeof folderDropZone>,
@@ -285,7 +285,7 @@ const layerDropRefusal = (
  *  gap between rows (no row under the cursor). Null means "after every entry".
  *  Only entry rows count: a member row resolves to the folder branch above it,
  *  so a drop in the middle of a folder's members lands before that folder. */
-const blockEntryBefore = (ui: LayerUI, clientY: number): string | null => {
+const blockEntryBefore = (ui: LayerUi, clientY: number): string | null => {
   // The model sequence is the row order; the element only supplies geometry.
   for (const row of frameRows(ui)) {
     if (row.entryKey === null) continue;
@@ -299,7 +299,7 @@ const blockEntryBefore = (ui: LayerUI, clientY: number): string | null => {
   return null;
 };
 
-const handleDragOverInner = (ui: LayerUI, event: DragEvent) => {
+const handleDragOverInner = (ui: LayerUi, event: DragEvent) => {
   // A folder drag only ever reorders entries: it never enters the layer-index (entry sequence)
   // path below, which would resolve a folder row to no registry entry.
   const draggedFolder = ui.listPanel.dragFolder;
@@ -470,7 +470,7 @@ const handleDragOverInner = (ui: LayerUI, event: DragEvent) => {
   else if (targetIdx > dragged) item.classList.add(CONST.CLASSES.DRAG_OVER_BOTTOM);
 };
 
-const handleDragOver = (ui: LayerUI, event: DragEvent): void => {
+const handleDragOver = (ui: LayerUi, event: DragEvent): void => {
   try {
     handleDragOverInner(ui, event);
   } finally {
@@ -478,7 +478,7 @@ const handleDragOver = (ui: LayerUI, event: DragEvent): void => {
   }
 };
 
-const handleDragLeave = (event: DragEvent, ui?: LayerUI) => {
+const handleDragLeave = (event: DragEvent, ui?: LayerUi) => {
   const item = (event.target as HTMLElement).closest(
     CONST.SEL.LAYER_ITEM,
   ) as HTMLElement | null;
@@ -493,7 +493,7 @@ const handleDragLeave = (event: DragEvent, ui?: LayerUI) => {
   }
 };
 
-const handleDrop = (ui: LayerUI, event: DragEvent) => {
+const handleDrop = (ui: LayerUi, event: DragEvent) => {
   event.preventDefault();
 
   // Folder branch reorder: the whole branch travels, so the commit is the
@@ -659,7 +659,7 @@ const handleDrop = (ui: LayerUI, event: DragEvent) => {
  *  the control unmounted mid-gesture. The drop's commit boundary, the
  *  native dragend and the unbind boundary share it; it clears the pure
  *  session state even when the panel itself is already gone. */
-const clearDragState = (ui: LayerUI): void => {
+const clearDragState = (ui: LayerUi): void => {
   ui.listPanel.dragEntry = null;
   ui.listPanel.dragFolder = null;
   ui.listPanel.lastDragOverItem = null;
@@ -675,7 +675,7 @@ const clearDragState = (ui: LayerUI): void => {
   clearRailDrag(ui);
 };
 
-const handleDragEnd = (ui: LayerUI) => {
+const handleDragEnd = (ui: LayerUi) => {
   clearDragState(ui);
 };
 

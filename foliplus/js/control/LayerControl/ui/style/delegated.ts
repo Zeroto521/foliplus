@@ -8,7 +8,7 @@
 // ui/style.ts. Owns the delegation probe used by the ⋮ menu, and the
 // "Label" drawer that layers their own setters alongside LayerControl's
 // opacity / zoom-range rows.
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import { bindBorderRowShell, buildBorderRowShell } from "./border.js";
 // The delegated drawer's Layer-row order comes from the shared table
 // (dimTable.ts) — the single source of which dims are LayerControl-owned.
@@ -48,7 +48,7 @@ const DELEGATED_KEYS: readonly string[] = [
  *  falls back to the whole delegated vocabulary instead of a phantom empty
  *  panel. */
 const providerValues = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
 ): Record<string, unknown> | null => {
   const provider = ui.c.layerRegistry.get(layerId)?.styleProvider;
@@ -64,7 +64,7 @@ const declaredKeys = (values: Record<string, unknown> | null): Set<string> =>
  *  through LayerApi.getStyle and writes through the panel style entries — the same
  *  pair a host page uses — so the drawer and the public API cannot drift.
  *  Returns null when the layer publishes no delegated border. */
-const buildDelegatedBorderRow = (ui: LayerUI, layerId: string): HTMLElement | null => {
+const buildDelegatedBorderRow = (ui: LayerUi, layerId: string): HTMLElement | null => {
   const values = ui.c.getStyle?.(layerId)?.border;
   const providerKeys = declaredKeys(providerValues(ui, layerId));
   const hasColor = providerKeys.has("borderColor");
@@ -98,7 +98,7 @@ const buildDelegatedBorderRow = (ui: LayerUI, layerId: string): HTMLElement | nu
  *  styleDefaultsProvider (the Python CONFIG snapshot). Returns null when the layer has
  *  no delegation (falls through to the label panel). */
 const renderDelegatedStylePanel = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
 ): HTMLElement | null => {
   const layerInfo = ui.c.layerRegistry.get(layerId);

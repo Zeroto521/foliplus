@@ -16,19 +16,19 @@ import { HINT_DURATION } from "#core/overlay/index.js";
 import { registerPortalRoot } from "#platform/portalRoot.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { getIntent } from "#control/LayerControl/ui/intent.js";
 
 /** Seed the label-field cache the style panel builds from: drop the cached
  *  list, then let the label module's collectFields answer the seeded fields. */
-const seedLabelFields = (ui: LayerUI, id: string, fields: LabelField[]): void => {
+const seedLabelFields = (ui: LayerUi, id: string, fields: LabelField[]): void => {
   ui.invalidateFields(id);
   vi.spyOn(ui.c.label, "collectFields").mockReturnValue(fields);
 };
 
-describe("LayerUI keyboard", () => {
+describe("LayerUi keyboard", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
   let map: any;
 
   beforeEach(() => {
@@ -48,7 +48,7 @@ describe("LayerUI keyboard", () => {
     ui.listPanel.foldedRoles = {};
     ui.intentStore.seedValues("isVisible", {});
     // Folded-group state is persisted to localStorage, so a fold from one test
-    // would be re-read by the next test's LayerUI constructor and present as
+    // would be re-read by the next test's LayerUi constructor and present as
     // already-folded.
     window.localStorage.removeItem(CONST.STORAGE.KEY);
   });

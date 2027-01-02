@@ -25,7 +25,7 @@ import {
 } from "./apply.js";
 import { applyNameProjection } from "./context.js";
 import { INTENT, getIntent } from "./intent.js";
-import type { LayerUI } from "./surface.js";
+import type { LayerUi } from "./surface.js";
 import {
   HIDDEN_BIT,
   type LayerRole,
@@ -35,7 +35,7 @@ import {
 } from "#core/layer/index.js";
 
 /** Load every persisted dimension in one call. */
-const loadPersistedState = (ui: LayerUI) => {
+const loadPersistedState = (ui: LayerUi) => {
   const state = ui.c.persistence.load();
   const control = ui.c.controlState.load();
   ui.listPanel.foldedRoles = { ...control.foldedRoles };
@@ -80,7 +80,7 @@ const loadPersistedState = (ui: LayerUI) => {
 };
 
 /** Save fold state to the control-local record. */
-const saveFoldState = (ui: LayerUI) => {
+const saveFoldState = (ui: LayerUi) => {
   writeUiPreference(ui.c.controlState, { kind: "fold", listPanel: ui.listPanel });
 };
 
@@ -93,14 +93,14 @@ const saveFoldState = (ui: LayerUI) => {
  *  every id the label manager holds a config for joins the walk — a
  *  layer configured *only* for labels still gets an entry (with an empty
  *  `overrides` array, which `parseLayerState` keeps for exactly this). */
-const buildLayerStates = (ui: LayerUI) => {
+const buildLayerStates = (ui: LayerUi) => {
   const labels = Object.fromEntries(ui.c.label.configEntries());
   return ui.intentStore.toPersisted(labels);
 };
 
 /** Save the per-layer intent -- visibility, opacity, zoom range and the
  *  label config -- coalescing rapid calls. */
-const saveState = (ui: LayerUI) => {
+const saveState = (ui: LayerUi) => {
   ui.c.persistence.schedule({ layers: () => buildLayerStates(ui) });
 };
 
@@ -139,7 +139,7 @@ const saveState = (ui: LayerUI) => {
  *   hidden and a missing rename must not write undefined.
  */
 
-const applyIntentState = (ui: LayerUI, id?: string): VisibilityCommitBatch => {
+const applyIntentState = (ui: LayerUi, id?: string): VisibilityCommitBatch => {
   const registry = ui.c.layerRegistry;
   const container = ui.uiContainer;
 
@@ -250,7 +250,7 @@ const applyIntentState = (ui: LayerUI, id?: string): VisibilityCommitBatch => {
  * @returns true if a row was dropped, false when nothing was stored for
  *   this id — a layer that never received a user value has nothing to erase.
  */
-const deletePersistedLayerState = (ui: LayerUI, id: string): boolean => {
+const deletePersistedLayerState = (ui: LayerUi, id: string): boolean => {
   // Style dimensions + their provenance. `name` / `label` are cleared
   // by their own callers (manager delete / label destroy).
   const dropped = writeIntent(ui.intentStore, { kind: "drop", id }) === true;
@@ -263,7 +263,7 @@ const deletePersistedLayerState = (ui: LayerUI, id: string): boolean => {
 
 /** Save user-assigned names, coalescing rapid calls. */
 
-const saveNamesState = (ui: LayerUI) => {
+const saveNamesState = (ui: LayerUi) => {
   const names: Record<string, string> = {};
   for (const [id, name] of ui.intentStore.nameEntries()) {
     names[id] = name;
@@ -285,7 +285,7 @@ const saveNamesState = (ui: LayerUI) => {
  *   debounce timer for every layer.
  */
 const setVisibleIntent = (
-  ui: LayerUI,
+  ui: LayerUi,
   id: string,
   isVisible: boolean,
   shouldPersist: boolean = true,

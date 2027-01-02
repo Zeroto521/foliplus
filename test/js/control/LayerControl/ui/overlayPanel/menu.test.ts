@@ -8,13 +8,13 @@ import { ensureModes } from "#core/lifecycle/index.js";
 import { OVERLAY_IDS, ensureOverlayRegistry } from "#core/overlay/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { styleCapability } from "#control/LayerControl/ui/style/index.js";
 
-describe("LayerUI menu", () => {
+describe("LayerUi menu", () => {
   let manager: LayerController;
 
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   let map: any;
 
@@ -35,7 +35,7 @@ describe("LayerUI menu", () => {
     ui.listPanel.foldedRoles = {};
     ui.intentStore.seedValues("isVisible", {});
     // Folded-group state is persisted to localStorage, so a fold from one test
-    // would be re-read by the next test's LayerUI constructor and present as
+    // would be re-read by the next test's LayerUi constructor and present as
     // already-folded.
     window.localStorage.removeItem(CONST.STORAGE.KEY);
   });

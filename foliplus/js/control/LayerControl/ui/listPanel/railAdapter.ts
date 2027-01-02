@@ -1,6 +1,6 @@
 // control/LayerControl/ui/listPanel/railAdapter — DOM event delegation and attribute writer for the pure rail reducer.
 import { inFloatingPanel, isKeyboardVisibleFocus, owningRow } from "../context.js";
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import {
   type RailEvent,
   type RailInteractionState,
@@ -47,7 +47,7 @@ interface RailAdapterState {
   paintScheduler: ReturnType<typeof throttleRaf>;
 }
 
-const adapters = new WeakMap<LayerUI, RailAdapterState>();
+const adapters = new WeakMap<LayerUi, RailAdapterState>();
 
 const layerKey = (id: string): string => layerKeyOf(id);
 const roleKey = (role: string): string => ROW_KEY_PREFIX.ROLE + role;
@@ -65,7 +65,7 @@ const rowKeyOf = (row: Element | null): string | null => {
   return null;
 };
 
-const rowElements = (ui: LayerUI): ReadonlyMap<string, HTMLElement> => {
+const rowElements = (ui: LayerUi): ReadonlyMap<string, HTMLElement> => {
   const result = new Map<string, HTMLElement>();
   const container = ui.uiContainer;
   if (!container) return result;
@@ -76,7 +76,7 @@ const rowElements = (ui: LayerUI): ReadonlyMap<string, HTMLElement> => {
   return result;
 };
 
-const roleSequence = (ui: LayerUI): string[] => {
+const roleSequence = (ui: LayerUi): string[] => {
   const roles: string[] = [];
   for (const layer of ui.c.layers) {
     if (!roles.includes(layer.role)) roles.push(layer.role);
@@ -87,14 +87,14 @@ const roleSequence = (ui: LayerUI): string[] => {
   return roles;
 };
 
-const rowKindOfLayer = (ui: LayerUI, id: string) =>
+const rowKindOfLayer = (ui: LayerUi, id: string) =>
   isGroupRow(ui.c.layerRegistry.get(id), ui.c.findLayer(id))
     ? ROW_KIND.GROUP
     : ROW_KIND.LAYER;
 
 /** Project the same View sequence the renderer walks. No DOM ancestry or
  *  registry-position fallback participates in row semantics. */
-const projectRailRows = (ui: LayerUI): RailRow[] => {
+const projectRailRows = (ui: LayerUi): RailRow[] => {
   const rows: RailRow[] = [];
   const view = ui.c.orderView();
   for (const role of roleSequence(ui)) {
@@ -179,7 +179,7 @@ const projectRailRows = (ui: LayerUI): RailRow[] => {
 };
 
 const projectedFoldedKeys = (
-  ui: LayerUI,
+  ui: LayerUi,
   rows: readonly RailRow[],
 ): ReadonlySet<string> => {
   const folded = new Set<string>();
@@ -204,7 +204,7 @@ const projectedFoldedKeys = (
   return new Set([...folded].filter(key => foldable.has(key)));
 };
 
-const surfaceOwnerKey = (ui: LayerUI): string | null => {
+const surfaceOwnerKey = (ui: LayerUi): string | null => {
   const surface = ui.overlayPanel.surface;
   if (!surface) return null;
   if (surface.kind === "style") return layerKey(surface.layerId);
@@ -256,7 +256,7 @@ const writeRailRow = (row: HTMLElement, state: RailRowState): void => {
   setAttribute(row, "draggable", state.capability.isDraggable ? "true" : null);
 };
 
-const paintRailState = (ui: LayerUI, adapter: RailAdapterState): void => {
+const paintRailState = (ui: LayerUi, adapter: RailAdapterState): void => {
   const nextStates = deriveRailRowStates(adapter.rows, adapter.interaction);
   const changed = new Set(changedRailRowKeys(adapter.rowStates, nextStates));
   if (adapter.isElementsDirty) {
@@ -278,7 +278,7 @@ const paintRailState = (ui: LayerUI, adapter: RailAdapterState): void => {
   }
 };
 
-const ensureAdapter = (ui: LayerUI): RailAdapterState => {
+const ensureAdapter = (ui: LayerUi): RailAdapterState => {
   const existing = adapters.get(ui);
   if (existing) return existing;
   const rows = projectRailRows(ui);
@@ -294,7 +294,7 @@ const ensureAdapter = (ui: LayerUI): RailAdapterState => {
   return adapter;
 };
 
-const applyRailEvent = (ui: LayerUI, event: RailEvent): void => {
+const applyRailEvent = (ui: LayerUi, event: RailEvent): void => {
   const adapter = adapters.get(ui);
   if (!adapter) return;
   const next = reduceRailInteraction(adapter.rows, adapter.interaction, event);
@@ -316,7 +316,7 @@ const applyRailEvent = (ui: LayerUI, event: RailEvent): void => {
 };
 
 /** Re-project View/fold/surface facts and schedule one keyed DOM write. */
-const syncRailState = (ui: LayerUI): void => {
+const syncRailState = (ui: LayerUi): void => {
   if (typeof ui.c?.orderView !== "function") return;
   const adapter = ensureAdapter(ui);
   const rows = projectRailRows(ui);
@@ -359,12 +359,12 @@ const syncRailState = (ui: LayerUI): void => {
 };
 
 /** Invalidate the cached row lookup after a render changes DOM nodes. */
-const markRailRowsDirty = (ui: LayerUI): void => {
+const markRailRowsDirty = (ui: LayerUi): void => {
   const adapter = adapters.get(ui);
   if (adapter) adapter.isElementsDirty = true;
 };
 
-const flushRailState = (ui: LayerUI): void => {
+const flushRailState = (ui: LayerUi): void => {
   adapters.get(ui)?.paintScheduler.flush();
 };
 
@@ -372,7 +372,7 @@ const flushRailState = (ui: LayerUI): void => {
  *  or DOM focus. Escape and outside-press drop the JS class and read computed
  *  style in the same turn; without this the next frame keeps painting the
  *  old focus attribute. */
-const clearRailCursor = (ui: LayerUI): void => {
+const clearRailCursor = (ui: LayerUi): void => {
   const adapter = adapters.get(ui);
   if (!adapter) return;
   const candidates = new Set<HTMLElement>();
@@ -402,7 +402,7 @@ const clearRailCursor = (ui: LayerUI): void => {
   }
 };
 
-const disposeRailAdapter = (ui: LayerUI): void => {
+const disposeRailAdapter = (ui: LayerUi): void => {
   const adapter = adapters.get(ui);
   if (!adapter) return;
   adapter.paintScheduler.cancel();
@@ -410,7 +410,7 @@ const disposeRailAdapter = (ui: LayerUI): void => {
   adapters.delete(ui);
 };
 
-const handleRailPointerOver = (ui: LayerUI, event: PointerEvent): void => {
+const handleRailPointerOver = (ui: LayerUi, event: PointerEvent): void => {
   const row = owningRow(event.target);
   const sameRow = owningRow(event.relatedTarget) === row;
   if (
@@ -429,7 +429,7 @@ const handleRailPointerOver = (ui: LayerUI, event: PointerEvent): void => {
   );
 };
 
-const handleRailPointerOut = (ui: LayerUI, event: PointerEvent): void => {
+const handleRailPointerOut = (ui: LayerUi, event: PointerEvent): void => {
   const row = owningRow(event.target);
   const sameRow = owningRow(event.relatedTarget) === row;
   if (
@@ -448,7 +448,7 @@ const handleRailPointerOut = (ui: LayerUI, event: PointerEvent): void => {
   );
 };
 
-const handleRailFocusIn = (ui: LayerUI, event: FocusEvent): void => {
+const handleRailFocusIn = (ui: LayerUi, event: FocusEvent): void => {
   const row = owningRow(event.target);
   const key = rowKeyOf(row);
   if (!key) return;
@@ -464,7 +464,7 @@ const handleRailFocusIn = (ui: LayerUI, event: FocusEvent): void => {
   );
 };
 
-const handleRailFocusOut = (ui: LayerUI, event: FocusEvent): void => {
+const handleRailFocusOut = (ui: LayerUi, event: FocusEvent): void => {
   const row = owningRow(event.target);
   if (!row || owningRow(event.relatedTarget) === row) return;
   const key = rowKeyOf(row);
@@ -477,13 +477,13 @@ const handleRailFocusOut = (ui: LayerUI, event: FocusEvent): void => {
   );
 };
 
-const startRailDrag = (ui: LayerUI, row: HTMLElement): void => {
+const startRailDrag = (ui: LayerUi, row: HTMLElement): void => {
   const key = rowKeyOf(row);
   if (key) applyRailEvent(ui, { type: RAIL_EVENT.DRAG_START, rowKey: key });
 };
 
 const setRailDropTarget = (
-  ui: LayerUI,
+  ui: LayerUi,
   row: HTMLElement | null,
   zone: RailDropZone,
   isAllowed: boolean,
@@ -499,11 +499,11 @@ const setRailDropTarget = (
   });
 };
 
-const clearRailDropTarget = (ui: LayerUI): void => {
+const clearRailDropTarget = (ui: LayerUi): void => {
   applyRailEvent(ui, { type: RAIL_EVENT.DRAG_CLEAR });
 };
 
-const syncRailDragClasses = (ui: LayerUI): void => {
+const syncRailDragClasses = (ui: LayerUi): void => {
   const row = ui.listPanel.lastDragOverItem;
   if (!row) {
     clearRailDropTarget(ui);
@@ -528,12 +528,12 @@ const syncRailDragClasses = (ui: LayerUI): void => {
   clearRailDropTarget(ui);
 };
 
-const clearRailDrag = (ui: LayerUI): void => {
+const clearRailDrag = (ui: LayerUi): void => {
   // Drag paint (source, gap, push and folded children) is one reducer diff.
   applyRailEvent(ui, { type: RAIL_EVENT.DRAG_END });
 };
 
-const bindRailAdapter = (ui: LayerUI): (() => void) => {
+const bindRailAdapter = (ui: LayerUi): (() => void) => {
   ensureAdapter(ui);
   setRailSurfaceSync(ui, () => syncRailState(ui));
   syncRailState(ui);

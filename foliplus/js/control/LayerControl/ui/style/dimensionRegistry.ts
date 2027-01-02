@@ -19,7 +19,7 @@
 // this module only defines the store and the per-descriptor normalisation.
 import { getIntent } from "../intent.js";
 import { saveState } from "../state.js";
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import {
   type IntentKey,
   type LayerIntent,
@@ -57,7 +57,7 @@ const defineDimension = <D>(descriptor: LayerDimension<D>): LayerDimension<D> =>
   return intentKeys.length > 0 && !descriptor.valueSource
     ? {
         ...descriptor,
-        valueSource: (ui: LayerUI, layerId: string): DimensionValueSource => {
+        valueSource: (ui: LayerUi, layerId: string): DimensionValueSource => {
           if (!descriptor.gate(ui, layerId)) return STYLE_PROVENANCE.NONE;
           // Every owned key is a provenance-marked override (the style dims
           // that install this default all stamp LayerOverride keys); the type
@@ -99,7 +99,7 @@ const listDimensions = (): readonly LayerDimension<any>[] => [...registry.values
  *  call this instead of merging the stored intent with the declared default by
  *  hand, so the precedence and the key -> dimension -> reader route exist once. */
 const resolveIntent = <K extends IntentKey>(
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   key: K,
 ): LayerIntent[K] | undefined => {
@@ -117,7 +117,7 @@ const resolveIntent = <K extends IntentKey>(
  *  written; schedules storage on success. Callers still own the styleBag /
  *  projection landing after this returns true. */
 const writeIntentKeys = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   writes: ReadonlyArray<readonly [key: IntentKey, value: unknown]>,
 ): boolean => {
@@ -142,7 +142,7 @@ const writeIntentKeys = (
  *  Pair of {@link writeIntentKeys}: that function is the user-write side,
  *  this is the user-reset side. */
 const resetIntentKeys = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   keys: readonly IntentKey[],
 ): boolean => {

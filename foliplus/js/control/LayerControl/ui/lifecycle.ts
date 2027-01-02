@@ -1,6 +1,6 @@
 // control/LayerControl/ui/lifecycle — attach, detach and event binding for the layer panel
 // LayerControl UI lifecycle — attach / detach, event binding, and the
-// ready-signal re-entry. Split out of ui/index.ts (34.2). The LayerUI class
+// ready-signal re-entry. Split out of ui/index.ts (34.2). The LayerUi class
 // in index.ts keeps one-line delegates; this module owns the actual wiring
 // so index.ts stays a state + delegates shell.
 import * as CONST from "../const.js";
@@ -76,7 +76,7 @@ import {
   scheduleStyleDimApply,
 } from "./style/styleBag.js";
 import { forgetDegradedHint } from "./style/valuePaint.js";
-import type { LayerUI } from "./surface.js";
+import type { LayerUi } from "./surface.js";
 import {
   EVENTS,
   type EventBus,
@@ -129,10 +129,10 @@ const teardownStepName = (event: string): string =>
 
 /**
  * Attach UI to the given container div.
- * @param {LayerUI} ui — the LayerUI shell this wires into.
+ * @param {LayerUi} ui — the LayerUi shell this wires into.
  * @param {HTMLElement} containerDiv - The panel-content div.
  */
-const attachUI = (ui: LayerUI, containerDiv: HTMLElement): void => {
+const attachUi = (ui: LayerUi, containerDiv: HTMLElement): void => {
   ui.c.uiContainer = containerDiv;
   loadPersistedState(ui);
   renderInitialList(ui);
@@ -218,7 +218,7 @@ const attachUI = (ui: LayerUI, containerDiv: HTMLElement): void => {
  *  already linked into the registry. Calls through the ui.initTypesAndVisibility
  *  / ui.applyStyleLabelState delegates (not the imported module functions) so
  *  `vi.spyOn(ui, ...)` in tests can still observe the re-run. */
-const subscribeControlAttached = (ui: LayerUI): void => {
+const subscribeControlAttached = (ui: LayerUi): void => {
   ui.unsubscribeControlAttached = ui.events.on(EVENTS.CONTROL_ATTACHED, () => {
     if (!ui.uiContainer?.isConnected) return;
     const replayed = ui.initTypesAndVisibility();
@@ -231,7 +231,7 @@ const subscribeControlAttached = (ui: LayerUI): void => {
 };
 
 /** Load every persisted dimension in one call. */
-const bindLayerEvents = (ui: LayerUI): void => {
+const bindLayerEvents = (ui: LayerUi): void => {
   const container = ui.uiContainer;
   if (!container) return;
 
@@ -579,7 +579,7 @@ const bindLayerEvents = (ui: LayerUI): void => {
  *  shift at runtime. Re-computes geometry type so a layer that mixes geometry
  *  through the createLayers API (Point + LineString, etc.) shows the correct
  *  icon, not the one cached at initial attach. */
-const onLayerContentChanged = (ui: LayerUI, id: string): void => {
+const onLayerContentChanged = (ui: LayerUi, id: string): void => {
   if (!ui.uiContainer) return;
   const item = ui.uiContainer.querySelector(
     `[${CONST.DATA.LAYER_ID}="${CSS.escape(id)}"]`,
@@ -661,7 +661,7 @@ const onLayerContentChanged = (ui: LayerUI, id: string): void => {
  *  remove, no cursor to destroy and no persistence of its own to flush (that
  *  write belongs to the panel that went away), so it must NOT run the
  *  container half. */
-const createTeardownScope = (ui: LayerUI): PanelScope => {
+const createTeardownScope = (ui: LayerUi): PanelScope => {
   const scope = createScope();
   // ── Owned outside the panel: always runs ──────────────────────────────
   scope.step("clear-drag-state", () => clearDragState(ui));
@@ -802,12 +802,12 @@ const createTeardownScope = (ui: LayerUI): PanelScope => {
 /** Detach the panel: run the teardown scope, then re-raise its first failure.
  *  Every step runs before the raise, so a broken step cannot shorten the
  *  teardown — the caller still learns that something broke. */
-const unbindEvents = (ui: LayerUI): void => {
+const unbindEvents = (ui: LayerUi): void => {
   createTeardownScope(ui).dispose().throwIfFailed();
 };
 /** The panel-facing surface of the UI shell: the members the host drives. */
-type PanelUi = LayerUI & {
-  attachUI: (containerDiv: HTMLElement) => void;
+type PanelUi = LayerUi & {
+  attachUi: (containerDiv: HTMLElement) => void;
   disposeStyleApplies: () => void;
   unbindEvents: () => void;
 };
@@ -1020,7 +1020,7 @@ const createPanelHost = (deps: PanelHostDeps) => {
 
   const attach = (containerDiv: HTMLElement): void => {
     const ui = deps.uiOf();
-    if (ui) ui.attachUI(containerDiv);
+    if (ui) ui.attachUi(containerDiv);
   };
 
   /** The ordered teardown transaction. Every step runs even if an earlier one
@@ -1113,7 +1113,7 @@ const createPanelHost = (deps: PanelHostDeps) => {
 };
 
 export {
-  attachUI,
+  attachUi,
   bindLayerEvents,
   createPanelHost,
   onLayerContentChanged,

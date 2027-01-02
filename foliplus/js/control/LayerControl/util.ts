@@ -11,7 +11,7 @@ import { GEOM_TYPE } from "#core/layer/index.js";
  *  there is no MIXED value and no per-combination icon.
  *  @param {string|null} type - Geometry type from GEOM_TYPE, resolved by the
  *    layer's surface. */
-const getTypeSVG = (type: string | null): string => {
+const getTypeSvg = (type: string | null): string => {
   if (type === GEOM_TYPE.POINT) return SVGs.ICON_POINT;
   else if (type === GEOM_TYPE.LINE) return SVGs.ICON_LINE;
   else if (type === GEOM_TYPE.POLYGON) return SVGs.ICON_POLYGON;
@@ -19,4 +19,4 @@ const getTypeSVG = (type: string | null): string => {
   return SVGs.ICON_UNKNOWN;
 };
 
-export { getTypeSVG };
+export { getTypeSvg };

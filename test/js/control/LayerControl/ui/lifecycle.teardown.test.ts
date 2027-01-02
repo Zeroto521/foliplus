@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { createPanelHost } from "#control/LayerControl/ui/lifecycle.js";
 
 /** The teardown flushes through the core barrel now, so the observation point
@@ -39,7 +39,7 @@ const LIFECYCLE = join(
 const teardownStepNames = (): string[] => {
   const source = readFileSync(LIFECYCLE, "utf8").replace(/\r\n/g, "\n");
   const start = source.indexOf(
-    "const createTeardownScope = (ui: LayerUI): PanelScope => {",
+    "const createTeardownScope = (ui: LayerUi): PanelScope => {",
   );
   expect(start).toBeGreaterThanOrEqual(0);
   const body = source.slice(start);
@@ -50,9 +50,9 @@ const teardownStepNames = (): string[] => {
   ].map(match => match[1]);
 };
 
-describe("LayerUI teardown — the ordered scope", () => {
+describe("LayerUi teardown — the ordered scope", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   beforeEach(() => {
     ({ manager, ui } = initFixture());

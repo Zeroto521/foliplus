@@ -4,7 +4,7 @@ import { initFixture } from "../fixture.js";
 import { describe, expect, it, vi } from "vitest";
 import type { LayerRecord } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import {
   renderLayerItem,
   syncRowOrder,
@@ -192,7 +192,7 @@ describe("ui/list coverage gaps (#1282)", () => {
       order: { base: [] },
       members: {},
     };
-    const ui = asDouble<LayerUI>({
+    const ui = asDouble<LayerUi>({
       c: {
         folderView: layout,
         layers: [],

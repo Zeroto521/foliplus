@@ -25,7 +25,7 @@ import {
 } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { ICON_DIMENSION } from "#control/LayerControl/ui/style/icon.js";
 import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBag.js";
 
@@ -618,7 +618,7 @@ it("genericCounts decrements kept for a leaf hidden by the active filter (A)", (
 
 describe("generic data-layer filter (controller wiring)", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
   let map: L.Map;
 
   it("uses the design contract class name foliplus-feature-filtered", () => {

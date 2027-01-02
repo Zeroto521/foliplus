@@ -16,7 +16,7 @@ import {
 } from "../apply.js";
 import { INTENT, getIntent } from "../intent.js";
 import { authorZoomRowRange } from "../projection.js";
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import {
   defineDimension,
   getDimension,
@@ -65,7 +65,7 @@ const sliderOfRow = (row: HTMLElement): Slider | undefined =>
  *  belong to the marks that cannot move (the map's two limits) and to the
  *  current level, which is a readout, not a control. */
 const syncZoomRangeRow = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   row: HTMLElement,
   liveRange?: [number, number],
@@ -133,7 +133,7 @@ const rowEndpoints = (
  *  the author's declared range is used; a layer that declared nothing opens on
  *  the full map range. Reset clears the intent, so it lands on the same
  *  fallback. */
-const buildZoomRangeRow = (ui: LayerUI, layerId: string): HTMLElement => {
+const buildZoomRangeRow = (ui: LayerUi, layerId: string): HTMLElement => {
   const [mapMin, mapMax] = authorZoomBoundsForLayer(ui, layerId);
   const stored = getIntent(ui, layerId, INTENT.ZOOM_RANGE);
   const author = stored
@@ -197,7 +197,7 @@ const buildZoomRangeRow = (ui: LayerUI, layerId: string): HTMLElement => {
  *  slider is a live preview, not a deferred commit. Value-only write
  *  (setValue) — provenance marks on the commit pass. */
 const applyZoomRangeLive = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   row: HTMLElement,
   min: number,
@@ -221,7 +221,7 @@ const applyZoomRangeLive = (
  *  cohesive set + save), not a separate localStorage key. The value and the
  *  map state are already updated by applyZoomRangeLive; this records the
  *  override. */
-const commitZoomRange = (ui: LayerUI, layerId: string): void => {
+const commitZoomRange = (ui: LayerUi, layerId: string): void => {
   writeDimension(DIM.ZOOM_RANGE, ui, layerId, {});
 };
 
@@ -233,7 +233,7 @@ const commitZoomRange = (ui: LayerUI, layerId: string): void => {
  *  `publish = false` from the panel's whole-operation Reset, which owns the
  *  single notify after the panel is closed. */
 const resetLayerZoomRange = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   publish = true,
 ): VisibilityCommit | null | void => {

@@ -16,7 +16,7 @@
 //
 // A node with `setStyle` alone is not a carrier (L.GeoJSON owns one too),
 // so walks below descend `eachLayer` first and treat a setter as a leaf.
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import { isColorBasemap, isPerFeatureFill } from "./fillAuthor.js";
 import { EVENTS, EVENT_ORIGIN, type EventOrigin } from "#core/event/index.js";
 import {
@@ -229,7 +229,7 @@ const firstFillLeaf = (node: StyleCarrier): StyleSetter | null =>
  *  are not StyleBag fields and a value on one is not the answer for the other.
  */
 const authorFaceOf = <K extends keyof StyleBag>(
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   face: StyleFace,
   key: K,
@@ -253,7 +253,7 @@ const authorFaceOf = <K extends keyof StyleBag>(
  *  derivation rule genuinely differs by face can extend the decision.
  *  Shared by the fill and border apply paths so the two cannot disagree about
  *  whether a derivation is owed. */
-const isDerivationNeeded = (ui: LayerUI, layerId: string, face: StyleFace): boolean => {
+const isDerivationNeeded = (ui: LayerUi, layerId: string, face: StyleFace): boolean => {
   // Both faces use the per-feature record today. The stroke face is NOT
   // unconditionally true: that would make a solid border with no intent write
   // the author stroke as a user override on a uniform layer (border.apply
@@ -279,7 +279,7 @@ const isDerivationNeeded = (ui: LayerUI, layerId: string, face: StyleFace): bool
  *  layerCanBorder capability gate already excludes the color basemap.
  */
 const solidColorOf = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   face: StyleFace,
   opts: { excludeBasemap?: boolean } = {},
@@ -321,7 +321,7 @@ const solidColorOf = (
  * `FILL_DIMENSION.reset`.
  */
 const styleBaseOf = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
 ): {
   fillColor: string;
@@ -450,7 +450,7 @@ const commitStyleDimMerged = (
 // same channel notification failures use) instead of escaping the frame.
 //
 // Ownership: every box — and the failure reporter it reports through —
-// belongs to the LayerUI (the control instance) that scheduled it. The
+// belongs to the LayerUi (the control instance) that scheduled it. The
 // queue is keyed by that owner and every production call site names its
 // ui; a UI's teardown releases only its own boxes, so two LayerControls on
 // one page cannot cancel each other's trailing write or route one map's
@@ -474,7 +474,7 @@ type StyleApplyFailure = {
 };
 
 /** The UI/control scope that owns a scheduled apply. Production passes the
- *  LayerUI instance; owner-less calls (unit tests) share the module scope
+ *  LayerUi instance; owner-less calls (unit tests) share the module scope
  *  below. */
 type StyleApplyOwner = object;
 
@@ -512,7 +512,7 @@ const applySchedulers = new Map<StyleApplyOwner, Map<string, ApplyBox>>();
 /** Scope for owner-less calls — the unit-test facade, one UI per process. */
 const GLOBAL_STYLE_OWNER: StyleApplyOwner = Object.freeze({});
 
-/** Optional observer per owner — installed by each LayerUI constructor
+/** Optional observer per owner — installed by each LayerUi constructor
  *  (wired to map.foliplus.onError) and released with that UI. */
 /** Weak key (read by key only, never iterated): a torn-down UI's reporter is
  *  collectable with it. */
@@ -565,7 +565,7 @@ const applyKey = (face: SchedulerFace, layerId: string): string => `${face}:${la
 const announceStyleChange = (owner: StyleApplyOwner, box: ApplyBox): void => {
   if (!box.announce) return;
   if (box.source === EVENTS.LAYER_CONTENT_CHANGED) return;
-  const bus = (owner as Partial<LayerUI>).events;
+  const bus = (owner as Partial<LayerUi>).events;
   if (!bus) return;
   // The batch apply already ran; the thunk reports it landed so the funnel
   // owns the changed -> announced pairing.
@@ -712,7 +712,7 @@ const disposeAllStyleDimApplies = (
 };
 
 /** Release everything one UI owns: pending frames cancelled and its failure
- *  reporter detached. Idempotent — the LayerUI calls it from its own
+ *  reporter detached. Idempotent — the LayerUi calls it from its own
  *  teardown and the controller calls the same method before finalize. */
 const disposeStyleApplyOwner = (owner: StyleApplyOwner): void => {
   disposeAllStyleDimApplies(owner);

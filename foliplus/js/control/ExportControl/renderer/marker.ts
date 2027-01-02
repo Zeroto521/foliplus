@@ -14,7 +14,7 @@ import {
 } from "./markerSprite.js";
 import {
   effectiveOpacity,
-  inlineSVGComputedStyles,
+  inlineSvgComputedStyles,
   noteAssetFailure,
   withAlpha,
 } from "./util.js";
@@ -120,7 +120,7 @@ const renderRemaining = async (
         // The clone becomes a standalone image with no stylesheet: a paint
         // that comes from a page CSS class must be written inline, or the
         // shape falls back to the default black fill.
-        inlineSVGComputedStyles(svgEl, clone);
+        inlineSvgComputedStyles(svgEl, clone);
         let src = new XMLSerializer().serializeToString(clone);
         if (!src.includes(`xmlns="${CONST.SVG_NS}"`)) {
           src = src.replace("<svg", `<svg xmlns="${CONST.SVG_NS}"`);

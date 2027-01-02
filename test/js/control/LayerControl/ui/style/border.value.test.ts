@@ -13,7 +13,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DIM, type ValueConfig } from "#core/layer/index.js";
 import { DEFAULT_SCHEMES } from "#core/value/index.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   BORDER_DIMENSION,
@@ -26,7 +26,7 @@ import { FACE, flushStyleDimApply } from "#control/LayerControl/ui/style/styleBa
 
 describe("value-stroke wiring", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   beforeEach(() => {
     ({ manager, ui } = initFixture());
@@ -181,14 +181,14 @@ describe("value-stroke wiring", () => {
 
 describe("value-stroke row and dimension wiring (fix #2 coverage)", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
   // Drive the exported row surface (buildBorderRow/bindBorderRow) plus the
   // registered BORDER_DIMENSION — the only public doors to the module-private
   // value-detail helpers (borderValueForUi, borderSeedField, writeBorderMode,
   // writeBorderValue, bindBorderValueDetail, convergeClassesRow).
   const openBorderRow = (
     manager: LayerController,
-    ui: LayerUI,
+    ui: LayerUi,
     id: string,
     leaves: ReturnType<typeof makeFeatureLeaf>[],
   ) => {
@@ -544,7 +544,7 @@ describe("value-stroke row and dimension wiring (fix #2 coverage)", () => {
 
 describe("value-detail and shell wiring coverage", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   beforeEach(() => {
     ({ manager, ui } = initFixture());
@@ -562,7 +562,7 @@ describe("value-detail and shell wiring coverage", () => {
 
   const openBorderRow = (
     manager: LayerController,
-    ui: LayerUI,
+    ui: LayerUi,
     id: string,
     leaves: ReturnType<typeof makeFeatureLeaf>[],
   ) => {

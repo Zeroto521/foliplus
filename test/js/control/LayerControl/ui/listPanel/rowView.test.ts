@@ -10,7 +10,7 @@ import * as CONST from "#control/LayerControl/const.js";
 import { LayerIntentStore } from "#control/LayerControl/domain/index.js";
 import * as SVGs from "#control/LayerControl/icon.js";
 import type { LayerOverride } from "#control/LayerControl/type.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   type RowCell,
@@ -157,7 +157,7 @@ describe("intentVisibleOf (the intent seam)", () => {
     overrides: Record<string, string[]> = {},
     hidden: string[] = [],
     author: Record<string, boolean> = {},
-  ): LayerUI => {
+  ): LayerUi => {
     const intentStore = new LayerIntentStore();
     for (const id of hidden) intentStore.setValue(id, "isVisible", false);
     for (const [id, keys] of Object.entries(overrides)) {
@@ -167,7 +167,7 @@ describe("intentVisibleOf (the intent seam)", () => {
       intentStore,
       getAuthorVisible: (id: string) => author[id],
       hasAuthorVisible: (id: string) => id in author,
-    } as LayerUI;
+    } as LayerUi;
   };
 
   it.each([
@@ -212,7 +212,7 @@ describe("buildRowCell + applyRowView (one writer per row)", () => {
     vi.restoreAllMocks();
   });
 
-  const overlay = (ui: LayerUI): LayerRecord =>
+  const overlay = (ui: LayerUi): LayerRecord =>
     ui.c.layers.find(li => li.id === "overlay1")!;
 
   const box = (item: HTMLElement): HTMLInputElement =>
@@ -379,7 +379,7 @@ describe("tri-state over-count boundary (via ui/checkbox triStateOf)", () => {
 });
 
 describe("applyRowView (the single DOM write point)", () => {
-  const ui: LayerUI = asDouble<LayerUI>({ translate: vi.fn((k: string) => k) });
+  const ui: LayerUi = asDouble<LayerUi>({ translate: vi.fn((k: string) => k) });
 
   const item = (): HTMLElement => {
     const el = document.createElement("div");
@@ -494,7 +494,7 @@ describe("applyRowView (the single DOM write point)", () => {
     // carry an empty LayerIntentStore, so the check must degrade to the author
     // default rather than crashing.
     const layerRegistry = new Map([["x", { id: "x", layer: { options: {} } }]]);
-    const bare = asDouble<LayerUI>({
+    const bare = asDouble<LayerUi>({
       c: { findLayer: () => null, layerRegistry, getFeatureCount: () => 0 },
       renamedNames: {},
       intentStore: new LayerIntentStore(),

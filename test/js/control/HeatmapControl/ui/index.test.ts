@@ -16,7 +16,7 @@ import { dropdownOf } from "#ui/index.js";
 import * as CONST from "#control/HeatmapControl/const.js";
 import { HeatmapManager } from "#control/HeatmapControl/manager/index.js";
 import {
-  type HeatmapControlUI,
+  type HeatmapControlUi,
   bindControls,
   collapseHeatmapPanel,
   heatmapClearFocus,
@@ -30,7 +30,7 @@ import {
 /** Controls mounted by setup() own timers and a per-map overlay registry.
  *  Track them so teardown happens in the same test that created them — a
  *  deferred close landing in the next test skews that test's listener spies. */
-const mounted: Array<{ m: HeatmapManager; ctrl: HeatmapControlUI }> = [];
+const mounted: Array<{ m: HeatmapManager; ctrl: HeatmapControlUi }> = [];
 
 /** Bind a control against the real panel template and return the pieces. */
 function setup(config: ComponentConfig = makeConfig()) {
@@ -44,7 +44,7 @@ function setup(config: ComponentConfig = makeConfig()) {
 
 /** The picker's currently-open dropdown element, or null when closed.
  *  `schemeDropdown` was removed: consumers read the picker directly. */
-const openDropdown = (ctrl: HeatmapControlUI): HTMLElement | null =>
+const openDropdown = (ctrl: HeatmapControlUi): HTMLElement | null =>
   ctrl.schemePicker?.getDropdown() ?? null;
 
 const fire = (el: HTMLElement, type: string) =>

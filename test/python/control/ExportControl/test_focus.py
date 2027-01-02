@@ -349,7 +349,7 @@ class TestExportFocusBrowser:
         Sets display:none on a specific SVG path (blue polygon), exports, and
         asserts the path's window has 0 blue pixels. The polygon is blue so
         its pixels are distinguishable from the red background — the pruning
-        code in renderPaneSVG removes display:none elements from the clone,
+        code in renderPaneSvg removes display:none elements from the clone,
         so they never appear in the SVG string and produce zero pixels.
         """
         with use_page(_make_page, browser, tmp_path, slug="export_display_none") as (

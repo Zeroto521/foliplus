@@ -18,7 +18,7 @@ import { CLASS_COUNT } from "#core/value/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
 import type { LayerPersistence } from "#control/LayerControl/persistence/index.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import { FILL_DIMENSION, resetLayerFill } from "#control/LayerControl/ui/style/fill.js";
 import { invalidateFieldCache } from "#control/LayerControl/ui/style/index.js";
@@ -39,7 +39,7 @@ describe("applyFillToLayer — fillMode dispatch", () => {
 
   let manager: LayerController;
 
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   let rampLayer: ReturnType<typeof makeRampedLayer>;
 
@@ -508,7 +508,7 @@ describe("applyFillToLayer — fillMode dispatch", () => {
 describe("fill mode row — solid ↔ color by value", () => {
   let manager: LayerController;
 
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   let layer: ReturnType<typeof makeLayer>;
 

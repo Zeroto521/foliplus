@@ -2,7 +2,7 @@
 //
 // A module-scope `Map`/`Set` lives as long as the module (page or control
 // instance) and keeps every key strongly referenced. When the key is a runtime
-// object (a LayerUI, a style owner, an L.Map, a DOM node), closing the owning
+// object (a LayerUi, a style owner, an L.Map, a DOM node), closing the owning
 // control never frees the entry: the map is the leak. `WeakMap`/`WeakSet` is
 // the reviewed pattern for those keys (they are read by key only).
 //

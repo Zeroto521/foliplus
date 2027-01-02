@@ -8,7 +8,7 @@
 // only the forwarding. It exposes a tri-state plan (the unified setStyle
 // checks every domain before writing any) and the single-domain commit.
 import { STYLE_WRITE_STATUS, type StyleWritePlan } from "../type.js";
-import type { LayerUI } from "../ui/index.js";
+import type { LayerUi } from "../ui/index.js";
 import { getDimension } from "../ui/style/registry.js";
 import { writeDimension } from "../ui/style/styleDimensionWriter.js";
 import type { EventOrigin } from "#core/event/index.js";
@@ -22,7 +22,7 @@ import {
 } from "#core/layer/index.js";
 
 interface BorderWriteDeps {
-  uiOf: () => LayerUI | null;
+  uiOf: () => LayerUi | null;
   registryOf: () => LayerRegistry;
   warn: (message: string, ...args: unknown[]) => void;
 }

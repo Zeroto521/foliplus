@@ -11,7 +11,7 @@ import {
 } from "./fixture.js";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as CONST from "#control/LayerControl/const.js";
-import { LayerUI } from "#control/LayerControl/ui/index.js";
+import { LayerUi } from "#control/LayerControl/ui/index.js";
 import { getIntent, setIntent } from "#control/LayerControl/ui/intent.js";
 import {
   deletePersistedLayerState,
@@ -19,7 +19,7 @@ import {
   saveFoldState,
 } from "#control/LayerControl/ui/state.js";
 
-describe("LayerUI visibility persistence (intents.visible)", () => {
+describe("LayerUi visibility persistence (intents.visible)", () => {
   // Reusable layer stubs at module scope so standalone test blocks don't
   // depend on initFixture()'s internal scope.
   const testPolyLayer = {
@@ -110,7 +110,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
           layer: testPolyLayer,
         },
       ]);
-      const u = new LayerUI(m, TEST_ENV);
+      const u = new LayerUi(m, TEST_ENV);
       u.intentStore.seedValues("isVisible", { overlay1: false });
       u.intentStore.replaceProvenance({ overlay1: ["isVisible"] });
 
@@ -136,7 +136,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
           layer: testPolyLayer,
         },
       ]);
-      const u = new LayerUI(m, TEST_ENV);
+      const u = new LayerUi(m, TEST_ENV);
       // The user checked the layer ON, so it is absent from intents.visible -- but the
       // key exists, so every registered layer must be on the map.
       u.intentStore.seedValues("isVisible", { other: false });
@@ -167,7 +167,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
           isShown: false,
         },
       ]);
-      const u = new LayerUI(m, TEST_ENV);
+      const u = new LayerUi(m, TEST_ENV);
       u.intentStore.seedValues("isVisible", {});
       // No user override — overlay1 keeps its author's declared state, which
       // is `show=False` (absent from the map). Nothing must force it on.
@@ -198,7 +198,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
           canvas,
         },
       ]);
-      const u = new LayerUI(m, TEST_ENV);
+      const u = new LayerUi(m, TEST_ENV);
       u.intentStore.seedValues("isVisible", {});
       // A canvas layer with a `visible` override clears `HIDDEN` instead of
       // `addLayer` -- it has no Leaflet layer to add.
@@ -224,7 +224,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
           layer: testPolyLayer,
         },
       ]);
-      const u = new LayerUI(m, TEST_ENV);
+      const u = new LayerUi(m, TEST_ENV);
       u.intentStore.seedValues("isVisible", {
         overlay1: false,
         later: false,
@@ -275,7 +275,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
           layer: testPolyLayer,
         },
       ]);
-      const u = new LayerUI(m, TEST_ENV);
+      const u = new LayerUi(m, TEST_ENV);
       u.loadPersistedState();
       const schedule = vi.spyOn(u.c.persistence, "schedule");
 
@@ -310,7 +310,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
           canvas,
         },
       ]);
-      const u = new LayerUI(m, TEST_ENV);
+      const u = new LayerUi(m, TEST_ENV);
       setIntent(u, "canvas1", "isVisible", false);
 
       u.applyIntentState();
@@ -337,7 +337,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
         { id: "overlay1", name: "O", role: "overlay", layer: testPolyLayer },
         { id: "base1", name: "B", role: "base", layer: new TileLayer() },
       ]);
-      const u = new LayerUI(m, TEST_ENV);
+      const u = new LayerUi(m, TEST_ENV);
 
       u.loadPersistedState();
 
@@ -368,7 +368,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       const m = createController(map, [
         { id: "overlay1", name: "O", role: "overlay", layer: testPolyLayer },
       ]);
-      const u = new LayerUI(m, TEST_ENV);
+      const u = new LayerUi(m, TEST_ENV);
 
       u.loadPersistedState();
 
@@ -403,7 +403,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
         { id: "c", name: "C", role: "overlay", layer: testPolyLayer },
         { id: "d", name: "D", role: "overlay", layer: testPolyLayer },
       ]);
-      const u = new LayerUI(m, TEST_ENV);
+      const u = new LayerUi(m, TEST_ENV);
 
       u.loadPersistedState();
 
@@ -418,7 +418,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       const m = createController(map, [
         { id: "overlay1", name: "O", role: "overlay", layer: testPolyLayer },
       ]);
-      const u = new LayerUI(m, TEST_ENV);
+      const u = new LayerUi(m, TEST_ENV);
       setIntent(u, "overlay1", "isVisible", false);
       setIntent(u, "overlay1", "opacity", 0.5);
       setIntent(u, "overlay1", "zoomRange", [3, 12]);
@@ -449,7 +449,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       const m = createController(map, [
         { id: "overlay1", name: "O", role: "overlay", layer: testPolyLayer },
       ]);
-      const u = new LayerUI(m, TEST_ENV);
+      const u = new LayerUi(m, TEST_ENV);
 
       u.loadPersistedState();
 
@@ -471,7 +471,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
         },
       ]);
       map.hasLayer.mockReturnValue(true);
-      const u = new LayerUI(m, TEST_ENV);
+      const u = new LayerUi(m, TEST_ENV);
       u.intentStore.seedValues("isVisible", {});
 
       vi.useFakeTimers();
@@ -500,7 +500,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
           layer: testPolyLayer,
         },
       ]);
-      const u = new LayerUI(m, TEST_ENV);
+      const u = new LayerUi(m, TEST_ENV);
       u.intentStore.seedValues("isVisible", { overlay1: false });
       u.intentStore.replaceProvenance({ overlay1: ["isVisible"] });
 
@@ -519,7 +519,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       const m = createController(map, [
         { id: "overlay1", name: "O", role: "overlay", layer: testPolyLayer },
       ]);
-      const u = new LayerUI(m, TEST_ENV);
+      const u = new LayerUi(m, TEST_ENV);
 
       vi.useFakeTimers();
       const originalStorage = window.localStorage;
@@ -565,7 +565,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
         { id: "overlay1", name: "O", role: "overlay", layer: testPolyLayer },
         { id: "base1", name: "OSM", role: "base", layer: new TileLayer() },
       ]);
-      const u = new LayerUI(m, TEST_ENV);
+      const u = new LayerUi(m, TEST_ENV);
       u.intentStore.seedValues("isVisible", { overlay1: false });
       // Simulate a container + rows so showSolidBasemap can iterate bases.
       const container = document.createElement("div");
@@ -648,9 +648,9 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
       };
       const manager = createController(map, data);
       manager.enforceOrder();
-      manager.ui = new LayerUI(manager, TEST_ENV);
+      manager.ui = new LayerUi(manager, TEST_ENV);
       vi.useFakeTimers();
-      manager.attachUI(container);
+      manager.attachUi(container);
       vi.advanceTimersByTime(350);
       vi.useRealTimers();
       return { manager, ui: manager.ui!, map, removeLayer };
@@ -809,7 +809,7 @@ describe("LayerUI visibility persistence (intents.visible)", () => {
         { id: "base1", name: "B1", role: "base", layer: baseLayer },
         { id: "canvas1", name: "Canvas", layer: null, canvas },
       ]);
-      const u = new LayerUI(m, TEST_ENV);
+      const u = new LayerUi(m, TEST_ENV);
       u.intentStore.seedValues("isVisible", {
         overlay1: false,
         base1: false,
@@ -898,7 +898,7 @@ describe("label config seed — read order (write-new / read-old)", () => {
 describe("ui/state saveFoldState", () => {
   it("schedules the folded-role opinion map through persistence", () => {
     const schedule = vi.fn();
-    const ui = asDouble<LayerUI>({
+    const ui = asDouble<LayerUi>({
       foldedRoles: { overlay: true },
       c: {
         controlState: { schedule },

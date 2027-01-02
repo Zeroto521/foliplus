@@ -1,4 +1,4 @@
-// LayerUI shell (ui/index.ts) — attach sequence, event subscriptions, and the
+// LayerUi shell (ui/index.ts) — attach sequence, event subscriptions, and the
 // thin delegates to the ui/* modules. DOM interaction specifics live in the
 // per-module suites (list/keyboard/focus/...); this file pins the wiring.
 import { asDouble } from "#test/control/fixture.js";
@@ -18,13 +18,13 @@ import { EVENTS, ensureEvents } from "#core/event/index.js";
 import { type LayerRecord, ROLE } from "#core/layer/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import { LayerUI } from "#control/LayerControl/ui/index.js";
+import { LayerUi } from "#control/LayerControl/ui/index.js";
 import { getIntent } from "#control/LayerControl/ui/intent.js";
 import { layerFields } from "#control/LayerControl/ui/style/label.js";
 
-describe("LayerUI shell — event subscriptions", () => {
+describe("LayerUi shell — event subscriptions", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
   let map: any;
 
   beforeEach(() => {
@@ -154,14 +154,14 @@ describe("LayerUI shell — event subscriptions", () => {
       foliplus: { hint: { set: vi.fn(), clear: vi.fn(), registerIcon: vi.fn() } },
     };
     const mgr = createController(m, []);
-    mgr.ui = new LayerUI(mgr, TEST_ENV);
+    mgr.ui = new LayerUi(mgr, TEST_ENV);
     // registerLayer's pre-attach contract: overlays prepend into the
     // registry, the pending queue only defers the UI insertion until attach.
     mgr.layerRegistry.prepend(lateLayer);
     mgr.pendingRegistrations.push(lateLayer);
 
     vi.useFakeTimers();
-    mgr.attachUI(container);
+    mgr.attachUi(container);
     const attached = mgr.ui!;
     vi.advanceTimersByTime(350);
     vi.useRealTimers();
@@ -172,9 +172,9 @@ describe("LayerUI shell — event subscriptions", () => {
   });
 });
 
-describe("LayerUI shell — delegates", () => {
+describe("LayerUi shell — delegates", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   beforeEach(() => {
     ({ manager, ui } = initFixture());
@@ -310,7 +310,7 @@ describe("LayerUI shell — delegates", () => {
   });
 
   it("repaintRowContent delegate reaches the row module", () => {
-    // The LayerUI delegate wrappers are the seam the manager-driven signal
+    // The LayerUi delegate wrappers are the seam the manager-driven signal
     // handlers call; each must route to the ui/* module without throwing.
     const li = manager.layerRegistry.get("overlay1")!;
     expect(() => ui.repaintRowContent(new Set([li.id]))).not.toThrow();
@@ -354,7 +354,7 @@ describe("LayerUI shell — delegates", () => {
 // registry.
 describe("ui derived-state coherence — B-path (runtime registerLayer)", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   beforeEach(() => {
     ({ manager, ui } = initFixture());
@@ -468,7 +468,7 @@ describe("ui derived-state coherence — B-path (runtime registerLayer)", () => 
 
 describe("ui derived-state coherence — tree connector (delete path)", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   const layoutFromRoles = (sections: Record<string, string[]>) => {
     const keys = new Set<string>();
@@ -543,14 +543,14 @@ describe("ui derived-state coherence — tree connector (delete path)", () => {
 
 /** The author-default methods read and write only `authorDefaults`, and the
  *  version bump is stubbed: a unit of the two writes, not the whole UI. */
-const makeAuthorUi = (): LayerUI => {
-  const ui = Object.create(LayerUI.prototype) as LayerUI;
+const makeAuthorUi = (): LayerUi => {
+  const ui = Object.create(LayerUi.prototype) as LayerUi;
   asDouble<{ authorDefaults: Map<string, boolean> }>(ui).authorDefaults = new Map();
   ui.bumpPanelVersion = vi.fn();
   return ui;
 };
 
-describe("LayerUI authorVisible axis (author-declared default)", () => {
+describe("LayerUi authorVisible axis (author-declared default)", () => {
   it("set/get round-trip the snapshot", () => {
     const ui = makeAuthorUi();
     ui.setAuthorVisible("l1", false);

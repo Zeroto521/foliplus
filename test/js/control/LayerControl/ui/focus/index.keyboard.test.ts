@@ -17,7 +17,7 @@ import {
   showFocusDisabledHint,
   toggleFocusedLayer,
 } from "#control/LayerControl/ui/focus/index.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { getActiveLayerItem } from "#control/LayerControl/ui/listPanel/index.js";
 
 // ── Interaction-manager teardown ─────────────────────────────────────
@@ -71,10 +71,10 @@ vi.mock("#core/lifecycle/mode.js", () => ({
   ModeManager: modeMocks.ModeManager,
 }));
 
-describe("LayerUI focus", () => {
+describe("LayerUi focus", () => {
   let manager: LayerController;
 
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   let map: any;
 
@@ -95,7 +95,7 @@ describe("LayerUI focus", () => {
     ui.listPanel.foldedRoles = {};
     ui.intentStore.seedValues("isVisible", {});
     // Folded-role state is persisted to localStorage, so a fold from one test
-    // would be re-read by the next test's LayerUI constructor and present as
+    // would be re-read by the next test's LayerUi constructor and present as
     // already-folded.
     window.localStorage.removeItem(CONST.STORAGE.KEY);
   });

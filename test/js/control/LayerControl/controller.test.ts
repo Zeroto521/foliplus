@@ -21,7 +21,7 @@ import {
 import { withBringToFrontPatch } from "#control/LayerControl/bringToFrontGuard.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import { saveState } from "#control/LayerControl/ui/state.js";
 
 // ===========================================================================
@@ -191,7 +191,7 @@ describe("LayerController", () => {
       syncToggleAll: vi.fn(),
       intentStore: makeStore(),
       saveState: () => saveState(m.ui!),
-    }) as LayerUI;
+    }) as LayerUi;
 
     expect(m.unregisterLayer("keepcfg")).toBe(true);
     expect(m.label.hasConfig("keepcfg")).toBe(true);

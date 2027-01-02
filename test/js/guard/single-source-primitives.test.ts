@@ -5,10 +5,10 @@
 //   - attachMenuController — control/LayerControl/ui/overlayPanel/menu.ts, the
 //     one layer/folder/role menu attach scaffold, keyed localId: "menu".
 //   - createPickerHolder — control/LayerControl/ui/style/pickerHolder.ts, the
-//     one per-UI scheme-picker slot: a WeakMap<LayerUI, SchemePicker> with one
+//     one per-UI scheme-picker slot: a WeakMap<LayerUi, SchemePicker> with one
 //     dispose (the picker's overlay unregister is the listbox engine's now).
 //   - createReplayGate — control/LayerControl/ui/style/replay.ts, the one per-UI
-//     declared-replay gate: a WeakMap<LayerUI, Set<string>>.
+//     declared-replay gate: a WeakMap<LayerUi, Set<string>>.
 //
 // The same rule now covers the two primitives that make multi-map ownership and
 // external-key safety structural, because a converged mechanism without a
@@ -207,7 +207,7 @@ const PRIMITIVES: Primitive[] = [
     owner: "control/LayerControl/ui/style/pickerHolder.ts",
     shapes: [
       {
-        pattern: "WeakMap<\\s*LayerUI\\s*,\\s*SchemePicker\\s*>",
+        pattern: "WeakMap<\\s*LayerUi\\s*,\\s*SchemePicker\\s*>",
         why: "a second picker slot is a live SchemePicker the panel never disposes",
       },
     ],
@@ -217,7 +217,7 @@ const PRIMITIVES: Primitive[] = [
     owner: "control/LayerControl/ui/style/replay.ts",
     shapes: [
       {
-        pattern: "WeakMap<\\s*LayerUI\\s*,\\s*Set<string>\\s*>",
+        pattern: "WeakMap<\\s*LayerUi\\s*,\\s*Set<string>\\s*>",
         why: "a second gate repaints a declared dimension twice on the same attach sweep",
       },
     ],
@@ -425,13 +425,13 @@ describe("scan primitives", () => {
   });
 
   it("blanks a comment that quotes a guarded signature", () => {
-    const source = "/* new WeakMap<LayerUI, Set<string>>() */\nconst kept = 1;";
+    const source = "/* new WeakMap<LayerUi, Set<string>>() */\nconst kept = 1;";
     expect(blankComments(source)).not.toContain("WeakMap");
   });
 
   it("matches a signature split across lines", () => {
     const { text } = normalize(
-      "const gate = new WeakMap<\n  LayerUI,\n  SchemePicker\n>();",
+      "const gate = new WeakMap<\n  LayerUi,\n  SchemePicker\n>();",
     );
     expect(new RegExp(patternOf("createPickerHolder", 0)).test(text)).toBe(true);
   });

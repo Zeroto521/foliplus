@@ -67,7 +67,7 @@ const cancel = (handle: TimerHandle): void => {
   else cancelAnimationFrame(handle.id);
 };
 
-/** Create an empty timer owner. One per teardown owner (a LayerUI, a manager). */
+/** Create an empty timer owner. One per teardown owner (a LayerUi, a manager). */
 const createTimers = (): Timers => {
   const live = new Map<string, TimerHandle>();
   let isDisposedFlag = false;

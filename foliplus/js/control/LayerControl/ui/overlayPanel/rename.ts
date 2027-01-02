@@ -5,7 +5,7 @@ import { updateItemLabel } from "../context.js";
 import { INTENT, setIntent } from "../intent.js";
 import { displayName } from "../listPanel/rowView.js";
 import { saveNamesState } from "../state.js";
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import { closeOverlays, subscribeLayerTearDown } from "../teardown.js";
 import { clearSurface, openSurface, registerSurfaceCloser } from "./openSurface.js";
 import { HINT_DURATION } from "#core/overlay/index.js";
@@ -22,7 +22,7 @@ import * as CONST from "#control/LayerControl/const.js";
  * trailing space in the committed name would otherwise render as a zero-width
  * gap, so the value is trimmed on commit.
  */
-const renameLayer = (ui: LayerUI, layerId: string): void => {
+const renameLayer = (ui: LayerUi, layerId: string): void => {
   if (!layerId || !ui.uiContainer) return;
 
   // Validate before tearing down: an unknown id or a row that is not in the DOM
@@ -121,7 +121,7 @@ const renameLayer = (ui: LayerUI, layerId: string): void => {
  *   after (used internally to avoid a double write).
  */
 
-const finishRename = (ui: LayerUI, restoreText = true): void => {
+const finishRename = (ui: LayerUi, restoreText = true): void => {
   // The row is the shared handle: a folder rename has no layer id, so keying
   // the teardown on the id alone left the folder input and its row flag
   // behind.

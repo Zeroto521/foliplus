@@ -2,7 +2,7 @@
 // LayerControl UI — Layer attributes panel.
 import { ATTRS_ROW_WRAP_CHARS } from "../context.js";
 import { displayName } from "../listPanel/rowView.js";
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import { closeOverlays, subscribeLayerTearDown } from "../teardown.js";
 import { clearSurface, openSurface, registerSurfaceCloser } from "./openSurface.js";
 import { EVENTS } from "#core/event/index.js";
@@ -30,7 +30,7 @@ import * as Util from "#control/LayerControl/util.js";
  * "—". The color basemap is included (it carries no provider data, but the
  * fixed rows still read).
  */
-const openAttrsPanel = (ui: LayerUI, item: HTMLElement) => {
+const openAttrsPanel = (ui: LayerUi, item: HTMLElement) => {
   closeOverlays(ui);
 
   const layerId = item.getAttribute(CONST.DATA.LAYER_ID) ?? "";
@@ -215,7 +215,7 @@ const openAttrsPanel = (ui: LayerUI, item: HTMLElement) => {
     (isColor
       ? SVGs.ICON_COLOR
       : openLayer
-        ? Util.getTypeSVG(openGtype)
+        ? Util.getTypeSvg(openGtype)
         : SVGs.ICON_UNKNOWN);
 
   // Shell (surface, header, content scroll) comes from the shared row-panel
@@ -331,7 +331,7 @@ const openAttrsPanel = (ui: LayerUI, item: HTMLElement) => {
 
 /** Close the attributes panel. setFocus = true returns focus to the row. */
 
-const closeAttrsPanel = (ui: LayerUI, setFocus: boolean) => {
+const closeAttrsPanel = (ui: LayerUi, setFocus: boolean) => {
   const open = ui.overlayPanel.activeAttrsPanel;
   ui.overlayPanel.attrsOverlayUnregister?.();
   ui.overlayPanel.attrsOverlayUnregister = null;

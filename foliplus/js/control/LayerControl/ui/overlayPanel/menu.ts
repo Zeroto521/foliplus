@@ -5,7 +5,7 @@ import { emptyFolderKeys, rebuildList } from "../listPanel/list.js";
 import { ROW_NOUN, type RowNoun, withNoun } from "../rowNoun.js";
 import { saveState } from "../state.js";
 import { styleCapability } from "../style/index.js";
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import { closeOverlays, subscribeLayerTearDown } from "../teardown.js";
 import { filterCapabilityOf } from "./filter.js";
 import { clearSurface, openSurface, registerSurfaceCloser } from "./openSurface.js";
@@ -82,7 +82,7 @@ import {
  *  mode is pending. Swallowing it here keeps the "a click inside the control is
  *  not a map click" guarantee that `disableClickPropagation` gave us while the
  *  menu sat in the document. */
-const handleMenuClick = (ui: LayerUI, event: Event): void => {
+const handleMenuClick = (ui: LayerUi, event: Event): void => {
   const target = event.target as HTMLElement;
   const menuItem = target.closest(
     `.${CONST.CLASSES.MORE_MENU} button`,
@@ -113,7 +113,7 @@ const handleMenuClick = (ui: LayerUI, event: Event): void => {
  *  off the clip edges on both sides. */
 const MORE_MENU_GAP = 4;
 
-const placeMoreMenu = (ui: LayerUI): void => {
+const placeMoreMenu = (ui: LayerUi): void => {
   const open = ui.overlayPanel.activeMenu;
   if (!open) return;
   const { item, menu } = open;
@@ -145,7 +145,7 @@ const placeMoreMenu = (ui: LayerUI): void => {
 /** Coalesced re-place pass bound while the menu is open. A scroll inside the
  *  panel's scroll box fires on the scroll box, not the window, but the
  *  document-level capture listener still reports it. */
-const scheduleMoreMenu = (ui: LayerUI): (() => void) => {
+const scheduleMoreMenu = (ui: LayerUi): (() => void) => {
   const run = throttleRaf(() => placeMoreMenu(ui));
   const onScroll = () => run();
   window.addEventListener("scroll", onScroll, true);
@@ -192,7 +192,7 @@ const scheduleMoreMenu = (ui: LayerUI): (() => void) => {
  *  so the next open can re-attach). A controller is rebuilt per open, so it is
  *  not a persistent handle. */
 const attachMenuController = (
-  ui: LayerUI,
+  ui: LayerUi,
   item: HTMLElement,
   menu: HTMLElement,
   extras: { layerId: string; folderKey?: string; role?: string },
@@ -265,7 +265,7 @@ const attachMenuController = (
   ).focus();
 };
 
-const openMoreMenu = (ui: LayerUI, item: HTMLElement) => {
+const openMoreMenu = (ui: LayerUi, item: HTMLElement) => {
   // A folder row is a .foliplus-layer-item too, but its ⋮ menu is the
   // folder entry set (rename / show / hide / delete), not the layer set.
   if (item.hasAttribute(CONST.DATA.FOLDER_KEY)) {
@@ -484,7 +484,7 @@ interface PendingDelete {
   originalTitle: string;
 }
 
-const deleteModeFor = (ui: LayerUI, layerId: string): DeleteMode => {
+const deleteModeFor = (ui: LayerUi, layerId: string): DeleteMode => {
   if (!layerId) return "absent";
   // The solid color basemap uses delete semantics (row disappears, id stays
   // registerable so the color can be re-picked) — same as a user data layer.
@@ -504,7 +504,7 @@ const deleteModeFor = (ui: LayerUI, layerId: string): DeleteMode => {
  *  (styleApply). Matches the discriminator in `LayerController.deleteLayer`, so
  *  the two stay in lockstep. The solid color basemap is handled separately in
  *  `deleteModeFor` and returns "delete" instead of "clear". */
-const isComponentLayer = (ui: LayerUI, layerId: string): boolean => {
+const isComponentLayer = (ui: LayerUi, layerId: string): boolean => {
   return typeof ui.c.layerRegistry.get(layerId)?.styleApply === "function";
 };
 
@@ -516,7 +516,7 @@ const menuLabel = (text: string, cls?: string): HTMLElement =>
   dom.el("span", cls ? { class: cls } : {}, text);
 
 const buildDeleteItem = (
-  ui: LayerUI,
+  ui: LayerUi,
   mode: Exclude<DeleteMode, "absent">,
 ): HTMLElement => {
   const isClear = mode === "clear";
@@ -552,7 +552,7 @@ const deleteConfirmKey = (menuItem: HTMLElement): string =>
 /** Turn the delete entry into its confirming state: the label swaps to the
  *  confirmation text and the entry fills, so the second click is unambiguous
  *  without borrowing the accent color (which already means hover and focus). */
-const confirmDelete = (ui: LayerUI, menuItem: HTMLElement): void => {
+const confirmDelete = (ui: LayerUi, menuItem: HTMLElement): void => {
   const label = menuItem.querySelector<HTMLElement>(
     `.${CONST.CLASSES.MENU_DELETE_LABEL}`,
   );
@@ -582,7 +582,7 @@ const confirmDelete = (ui: LayerUI, menuItem: HTMLElement): void => {
 /** Back out of the confirming state on this control's menu. Idempotent, and
  *  called on every path that closes the menu so an abandoned attempt never
  *  leaves a pending entry behind. Scoped to the ui that opened it. */
-const disconfirmDelete = (ui: LayerUI): void => {
+const disconfirmDelete = (ui: LayerUi): void => {
   // Idempotent on purpose: the panel's teardown disposes the owner, so a
   // release after that is a no-op rather than a second clear path.
   ui.timers.clear("delete-confirm");
@@ -598,7 +598,7 @@ const disconfirmDelete = (ui: LayerUI): void => {
  *  true when the delete fired and the menu should close; false means the entry
  *  was only pending, so the menu stays open and the user sees what they are about
  *  to confirm. */
-const activateDeleteItem = (ui: LayerUI, menuItem: HTMLElement): boolean => {
+const activateDeleteItem = (ui: LayerUi, menuItem: HTMLElement): boolean => {
   if (!menuItem.classList.contains(CONST.CLASSES.MENU_DELETE_PENDING)) {
     confirmDelete(ui, menuItem);
     return false;
@@ -639,7 +639,7 @@ const activateDeleteItem = (ui: LayerUI, menuItem: HTMLElement): boolean => {
 
 /** Close the overflow menu. setFocus = true returns focus to the layer row. */
 
-const closeMoreMenu = (ui: LayerUI, setFocus: boolean) => {
+const closeMoreMenu = (ui: LayerUi, setFocus: boolean) => {
   const open = ui.overlayPanel.activeMenu;
   ui.overlayPanel.menuTearDownUnsub?.();
   ui.overlayPanel.menuTearDownUnsub = null;
@@ -672,11 +672,11 @@ interface MenuActionResult {
 /** The row a menu entry acts on. The menu state is the source of truth; an
  *  entry detached from its menu falls back to itself, as it always has for a
  *  click on a menu that lost its state. */
-const menuRow = (ui: LayerUI, menuItem: HTMLElement): HTMLElement =>
+const menuRow = (ui: LayerUi, menuItem: HTMLElement): HTMLElement =>
   ui.overlayPanel.activeMenu?.item ?? menuItem;
 
 /** The layer id the open menu belongs to. */
-const menuLayerId = (ui: LayerUI): string => ui.overlayPanel.activeMenu?.layerId ?? "";
+const menuLayerId = (ui: LayerUi): string => ui.overlayPanel.activeMenu?.layerId ?? "";
 
 /** One dispatch table for every menu action. The click handler and the keyboard
  *  handler both go through `runMenuAction`, so an entry cannot work with one
@@ -685,18 +685,18 @@ const menuLayerId = (ui: LayerUI): string => ui.overlayPanel.activeMenu?.layerId
  *  The `Record<MenuAction, …>` shape makes a new CONST.ACTION value fail
  *  typecheck until its branch exists here. */
 /** The role's folder keys, read from the layout (the owner of the arithmetic). */
-const roleFolderKeys = (ui: LayerUI, role: string): string[] =>
+const roleFolderKeys = (ui: LayerUi, role: string): string[] =>
   folderKeysOfRole(ui.c.folderView, role as LayerRole);
 
 /** The default name for a new folder, from the layout's own collision check. */
-const nextFolderDefaultName = (ui: LayerUI, role: string): string =>
+const nextFolderDefaultName = (ui: LayerUi, role: string): string =>
   nextFolderDefaultNameInLayout(
     ui.c.folderView,
     role as LayerRole,
     ui.translate("new_folder_default_name"),
   );
 
-const setAllFoldersFolded = (ui: LayerUI, role: string, isFolded: boolean) => {
+const setAllFoldersFolded = (ui: LayerUi, role: string, isFolded: boolean) => {
   for (const key of roleFolderKeys(ui, role)) {
     // An explicit opinion in both directions, so expand-all opens an
     // author-folded folder instead of leaving it folded.
@@ -716,7 +716,7 @@ const setAllFoldersFolded = (ui: LayerUI, role: string, isFolded: boolean) => {
  *  controller so the folder branch key, member spellings and persistence stay single-
  *  sourced. Escape/empty cancel silently (empty name = no-op). */
 const startFolderRename = (
-  ui: LayerUI,
+  ui: LayerUi,
   role: string,
   folderKey: string,
   folderName: string,
@@ -755,7 +755,7 @@ const startFolderRename = (
  *  though the folder holds no layer yet, and the input opens focused with the
  *  default name selected. Blank/escape leaves the default name (a silent
  *  no-op on empty). */
-const startNewFolder = (ui: LayerUI, role: string) => {
+const startNewFolder = (ui: LayerUi, role: string) => {
   const name = nextFolderDefaultName(ui, role);
   const result = ui.c.createFolder(role as LayerRole, name);
   if (!result.ok) return;
@@ -764,7 +764,7 @@ const startNewFolder = (ui: LayerUI, role: string) => {
 };
 const MENU_ACTIONS: Record<
   MenuAction,
-  (ui: LayerUI, menuItem: HTMLElement) => MenuActionResult
+  (ui: LayerUi, menuItem: HTMLElement) => MenuActionResult
 > = {
   [CONST.ACTION.FILTER_LAYER]: (ui, menuItem) => {
     ui.openFilterPanel(menuRow(ui, menuItem));
@@ -853,7 +853,7 @@ const MENU_ACTIONS: Record<
  * tooltip hover.
  */
 const runMenuAction = (
-  ui: LayerUI,
+  ui: LayerUi,
   menuItem: HTMLElement,
   options: { explainDisabled?: boolean } = {},
 ): void => {
@@ -884,7 +884,7 @@ const runMenuAction = (
  *  layer menu (attachMenuController); this wrapper only resolves the row's
  *  anchored layer id and forwards the row-kind extras. */
 const attachRowMenu = (
-  ui: LayerUI,
+  ui: LayerUi,
   item: HTMLElement,
   menu: HTMLElement,
   extras: { folderKey?: string; role?: string },
@@ -894,7 +894,7 @@ const attachRowMenu = (
 };
 
 /** Open the menu for a folder row. */
-const openFolderMenu = (ui: LayerUI, item: HTMLElement) => {
+const openFolderMenu = (ui: LayerUi, item: HTMLElement) => {
   closeOverlays(ui);
   const folderKey = item.getAttribute(CONST.DATA.FOLDER_KEY) ?? "";
   const menu = dom.el("ul", {
@@ -942,7 +942,7 @@ const openFolderMenu = (ui: LayerUI, item: HTMLElement) => {
 };
 
 /** Open the menu for a role (section) row. */
-const openRoleMenu = (ui: LayerUI, item: HTMLElement) => {
+const openRoleMenu = (ui: LayerUi, item: HTMLElement) => {
   closeOverlays(ui);
   const role = item.getAttribute(CONST.DATA.ROLE) ?? "";
   const menu = dom.el("ul", {

@@ -7,12 +7,12 @@ import type { LayerFilterModel } from "#core/layer/index.js";
 import { PANEL_CLASS } from "#ui/className/panel.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 
-describe("LayerUI filter panel", () => {
+describe("LayerUi filter panel", () => {
   let manager: LayerController;
 
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   const registerPoints = (id = "pnt", owner = makeOwner([10, 20, 30])) => {
     manager.registerLayer({

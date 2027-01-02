@@ -13,7 +13,7 @@ import { PICKER_GLYPHS } from "#core/leaflet/index.js";
 import { ensureOverlayRegistry } from "#core/overlay/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 import type { LayerController } from "#control/LayerControl/controller.js";
-import type { LayerUI } from "#control/LayerControl/ui/index.js";
+import type { LayerUi } from "#control/LayerControl/ui/index.js";
 import indexSource from "#control/LayerControl/ui/index?raw";
 import { INTENT, getIntent } from "#control/LayerControl/ui/intent.js";
 import { FILL_DIMENSION } from "#control/LayerControl/ui/style/fill.js";
@@ -121,7 +121,7 @@ const flushIcon = (id: string) => flushStyleDimApply(FACE.ICON, id);
 
 describe("ICON_DIMENSION.gate", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   beforeEach(() => {
     ({ manager, ui } = fixtureWithMarkers([
@@ -160,7 +160,7 @@ describe("ICON_DIMENSION.gate", () => {
 });
 describe("ICON_DIMENSION.row", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   beforeEach(() => {
     ({ manager, ui } = fixtureWithMarkers([
@@ -781,7 +781,7 @@ describe("ICON_DIMENSION.row", () => {
 
 describe("glyph grid cell contract (id single-source + role kept)", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   beforeEach(() => {
     ({ manager, ui } = fixtureWithMarkers([
@@ -833,7 +833,7 @@ describe("glyph grid cell contract (id single-source + role kept)", () => {
 
 describe("applyIconToLayer / commitGlyph / resetLayerIcon", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
   let school: any;
   let authorIcon: any;
 
@@ -1200,7 +1200,7 @@ describe("applyIconToLayer / commitGlyph / resetLayerIcon", () => {
 });
 describe("icon dimension descriptor", () => {
   let manager: LayerController;
-  let ui: LayerUI;
+  let ui: LayerUi;
 
   beforeEach(() => {
     ({ manager, ui } = fixtureWithMarkers([

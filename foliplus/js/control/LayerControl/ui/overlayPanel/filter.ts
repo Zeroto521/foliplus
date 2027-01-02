@@ -29,7 +29,7 @@
 // live panels answer "is this press mine" — no per-panel outside handler and no
 // panel-level keydown live here.
 import { displayName } from "../listPanel/rowView.js";
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import { closeOverlays, subscribeLayerTearDown } from "../teardown.js";
 import { type FilterBody, dimensionShapeKey, renderBody } from "./filterBody.js";
 import { clearSurface, openSurface, registerSurfaceCloser } from "./openSurface.js";
@@ -98,7 +98,7 @@ const isFilterCapable = (
   typeof layerInfo.filterProvider === "function" &&
   typeof layerInfo.filterSetter === "function";
 
-const filterCapabilityOf = (ui: LayerUI, layerId: string): FilterCapableInfo | null => {
+const filterCapabilityOf = (ui: LayerUi, layerId: string): FilterCapableInfo | null => {
   const layerInfo = ui.c.layerRegistry.get(layerId);
   return isFilterCapable(layerInfo) ? layerInfo : null;
 };
@@ -157,7 +157,7 @@ interface FilterViewHooks {
  *  formatters and the popup surface an open enum dropdown portals onto. The
  *  body never reads the registry itself. */
 const bodyDeps = (
-  ui: LayerUI,
+  ui: LayerUi,
   hooks: FilterViewHooks,
 ): Parameters<typeof renderBody>[2] => ({
   translate: ui.translate,
@@ -176,7 +176,7 @@ const bodyDeps = (
  *  and the Clear state. Called after every write and on every external
  *  LAYER_FILTER_CHANGED, so the live region never lags the map. */
 const syncReadout = (
-  ui: LayerUI,
+  ui: LayerUi,
   view: FilterRowsView,
   model: LayerFilterModel,
 ): void => {
@@ -201,7 +201,7 @@ const syncReadout = (
 
 /** Push the owner's current model into the open view: the condition control
  *  and the shared readout. */
-const syncView = (ui: LayerUI, view: FilterRowsView, model: LayerFilterModel): void => {
+const syncView = (ui: LayerUi, view: FilterRowsView, model: LayerFilterModel): void => {
   view.model = model;
   view.body.sync(model);
   syncReadout(ui, view, model);
@@ -210,7 +210,7 @@ const syncView = (ui: LayerUI, view: FilterRowsView, model: LayerFilterModel): v
 /** Result row — announced via aria-live so a drag reads "kept N of M", not
  *  two bare numbers. The panel owns it, not the condition body: every
  *  dimension kind reports through the same readout. */
-const buildResultRow = (ui: LayerUI): { row: HTMLElement; result: HTMLElement } => {
+const buildResultRow = (ui: LayerUi): { row: HTMLElement; result: HTMLElement } => {
   const result = dom.el("span", {
     class: CONST.CLASSES.FILTER_RESULT,
     "aria-live": "polite",
@@ -232,7 +232,7 @@ const buildResultRow = (ui: LayerUI): { row: HTMLElement; result: HTMLElement } 
  *  Reset footer. It is the only footer action: the panel is live, so a Done
  *  button would only duplicate a close. */
 const buildFooter = (
-  ui: LayerUI,
+  ui: LayerUi,
   hooks: FilterViewHooks,
   close: () => void,
 ): { footer: HTMLElement; clear: HTMLButtonElement } => {
@@ -265,7 +265,7 @@ const buildFooter = (
 /** Empty state: the row declares no filterable data (no source selected,
  *  or no dimension on the snapshot). The message is the panel's body; the
  *  entry is never silently dead. */
-const buildEmptyState = (ui: LayerUI): FilterView => ({
+const buildEmptyState = (ui: LayerUi): FilterView => ({
   kind: "empty",
   root: dom.el(
     "div",
@@ -277,7 +277,7 @@ const buildEmptyState = (ui: LayerUI): FilterView => ({
 /** Swap the panel body, releasing the old condition control first so a drag
  *  that is in flight cannot keep a detached thumb's pointer capture. */
 const mountView = (
-  ui: LayerUI,
+  ui: LayerUi,
   state: FilterPanelState,
   hooks: FilterViewHooks,
   model: LayerFilterModel | null,
@@ -315,7 +315,7 @@ const mountView = (
 /** Re-read the panel's model from the owner and reconcile the view. The
  *  caller has already verified the registry entry identity. */
 const reconcile = (
-  ui: LayerUI,
+  ui: LayerUi,
   state: FilterPanelState,
   hooks: FilterViewHooks,
   cap: FilterCapability,
@@ -360,7 +360,7 @@ const reconcile = (
  *  the panel was opened for. Null means the row was re-registered or lost the
  *  capability while the panel was open; the caller closes the surface. */
 const resolveCapability = (
-  ui: LayerUI,
+  ui: LayerUi,
   state: FilterPanelState,
 ): FilterCapableInfo | null => {
   const layerInfo = ui.c.layerRegistry.get(state.layerId);
@@ -376,7 +376,7 @@ const resolveCapability = (
  *    showing (or writing) the retired owner.
  *  Returns the combined unsubscribe, stored on `OverlayPanel`. */
 const subscribeFilterSignals = (
-  ui: LayerUI,
+  ui: LayerUi,
   state: FilterPanelState,
   hooks: FilterViewHooks,
 ): (() => void) => {
@@ -434,7 +434,7 @@ const subscribeFilterSignals = (
 };
 
 /** Open the filter panel for a given layer row. */
-const openFilterPanel = (ui: LayerUI, item: HTMLElement): void => {
+const openFilterPanel = (ui: LayerUi, item: HTMLElement): void => {
   closeOverlays(ui);
 
   const layerId = item.getAttribute(CONST.DATA.LAYER_ID) ?? "";
@@ -584,7 +584,7 @@ const openFilterPanel = (ui: LayerUI, item: HTMLElement): void => {
 };
 
 /** Close the filter panel. `setFocus = true` returns focus to the row. */
-const closeFilterPanel = (ui: LayerUI, setFocus: boolean): void => {
+const closeFilterPanel = (ui: LayerUi, setFocus: boolean): void => {
   const state = ui.overlayPanel.activeFilterPanel;
   ui.overlayPanel.filterOverlayUnregister?.();
   ui.overlayPanel.filterOverlayUnregister = null;

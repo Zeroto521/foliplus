@@ -13,7 +13,7 @@ import { type VisibilityCommit, announceCommit, applyProjection } from "../apply
 import { INTENT } from "../intent.js";
 import { syncNoBasemap } from "../listPanel/visibility.js";
 import { currentOpacity } from "../projection.js";
-import type { LayerUI } from "../surface.js";
+import type { LayerUi } from "../surface.js";
 import {
   defineDimension,
   getDimension,
@@ -51,7 +51,7 @@ const clampPct = (raw: number, fallback = 100): number =>
  *  stays here because the slider host is a UI argument that does not belong
  *  on the descriptor contract. */
 const commitOpacityPct = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   host: HTMLElement,
   rawPct: number,
@@ -78,7 +78,7 @@ const commitOpacityPct = (
  *  two thirds of its width. The slider keeps the value reachable: the thumb
  *  carries the accessible name and value, arrow / Home / End drive it, and the
  *  bubble appears for keyboard input the same as for a drag. */
-const buildOpacityRow = (ui: LayerUI, layerId: string): HTMLElement => {
+const buildOpacityRow = (ui: LayerUi, layerId: string): HTMLElement => {
   const pct = opacityToPct(currentOpacity(ui, ui.c.layerRegistry.get(layerId)));
   const host = dom.el("div", {
     class: `${CONST.CLASSES.STYLE_OPACITY_TRACK} ${CONST.CLASSES.STYLE_OPACITY_SLIDER}`,
@@ -114,7 +114,7 @@ const buildOpacityRow = (ui: LayerUI, layerId: string): HTMLElement => {
  *  panel's whole-operation Reset — that entry owns the single notify, and it
  *  goes out only after the panel itself is closed. */
 const resetLayerOpacity = (
-  ui: LayerUI,
+  ui: LayerUi,
   layerId: string,
   shouldPublish = true,
 ): VisibilityCommit | null | void => {

@@ -1,9 +1,9 @@
 // control/LayerControl/ui/surface — panel surface helpers
-// LayerControl UI — the structural surface of the `LayerUI` shell for the
+// LayerControl UI — the structural surface of the `LayerUi` shell for the
 // `ui/*` modules that program against it.
 //
 // Why this file exists: `ui/index.js` value-imports every submodule to build
-// the delegates, and 26 submodules type-imported `LayerUI` back from
+// the delegates, and 26 submodules type-imported `LayerUi` back from
 // `./index.js` — a type cycle that would turn `ui/index.js` into a
 // cycle-participant rather than a plain barrel (a cycle through the barrel
 // reorders module evaluation, which is what broke 13 tests when the barrels
@@ -13,7 +13,7 @@
 // that leaves the graph acyclic.
 //
 // The class pins this interface: `ui/index.js` declares
-// `class LayerUI implements LayerUISurface`, so a member added to one side is
+// `class LayerUi implements LayerUiSurface`, so a member added to one side is
 // a typecheck error on the other. Declarations are mirrored from the class,
 // not retyped — inferred return types included.
 //
@@ -33,7 +33,7 @@ import type { Logger, Timers } from "#platform/type.js";
 
 /** What the `ui/*` modules read off the shell. See the header for the cycle
  *  this interface breaks, and `ui/index.js` for the class it mirrors. */
-interface LayerUI {
+interface LayerUi {
   // ── env ──
   events: EventBus;
   eventProducer: ControlEventProducer | null;
@@ -116,4 +116,4 @@ interface LayerUI {
   rebuildAfterLayoutChange(): void;
 }
 
-export type { LayerUI };
+export type { LayerUi };
