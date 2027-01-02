@@ -23,11 +23,17 @@ const read = (rel: string, sources: Sources): string =>
 /** `[component, role]` pairs parsed from the one MODE_ROLE record. */
 const declaredRoles = (src: string): Array<[string, string]> => {
   const match = src.match(/const MODE_ROLE = \{([\s\S]*?)\n\} as const satisfies/);
-  return match
-    ? [...match[1].matchAll(/^\s{2}(\w+): "(owner|consumer|exempt)",/gm)].map(
-        hit => [hit[1], hit[2]] as [string, string],
-      )
-    : [];
+  if (!match) return [];
+  const kindRoles = new Map([
+    ["OWNER", "owner"],
+    ["CONSUMER", "consumer"],
+    ["EXEMPT", "exempt"],
+  ]);
+  return [
+    ...match[1].matchAll(/^\s{2}(\w+): (?:MODE_ROLE_KIND\.(\w+)|"(\w+)"),/gm),
+  ].map(
+    hit => [hit[1], hit[3] ?? kindRoles.get(hit[2] ?? "") ?? ""] as [string, string],
+  );
 };
 
 /** Pure source check so a synthetic new component can prove the guard has teeth. */
@@ -91,8 +97,8 @@ describe("mode blocking declarations", () => {
 
   it("teeth: a duplicated role is reported", () => {
     const component = read(COMPONENT_FILE, {}).replace(
-      '  ScaleControl: "exempt",',
-      '  ScaleControl: "exempt",\n  ScaleControl: "owner",',
+      "  ScaleControl: MODE_ROLE_KIND.EXEMPT,",
+      "  ScaleControl: MODE_ROLE_KIND.EXEMPT,\n  ScaleControl: MODE_ROLE_KIND.OWNER,",
     );
     const findings = roleFindings({ [COMPONENT_FILE]: component });
     expect(findings).toContain("ScaleControl: declared in more than one mode role");
@@ -100,8 +106,8 @@ describe("mode blocking declarations", () => {
 
   it("teeth: a role naming an unregistered component is reported", () => {
     const component = read(COMPONENT_FILE, {}).replace(
-      '  ScaleControl: "exempt",',
-      '  ScaleControl: "exempt",\n  GhostControl: "owner",',
+      "  ScaleControl: MODE_ROLE_KIND.EXEMPT,",
+      "  ScaleControl: MODE_ROLE_KIND.EXEMPT,\n  GhostControl: MODE_ROLE_KIND.OWNER,",
     );
     const findings = roleFindings({ [COMPONENT_FILE]: component });
     expect(findings).toContain(

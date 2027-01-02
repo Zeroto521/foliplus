@@ -398,8 +398,9 @@ const createOrderCommands = (deps: OrderCommandDeps) => {
       // panel hands back a stored key), name-second (a caller holding the
       // display spelling).
       const oldDocKey = folderKeyOfRef(docOf(), role, oldKey);
-      if (oldDocKey === null)
+      if (oldDocKey === null) {
         return { ok: false, reason: FOLDER_REFUSAL_REASON.MISSING };
+      }
       // One display name per role: the NAME decides a duplicate, not the
       // canonical key (a renamed folder can hold a key another folder's name
       // would spell, and the reverse). Renaming to the folder's own displayed

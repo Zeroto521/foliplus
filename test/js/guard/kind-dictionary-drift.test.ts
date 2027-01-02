@@ -662,8 +662,9 @@ const scanRoot = (
         const problem = ts.isPropertyAssignment(node)
           ? bareLookupKeyProblem(node, checker, valueTableSets)
           : null;
-        if (problem !== null)
+        if (problem !== null) {
           valueKeyViolations.push(`${rel}:${lineOf(node)} ${problem}`);
+        }
         if (
           (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) &&
           node.text.length > 0
@@ -1092,13 +1093,11 @@ describe("value-union drift", () => {
           lookup,
         ].join("\n"),
       });
-    const raw = probe(
-      "const l: Record<Mode, () => void> = { a: () => {}, b: () => {} };",
-    );
+    const raw = probe("const l: Record<Mode, () => 0> = { a: () => 0, b: () => 0 };");
     expect(raw.valueKeyViolations).toHaveLength(2);
     expect(raw.valueKeyViolations.join("\n")).toContain("MODE");
     const computed = probe(
-      "const l: Record<Mode, () => void> = { [MODE.A]: () => {}, [MODE.B]: () => {} };",
+      "const l: Record<Mode, () => 0> = { [MODE.A]: () => 0, [MODE.B]: () => 0 };",
     );
     expect(computed.valueKeyViolations).toEqual([]);
   });

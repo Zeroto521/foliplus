@@ -269,8 +269,9 @@ const layerDropRefusal = (
   // sub-layers).
   if (folderKeyOf(targetRow)) {
     if (targetRow.role !== draggedEntry.role) return DROP_REFUSAL.SAME_ROLE_ONLY;
-    if (zone === DROP_ZONE.INTO && isGroupDrag(ui, draggedEntry.id))
+    if (zone === DROP_ZONE.INTO && isGroupDrag(ui, draggedEntry.id)) {
       return DROP_REFUSAL.NO_NEST;
+    }
     return null;
   }
   // A non-folder row reaching the verdict is a registered layer: both callers
@@ -279,8 +280,9 @@ const layerDropRefusal = (
   // A group never nests inside a folder (a member row is the same rule reached
   // from the inside) nor inside another group's middle.
   if (isGroupDrag(ui, draggedEntry.id)) {
-    if (isGroupDrag(ui, targetId) && zone === DROP_ZONE.INTO)
+    if (isGroupDrag(ui, targetId) && zone === DROP_ZONE.INTO) {
       return DROP_REFUSAL.NO_NEST;
+    }
     if (ui.c.folderNameOf(targetId)) return DROP_REFUSAL.NO_NEST;
   }
   const dragged = dragIdx(ui, draggedEntry);
