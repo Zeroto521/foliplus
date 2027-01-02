@@ -68,8 +68,16 @@ interface OwnerProvider {
 /** How many mounted instances of one owner a map may carry. `single` is the
  *  first-party control policy (`defineControl` defaults to it): a second
  *  registration is refused before it builds anything. `multi` keeps the
- *  refcounted handle model for third-party owners and explicit opt-ins. */
-type OwnerMultiplicity = "single" | "multi";
+ *  refcounted handle model for third-party owners and explicit opt-ins. The
+ *  table is the only source of the strings: the union indexes it and every
+ *  construction / compare uses its members. */
+const OWNER_MULTIPLICITY = {
+  SINGLE: "single",
+  MULTI: "multi",
+} as const;
+
+/** How many mounted instances of one owner a map may carry. */
+type OwnerMultiplicity = (typeof OWNER_MULTIPLICITY)[keyof typeof OWNER_MULTIPLICITY];
 
 /** The public claim shape. It deliberately has no owner id: the registry
  *  allocates that. `provider` is an optional stable package/class key for the
@@ -228,7 +236,10 @@ class ControlIdentityRegistry {
           ),
         );
       }
-      if (existing.multiplicity === "single" || multiplicity === "single") {
+      if (
+        existing.multiplicity === OWNER_MULTIPLICITY.SINGLE ||
+        multiplicity === OWNER_MULTIPLICITY.SINGLE
+      ) {
         throw new OwnerAlreadyMountedError(namespace, existing.provider, provider);
       }
       existing.refs += 1;
@@ -360,6 +371,7 @@ export {
   CORE_OWNER_AUTHORITY,
   coreOwnerNamespace,
   ensureOwnerApi,
+  OWNER_MULTIPLICITY,
   OwnerAlreadyMountedError,
   provideOwnerCapability,
   registerOwner,

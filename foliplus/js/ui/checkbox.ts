@@ -23,8 +23,17 @@
 import { CHECKBOX_CLASS, type CheckboxClass } from "./className/checkbox.js";
 import { dom } from "#platform/dom.js";
 
+/** The three painted states of an aggregating checkbox. The table is the only
+ *  source of the strings: the union indexes it and every construction / compare
+ *  uses its members. */
+const CHECK_STATE = {
+  CHECKED: "checked",
+  UNCHECKED: "unchecked",
+  INDETERMINATE: "indeterminate",
+} as const;
+
 /** The three painted states of an aggregating checkbox. */
-type TriState = "checked" | "unchecked" | "indeterminate";
+type TriState = (typeof CHECK_STATE)[keyof typeof CHECK_STATE];
 
 /** Internal: the factory's options. Not exported — no consumer names the type. */
 interface CheckboxOptions {
@@ -62,16 +71,20 @@ interface Checkbox {
 /** Resolve the tri-state an options object describes. `triState` wins over
  *  `isChecked` so an aggregate header stays explicit about the mix. */
 const resolveState = (opts: { isChecked?: boolean; triState?: TriState }): TriState =>
-  opts.triState ?? (opts.isChecked ? "checked" : "unchecked");
+  opts.triState ?? (opts.isChecked ? CHECK_STATE.CHECKED : CHECK_STATE.UNCHECKED);
 
 /** Write one tri-state onto the input: the `checked` / `indeterminate` pair
  *  and `aria-checked` together, so the paint and the announcement agree. */
 const paint = (input: HTMLInputElement, state: TriState): void => {
-  input.checked = state === "checked";
-  input.indeterminate = state === "indeterminate";
+  input.checked = state === CHECK_STATE.CHECKED;
+  input.indeterminate = state === CHECK_STATE.INDETERMINATE;
   input.setAttribute(
     "aria-checked",
-    state === "checked" ? "true" : state === "unchecked" ? "false" : "mixed",
+    state === CHECK_STATE.CHECKED
+      ? "true"
+      : state === CHECK_STATE.UNCHECKED
+        ? "false"
+        : "mixed",
   );
 };
 
@@ -90,8 +103,8 @@ const setCheckboxState = (input: HTMLInputElement, state: TriState): void => {
  *  any one control's aggregate shape. */
 const triStateOf = (total: number, on: number): TriState => {
   const allChecked = total > 0 && on === total;
-  if (allChecked) return "checked";
-  return on === 0 ? "unchecked" : "indeterminate";
+  if (allChecked) return CHECK_STATE.CHECKED;
+  return on === 0 ? CHECK_STATE.UNCHECKED : CHECK_STATE.INDETERMINATE;
 };
 
 const createCheckbox = (opts: CheckboxOptions = {}): Checkbox => {
@@ -118,10 +131,10 @@ const createCheckbox = (opts: CheckboxOptions = {}): Checkbox => {
     // (a native checkbox toggles itself), then re-snapshot so the next
     // toggle reports the state this paint left behind.
     current = input.indeterminate
-      ? "indeterminate"
+      ? CHECK_STATE.INDETERMINATE
       : input.checked
-        ? "checked"
-        : "unchecked";
+        ? CHECK_STATE.CHECKED
+        : CHECK_STATE.UNCHECKED;
     paint(input, current);
     opts.onChange?.(preClick);
   });

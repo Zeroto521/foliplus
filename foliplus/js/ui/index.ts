@@ -54,8 +54,13 @@ export {
 } from "./listbox/dropdown.js";
 export type { DropdownOverlay } from "./listbox/dropdown.js";
 export { writeSelectValue } from "./listbox/selectSync.js";
-export { createListbox } from "./listbox/listbox.js";
-export { ListCursor } from "./listbox/listCursor.js";
+export {
+  ACTIVE_DESCENDANT,
+  createListbox,
+  FOCUS_ON_OPEN,
+  TRIGGER_KEYS,
+} from "./listbox/listbox.js";
+export { CURSOR_MODE, ListCursor } from "./listbox/listCursor.js";
 export {
   bindLiveColor,
   bindLiveNumber,

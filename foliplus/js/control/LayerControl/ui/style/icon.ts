@@ -54,6 +54,7 @@ import { isString } from "#platform/string.js";
 import {
   FORM_CLASS,
   ListCursor,
+  CURSOR_MODE,
   POPUP_OVERLAY_RANK,
   applyExpandedA11y,
   formRow,

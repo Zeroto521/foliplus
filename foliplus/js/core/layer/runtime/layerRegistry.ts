@@ -19,6 +19,17 @@ import { isString } from "#platform/string.js";
 // Mutating methods blocked on the read-only view.
 const log = createLogger("LayerRegistry");
 
+/** Partition state of the committed list. The table is the only source of the
+ *  strings: the union indexes it and every assignment / compare uses its
+ *  members. */
+const PARTITION_STATE = {
+  UNKNOWN: "unknown",
+  PARTITIONED: "partitioned",
+} as const;
+
+/** Partition state of the committed list. */
+type PartitionState = (typeof PARTITION_STATE)[keyof typeof PARTITION_STATE];
+
 /** Reject a position the array mutators cannot honour. `max` is inclusive:
  *  `insertAt` may append at `items.length`. Without this
  *  the splice coerces (`"1"`, `2.5`, `NaN`) or writes past the end, and the
@@ -226,7 +237,7 @@ class LayerRegistry {
    *  so the first commit records `"unknown"` instead of asserting; a write may
    *  move it to `"partitioned"` but never back, and `replace` refuses to run
    *  while it is `"unknown"` (a full replacement cannot prove the ladder). */
-  private partition: "unknown" | "partitioned" = "unknown";
+  private partition: PartitionState = PARTITION_STATE.UNKNOWN;
   /** Frozen id projection, dropped by every commit: one identity per
    *  revision, so a repeat read does not allocate a second array. */
   private idsView: readonly string[] | null = null;
@@ -409,7 +420,7 @@ class LayerRegistry {
     const partitioned =
       baseIndex === -1 ||
       next.every((layerInfo, i) => i < baseIndex || layerInfo.role === ROLE.BASE);
-    if (this.partition === "partitioned" && !partitioned) {
+    if (this.partition === PARTITION_STATE.PARTITIONED && !partitioned) {
       throw new Error(
         log.msg("overlay/base partition broken: an overlay would follow a base layer"),
       );
@@ -424,7 +435,9 @@ class LayerRegistry {
     this.list.length = next.length;
     this.byId = byId;
     this.baseIndex = baseIndex;
-    this.partition = partitioned ? "partitioned" : "unknown";
+    this.partition = partitioned
+      ? PARTITION_STATE.PARTITIONED
+      : PARTITION_STATE.UNKNOWN;
     this.idsView = null;
   }
 
@@ -677,7 +690,7 @@ class LayerRegistry {
    *  write that establishes it. The list is still validated by the commit
    *  (duplicate ids, partition). */
   replace(newList: LayerRecord[]) {
-    if (this.partition !== "partitioned") {
+    if (this.partition !== PARTITION_STATE.PARTITIONED) {
       throw new Error(
         log.msg(
           "replace: the overlay/base partition is not established - normalizeGroups first",

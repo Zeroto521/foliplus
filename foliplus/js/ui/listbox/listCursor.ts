@@ -20,7 +20,16 @@ import { ensureActiveVisible } from "./scrollIntoView.js";
 import { keyOwner, nativeConsumesKey } from "#platform/inputOwnership.js";
 import { clamp } from "#platform/math.js";
 
-type ListCursorMode = "roving" | "active-descendant";
+/** How the cursor owns keyboard focus: roving tabindex on rows, or
+ *  aria-activedescendant on a focused input. The table is the only source of
+ *  the strings: the union indexes it and every construction / compare uses its
+ *  members. */
+const CURSOR_MODE = {
+  ROVING: "roving",
+  ACTIVE_DESCENDANT: "active-descendant",
+} as const;
+
+type ListCursorMode = (typeof CURSOR_MODE)[keyof typeof CURSOR_MODE];
 type ListCursorRoles = {
   /** Root role. Default `listbox`. */
   list?: string;
@@ -96,7 +105,7 @@ class ListCursor {
     this.root = opts.root;
     this.itemSelector = opts.itemSelector;
     this.activeClass = opts.activeClass;
-    this.mode = opts.mode ?? "roving";
+    this.mode = opts.mode ?? CURSOR_MODE.ROVING;
     this.input = opts.input ?? null;
     this.listRole = opts.roles?.list ?? "listbox";
     this.itemRole = opts.roles?.item ?? "option";
@@ -307,7 +316,7 @@ class ListCursor {
   }
 
   private focusIfRoving(): void {
-    if (this.mode !== "roving") return;
+    if (this.mode !== CURSOR_MODE.ROVING) return;
     this.current?.focus();
   }
 
@@ -319,7 +328,7 @@ class ListCursor {
         role: this.paintOptionContract ? this.itemRole : null,
         id: this.paintOptionContract ? el.id || nextId("foliplus-opt") : null,
         tabindex:
-          this.mode === "roving"
+          this.mode === CURSOR_MODE.ROVING
             ? this.cursorIndex === -1
               ? i === 0
                 ? 0
@@ -361,4 +370,4 @@ class ListCursor {
   }
 }
 
-export { ListCursor };
+export { CURSOR_MODE, ListCursor };

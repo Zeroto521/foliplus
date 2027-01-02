@@ -80,6 +80,7 @@ import { forgetDegradedHint } from "./style/valuePaint.js";
 import type { LayerUI } from "./surface.js";
 import {
   EVENTS,
+  LISTENER_PHASE,
   type EventBus,
   type EventPayloadMap,
   type SettledOperation,
@@ -462,7 +463,7 @@ const bindLayerEvents = (ui: LayerUI): void => {
     // The event, stripped of the bus prefix and punctuation, names the step
     // the teardown reports: "foliplus:layer:x" -> "layer-x", not index 7.
     name: teardownStepName(String(event)),
-    off: bus.on(event, handler, "internal"),
+    off: bus.on(event, handler, LISTENER_PHASE.INTERNAL),
   });
   // The one public view channel replaces the eight row/role/order/capability
   // signals. Version filters stale batches; hints only choose which existing
@@ -999,7 +1000,7 @@ const createPanelHost = (deps: PanelHostDeps) => {
             );
         }
       },
-      "internal",
+      LISTENER_PHASE.INTERNAL,
     );
     // Ensure the lightweight LayerApi exists (consumers always have a valid
     // LayerApi even without LayerControl), then upgrade to the full version.
