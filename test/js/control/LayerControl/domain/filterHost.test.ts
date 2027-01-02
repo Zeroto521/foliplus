@@ -39,7 +39,6 @@ const makeDeps = (opts?: {
     getFilterValue: vi.fn((_id: string, _source: unknown) => opts?.filter),
     dispatch: vi.fn(() => ({ ok: true, isChanged: true })),
   };
-  const entry = { filter: undefined as unknown } as { filter?: unknown };
   // The row-store fixture answered revision 7 for every id; seed the same
   // revision so the probe-cache expectations keep their meaning.
   const cache = new FilterCache();
@@ -51,9 +50,6 @@ const makeDeps = (opts?: {
           bumpPanelVersion: vi.fn(),
         };
   const deps = asDouble<HostDeps>({
-    layerRegistry: {
-      get: () => entry,
-    },
     layerApiOf: () => api,
     events: {} as HostDeps["events"],
     getUi,
@@ -68,7 +64,7 @@ const makeDeps = (opts?: {
     probeK: 2,
     enumOptionLimit: 4,
   });
-  return { deps, api, hiddenIndex, entry, features, featureLeaf };
+  return { deps, api, hiddenIndex, features, featureLeaf };
 };
 
 describe("createFilterHost — explicit deps, one funnel", () => {
@@ -169,7 +165,7 @@ describe("createFilterHost — explicit deps, one funnel", () => {
   });
 
   it("commits through the public dispatch slot only — reset deletes intent", () => {
-    const { deps, api, entry } = makeDeps();
+    const { deps, api } = makeDeps();
     const host = createFilterHost(deps);
     host.commit("a", undefined);
     expect(api.dispatch).toHaveBeenCalledWith({
@@ -177,8 +173,6 @@ describe("createFilterHost — explicit deps, one funnel", () => {
       id: "a",
       source: FILTER_SOURCE.GENERIC,
     });
-    // The host owns no registry mirror: the row is never written.
-    expect(entry.filter).toBeUndefined();
   });
 
   it("bumps the panel only when a reset succeeds or a write really changed", () => {

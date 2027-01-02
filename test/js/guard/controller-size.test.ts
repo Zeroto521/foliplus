@@ -91,8 +91,10 @@ const CONTROLLER = resolve(
  *  `EVENT_ORIGIN` import (three lines) and drops the `STYLE_ORIGIN` re-export
  *  line and its single-name barrel import slot (net +4), for the measured 2090.
  *  The P3 filter-host residual adds the per-layer disposeHost call and its
- *  comment on deleteLayer (+4), for the measured 2094. */
-const BUDGET = 2094;
+ *  comment on deleteLayer (+4), for the measured 2094. The P3 dead-port
+ *  cleanup drops the unused layerRegistry injection from createFilterHost
+ *  (-1), for the measured 2093. */
+const BUDGET = 2093;
 
 /** Raw line count, the same measure as `wc -l` (a trailing newline is not a line). */
 const lineCount = (source: string): number =>
