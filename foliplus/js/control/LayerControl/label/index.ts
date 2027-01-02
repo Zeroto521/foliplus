@@ -17,7 +17,7 @@ import {
   layoutLabel,
   planLabelLayout,
 } from "./layout.js";
-import { EVENTS, ensureEvents, subscribe } from "#core/event/index.js";
+import { EVENTS, LISTENER_PHASE, ensureEvents, subscribe } from "#core/event/index.js";
 import { areaCentroid } from "#core/geo/index.js";
 import {
   type Box,
@@ -256,7 +256,7 @@ class LabelManager {
             this.onLayerMembership(id);
           }
         },
-        { phase: "internal" },
+        { phase: LISTENER_PHASE.INTERNAL },
       ),
       // Export safety: the exporter's locked path grows the container and shifts
       // the view, then captures on the very next frame — so the redraw here is
@@ -264,8 +264,8 @@ class LabelManager {
       // capture would read the pre-export canvas. Same reason the filter change
       // below stays synchronous: its hidden-leaf walk must be reflected before
       // the next paint commits, not merged into a later frame.
-      events.on(EVENTS.EXPORT_STARTED, () => this.refresh(), "internal"),
-      events.on(EVENTS.EXPORT_FINISHED, () => this.refresh(), "internal"),
+      events.on(EVENTS.EXPORT_STARTED, () => this.refresh(), LISTENER_PHASE.INTERNAL),
+      events.on(EVENTS.EXPORT_FINISHED, () => this.refresh(), LISTENER_PHASE.INTERNAL),
       // A filter change rewrites which leaves the label walk may draw, so the
       // changed layer's labels must be re-derived (and cleared when the filter
       // now excludes every leaf). Per layer by the same argument as
@@ -281,7 +281,7 @@ class LabelManager {
           }
           this.renderLabels(payload.id);
         },
-        "internal",
+        LISTENER_PHASE.INTERNAL,
       ),
     );
   }

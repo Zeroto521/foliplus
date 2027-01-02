@@ -12,7 +12,12 @@ import type { LayerReason } from "../query/type.js";
 import type { LayerRole } from "../role.js";
 import { type ApplyPorts, type ApplyResult, applyOrder } from "./apply.js";
 import { restore, suppress } from "./operation.js";
-import { presenceStateOf, transitionOf } from "./presenceState.js";
+import {
+  PRESENCE_COMMAND,
+  PRESENCE_STATE,
+  presenceStateOf,
+  transitionOf,
+} from "./presenceState.js";
 import { markIntentPlacement, presentDeclared } from "./present.js";
 
 type CommandOptions = { persistMode: boolean | "auto"; force?: boolean };
@@ -109,9 +114,11 @@ const runCommand = (cmd: Command, current: OrderDoc): OrderDoc => {
     const key = layerKeyOf(cmd.input.id);
     const state = presenceStateOf(current.nodes[key], true);
     const transition =
-      state === null ? null : transitionOf(state.kind, "requestDelete");
+      state === null ? null : transitionOf(state.kind, PRESENCE_COMMAND.REQUEST_DELETE);
     // Every known state lands on the tombstone; an unknown id keeps the doc.
-    return transition !== null && "to" in transition && transition.to === "tombstone"
+    return transition !== null &&
+      "to" in transition &&
+      transition.to === PRESENCE_STATE.TOMBSTONE
       ? suppress(current, key)
       : current;
   }

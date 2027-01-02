@@ -12,7 +12,7 @@ import { writeDimension } from "./styleDimensionWriter.js";
 import { DIM } from "#core/layer/index.js";
 import { withUnit } from "#platform/format.js";
 import { clamp } from "#platform/math.js";
-import { numberInput, unitOf } from "#ui/index.js";
+import { UNIT_KIND, numberInput, unitOf } from "#ui/index.js";
 import * as CONST from "#control/LayerControl/const.js";
 
 /** A visible `fillOpacity` used to *display* the row's opacity input when
@@ -52,8 +52,11 @@ const buildFillOpacityInput = (
     max: 100,
     step: 1,
     className: CONST.CLASSES.STYLE_FILL_OPACITY_NUMBER,
-    ariaLabel: withUnit(ui.translate("style_fill_opacity"), unitOf(ui._, "pct")),
-    unitSuffix: unitOf(ui._, "pct"),
+    ariaLabel: withUnit(
+      ui.translate("style_fill_opacity"),
+      unitOf(ui._, UNIT_KIND.PCT),
+    ),
+    unitSuffix: unitOf(ui._, UNIT_KIND.PCT),
   });
 };
 export { VISIBLE_FILL_OPACITY, buildFillOpacityInput, commitFillOpacity };

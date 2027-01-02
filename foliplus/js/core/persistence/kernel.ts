@@ -37,16 +37,17 @@ import {
   writerOwnerOf,
 } from "./record.js";
 import { platformStorage } from "./storage.js";
-import type {
-  DomainCodec,
-  DomainHandle,
-  DomainMap,
-  KernelOptions,
-  PatchMode,
-  PersistenceStats,
-  RecordHandle,
-  RecordSpec,
-  TransactionHandle,
+import {
+  type DomainCodec,
+  type DomainHandle,
+  type DomainMap,
+  type KernelOptions,
+  PATCH_MODE,
+  type PatchMode,
+  type PersistenceStats,
+  type RecordHandle,
+  type RecordSpec,
+  type TransactionHandle,
 } from "./type.js";
 import { createLogger } from "#platform/log.js";
 
@@ -179,14 +180,20 @@ class PersistenceKernel {
       submitReplace: reducer => {
         if (isDisposed || state.refs === 0) return;
         assertWholeDomain();
-        enqueue(state, name, owner, reducer as (doc: unknown) => unknown, "replace");
+        enqueue(
+          state,
+          name,
+          owner,
+          reducer as (doc: unknown) => unknown,
+          PATCH_MODE.REPLACE,
+        );
       },
       submitSync: reducer => {
         if (isDisposed || state.refs === 0) return true;
         assertWholeDomain();
         return submitSyncOp(state, name, owner, reducer as (doc: unknown) => unknown);
       },
-      patch: (paths, reducer, mode = "compose") => {
+      patch: (paths, reducer, mode = PATCH_MODE.COMPOSE) => {
         if (isDisposed || state.refs === 0) return;
         enqueue(state, name, owner, reducer as (doc: unknown) => unknown, mode, paths);
       },
@@ -285,10 +292,10 @@ class PersistenceKernel {
               owner,
               null,
               reducer as (doc: unknown) => unknown,
-              "compose",
+              PATCH_MODE.COMPOSE,
             );
           },
-          patch: (paths, reducer, mode = "compose") =>
+          patch: (paths, reducer, mode = PATCH_MODE.COMPOSE) =>
             stage(
               name,
               codec as DomainCodec<unknown>,

@@ -13,7 +13,12 @@ import {
   reportFailure,
   writeRecordState,
 } from "./record.js";
-import type { DomainReducer, LayerPath, PatchMode } from "./type.js";
+import {
+  type DomainReducer,
+  type LayerPath,
+  PATCH_MODE,
+  type PatchMode,
+} from "./type.js";
 
 /** The accepted I6 policy: 100ms, 1s, 10s, at most three retries. A transient
  *  quota/lock recovers; a permanently rejecting backend stops burning timers
@@ -67,14 +72,14 @@ const enqueue = (
   domain: string,
   owner: number,
   reducer: DomainReducer<unknown>,
-  mode: PatchMode = "compose",
+  mode: PatchMode = PATCH_MODE.COMPOSE,
   paths: readonly LayerPath[] | null = null,
 ): void => {
   // A new update gets a fresh retry budget: the failure belonged to the
   // previous write, not to this one.
   state.retries = 0;
   state.isTerminal = false;
-  if (mode === "replace") {
+  if (mode === PATCH_MODE.REPLACE) {
     // Replace only this owner's pending entries whose write scope overlaps the
     // new one. A partially overlapping entry is narrowed, never replayed.
     for (const op of state.pending) {
@@ -164,7 +169,7 @@ const submitSyncOp = (
   reducer: DomainReducer<unknown>,
   paths: readonly LayerPath[] | null = null,
 ): boolean => {
-  enqueue(state, domain, owner, reducer, "compose", paths);
+  enqueue(state, domain, owner, reducer, PATCH_MODE.COMPOSE, paths);
   return flushQueue(state, true);
 };
 

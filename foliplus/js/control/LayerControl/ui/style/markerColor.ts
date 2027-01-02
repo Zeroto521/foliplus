@@ -52,6 +52,7 @@ import { isHexColor } from "#platform/color.js";
 import { withUnit } from "#platform/format.js";
 import { isString } from "#platform/string.js";
 import {
+  UNIT_KIND,
   bindLiveNumber,
   colorInput,
   formRow,
@@ -305,9 +306,9 @@ const buildMarkerColorRow = (ui: LayerUI, layerId: string): HTMLElement | null =
     className: CONST.CLASSES.STYLE_MARKER_COLOR_OPACITY_NUMBER,
     ariaLabel: withUnit(
       ui.translate("style_marker_color_opacity"),
-      unitOf(ui._, "pct"),
+      unitOf(ui._, UNIT_KIND.PCT),
     ),
-    unitSuffix: unitOf(ui._, "pct"),
+    unitSuffix: unitOf(ui._, UNIT_KIND.PCT),
   });
   const opacityInput = opacityGroup.querySelector("input") as HTMLInputElement;
   const row = formRow(

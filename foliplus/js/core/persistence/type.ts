@@ -26,7 +26,11 @@ type LayerPath = readonly string[];
 /** How a submitted update relates to an owner's still-pending ones. `compose`
  *  keeps them in submission order; `replace` drops this owner's pending updates
  *  whose paths overlap the new one. */
-type PatchMode = "compose" | "replace";
+const PATCH_MODE = {
+  COMPOSE: "compose",
+  REPLACE: "replace",
+} as const;
+type PatchMode = (typeof PATCH_MODE)[keyof typeof PATCH_MODE];
 
 /** The kernel's only I/O seam. The production port wraps the platform storage
  *  helpers; tests inject an in-memory fake with counters. */
@@ -146,6 +150,7 @@ interface RecordHandle<Domains extends DomainMap = DomainMap> {
   dispose(): void;
 }
 
+export { PATCH_MODE };
 export type {
   DomainCodec,
   DomainHandle,

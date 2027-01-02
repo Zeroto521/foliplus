@@ -4,7 +4,7 @@
 import { AUTOCOMPLETE, MODE, SOURCE, ZOOM } from "../const.js";
 import type { ResultItem } from "../type.js";
 import { recordHistorySearch, renderHistory, saveHistory } from "./history.js";
-import { ownLayer } from "./owned.js";
+import { OWNED_SLOT, ownLayer } from "./owned.js";
 import {
   attachSearchDelIcon,
   positionPanel,
@@ -81,7 +81,7 @@ const searchCoord = (ctrl: SearchControlContext, raw: string) => {
   map.flyTo([lat, lng], ctrl.config.zoom);
   ownLayer(
     ctrl,
-    "marker",
+    OWNED_SLOT.MARKER,
     createLocationMarker(
       map,
       lng,
@@ -211,7 +211,7 @@ const renderAddressResult = (
   map.flyTo([lat, lng], zoom);
   ownLayer(
     ctrl,
-    "marker",
+    OWNED_SLOT.MARKER,
     createLocationMarker(
       map,
       lng,

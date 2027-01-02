@@ -175,7 +175,7 @@ const showDragHint = (ui: LayerUI, key: string) => {
 };
 
 const showReorderBlockedHint = (ui: LayerUI) => {
-  showDragHint(ui, "same_role_only");
+  showDragHint(ui, DROP_REFUSAL.SAME_ROLE_ONLY);
 };
 
 /** Whether the pointer sits in the bottom half of a row, i.e. the drop lands
@@ -249,7 +249,11 @@ const folderDropZone = (row: HTMLElement, clientY: number): DropZone => {
 /** Why a layer gesture may not land on the row under the pointer, or null
  *  when it may. The ONE verdict for a layer drop: dragover paints it and drop
  *  obeys it, so a refusal can never be drawn and then committed. */
-type DropRefusal = "same_role_only" | "no_nest";
+const DROP_REFUSAL = {
+  SAME_ROLE_ONLY: "same_role_only",
+  NO_NEST: "no_nest",
+} as const;
+type DropRefusal = (typeof DROP_REFUSAL)[keyof typeof DROP_REFUSAL];
 
 const layerDropRefusal = (
   ui: LayerUI,
@@ -261,8 +265,9 @@ const layerDropRefusal = (
   // target at all, and a group never joins a folder (its children are its own
   // sub-layers).
   if (folderKeyOf(targetRow)) {
-    if (targetRow.role !== draggedEntry.role) return "same_role_only";
-    if (zone === DROP_ZONE.INTO && isGroupDrag(ui, draggedEntry.id)) return "no_nest";
+    if (targetRow.role !== draggedEntry.role) return DROP_REFUSAL.SAME_ROLE_ONLY;
+    if (zone === DROP_ZONE.INTO && isGroupDrag(ui, draggedEntry.id))
+      return DROP_REFUSAL.NO_NEST;
     return null;
   }
   // A non-folder row reaching the verdict is a registered layer: both callers
@@ -271,13 +276,14 @@ const layerDropRefusal = (
   // A group never nests inside a folder (a member row is the same rule reached
   // from the inside) nor inside another group's middle.
   if (isGroupDrag(ui, draggedEntry.id)) {
-    if (isGroupDrag(ui, targetId) && zone === DROP_ZONE.INTO) return "no_nest";
-    if (ui.c.folderNameOf(targetId)) return "no_nest";
+    if (isGroupDrag(ui, targetId) && zone === DROP_ZONE.INTO)
+      return DROP_REFUSAL.NO_NEST;
+    if (ui.c.folderNameOf(targetId)) return DROP_REFUSAL.NO_NEST;
   }
   const dragged = dragIdx(ui, draggedEntry);
   const targetIdx = registryIdx(ui, targetId);
   // The gate is total: a stale index is refused, never accepted.
-  if (!ui.c.canReorderBetween(dragged, targetIdx)) return "same_role_only";
+  if (!ui.c.canReorderBetween(dragged, targetIdx)) return DROP_REFUSAL.SAME_ROLE_ONLY;
   return null;
 };
 
@@ -320,10 +326,10 @@ const handleDragOverInner = (ui: LayerUI, event: DragEvent) => {
       const over = dragRowAt(ui, event);
       const overLayerId = over?.row.layer?.id;
       if (over && overLayerId && isGroupDrag(ui, overLayerId)) {
-        showDragHint(ui, "no_nest");
+        showDragHint(ui, DROP_REFUSAL.NO_NEST);
       } else if (folderKeyOf(over?.row) !== null) {
         // A folder entry of the OTHER role: entries belong to one section.
-        showDragHint(ui, "same_role_only");
+        showDragHint(ui, DROP_REFUSAL.SAME_ROLE_ONLY);
       } else if (over && overLayerId) {
         // A layer row: a root layer is an entry of its own, and a member row
         // belongs to the folder branch above it — either way the folder can be
@@ -331,7 +337,7 @@ const handleDragOverInner = (ui: LayerUI, event: DragEvent) => {
         const entry = over.row.entryKey;
         if (entry === draggedFolder.key) return; // its own branch: no-op
         if (over.row.role !== draggedFolder.role || !entry) {
-          showDragHint(ui, "same_role_only");
+          showDragHint(ui, DROP_REFUSAL.SAME_ROLE_ONLY);
         } else {
           event.preventDefault();
           if (event.dataTransfer) event.dataTransfer.dropEffect = "move";
@@ -356,7 +362,7 @@ const handleDragOverInner = (ui: LayerUI, event: DragEvent) => {
       // the pointer is over a droppable zone.
       row.classList.add(CONST.CLASSES.DRAG_OVER_BLOCKED);
       ui.listPanel.lastDragOverItem = row;
-      showDragHint(ui, "no_nest");
+      showDragHint(ui, DROP_REFUSAL.NO_NEST);
       return;
     }
     event.preventDefault();

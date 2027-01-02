@@ -44,12 +44,16 @@ const colorInput = (opts: {
     "aria-label": opts.ariaLabel,
   });
 
-type UnitKind = "px" | "pct";
+const UNIT_KIND = {
+  PX: "px",
+  PCT: "pct",
+} as const;
+type UnitKind = (typeof UNIT_KIND)[keyof typeof UNIT_KIND];
 
 /** The locale key of each unit word: the one place the key spelling lives. */
 const UNIT_LABEL_KEY = {
-  px: "foliplus.unit_px",
-  pct: "foliplus.unit_pct",
+  [UNIT_KIND.PX]: "foliplus.unit_px",
+  [UNIT_KIND.PCT]: "foliplus.unit_pct",
 } as const satisfies Record<UnitKind, string>;
 
 /** Translate one unit word with the caller's translator. The union is closed,
@@ -230,5 +234,6 @@ export {
   LABEL_SIZE,
   numberInput,
   selectInput,
+  UNIT_KIND,
   unitOf,
 };

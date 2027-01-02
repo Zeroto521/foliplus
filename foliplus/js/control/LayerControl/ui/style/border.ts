@@ -104,6 +104,7 @@ import { isString } from "#platform/string.js";
 import {
   BORDER_WEIGHT,
   PANEL_CLASS,
+  UNIT_KIND,
   bindLiveColor,
   bindLiveNumber,
   colorInput,
@@ -869,8 +870,11 @@ const buildBorderWidthOnlyRow = (
     className: CONST.CLASSES.STYLE_BORDER_COLOR_INPUT,
     weightClassName: CONST.CLASSES.STYLE_BORDER_WEIGHT_INPUT,
     colorAria: ui.translate("style_border_color"),
-    weightAria: withUnit(ui.translate("style_border_weight"), unitOf(ui._, "px")),
-    weightUnit: unitOf(ui._, "px"),
+    weightAria: withUnit(
+      ui.translate("style_border_weight"),
+      unitOf(ui._, UNIT_KIND.PX),
+    ),
+    weightUnit: unitOf(ui._, UNIT_KIND.PX),
   });
 };
 /** The solid mode's border detail: color swatch + width number, one row.
@@ -927,8 +931,11 @@ const buildSolidBorderDetail = (ui: LayerUI, layerId: string): HTMLElement[] => 
         className: CONST.CLASSES.STYLE_BORDER_COLOR_INPUT,
         weightClassName: CONST.CLASSES.STYLE_BORDER_WEIGHT_INPUT,
         colorAria: ui.translate("style_border_color"),
-        weightAria: withUnit(ui.translate("style_border_weight"), unitOf(ui._, "px")),
-        weightUnit: unitOf(ui._, "px"),
+        weightAria: withUnit(
+          ui.translate("style_border_weight"),
+          unitOf(ui._, UNIT_KIND.PX),
+        ),
+        weightUnit: unitOf(ui._, UNIT_KIND.PX),
         colorReadOnly: true,
       }),
     ];
@@ -946,8 +953,11 @@ const buildSolidBorderDetail = (ui: LayerUI, layerId: string): HTMLElement[] => 
       className: CONST.CLASSES.STYLE_BORDER_COLOR_INPUT,
       weightClassName: CONST.CLASSES.STYLE_BORDER_WEIGHT_INPUT,
       colorAria: ui.translate("style_border_color"),
-      weightAria: withUnit(ui.translate("style_border_weight"), unitOf(ui._, "px")),
-      weightUnit: unitOf(ui._, "px"),
+      weightAria: withUnit(
+        ui.translate("style_border_weight"),
+        unitOf(ui._, UNIT_KIND.PX),
+      ),
+      weightUnit: unitOf(ui._, UNIT_KIND.PX),
     }),
   ];
 };
